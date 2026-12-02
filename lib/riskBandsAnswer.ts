@@ -55,10 +55,15 @@ export async function bandStored(data: BondSource, filter: BondFilter, duration:
     const sb = sv?.stored.bands[n - 1];
     if (sv && sb) {
       if (sb.status === "none") return { kind: "none", band };
-      const bonds = bondsOfBand(sb, new Map(data.bonds.map((b) => [b.isin, b])));
+      const byIsin = new Map(data.bonds.map((b) => [b.isin, b]));
+      const bonds = bondsOfBand(sb, byIsin);
       if (bonds && sb.ytm !== null && sb.el !== null && sb.avgRisk !== null && sb.avgDur !== null) {
         return { kind: "list", results: rowsOf(bonds), meta: { k: n, min: sb.min, max: sb.max, avgRisk: sb.avgRisk, ytm: sb.ytm, el: sb.el, avgDur: sb.avgDur, optimal: sb.optimal, source: "stored", ...(sv.stale ? { stale: true } : {}) } };
       }
+      // Old list whose bonds partly left the data (matured): still shown, with the bonds that remain, flagged stale (owner, 02/12/2026: never an empty page).
+      const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b && b.grossYtm != null && b.modifiedDuration != null);
+      if (left.length && sb.ytm !== null && sb.el !== null && sb.avgRisk !== null && sb.avgDur !== null)
+        return { kind: "list", results: rowsOf(left), meta: { k: n, min: sb.min, max: sb.max, avgRisk: sb.avgRisk, ytm: sb.ytm, el: sb.el, avgDur: sb.avgDur, optimal: false, source: "stored", stale: true } };
     }
   }
   // The published snapshot is what the slider shows, so its list answers when the band store has none for that position (never an empty page for a position the slider offers).

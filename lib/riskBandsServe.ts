@@ -48,11 +48,19 @@ export function bondsOfBand(sb: StoredBand, byIsin: Map<string, PublicBond>): Pu
   return scores.every((x): x is number => x !== null) && riskConsistent(scores) ? out : null;
 }
 
+/** Like bondsOfBand, but an old list whose bonds partly matured is still served with the bonds that remain (owner, 02/12/2026: never an empty slider). */
+export function bondsOfBandOrLeft(sb: StoredBand, byIsin: Map<string, PublicBond>): PublicBond[] | null {
+  const full = bondsOfBand(sb, byIsin);
+  if (full) return full;
+  const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b);
+  return left.length ? left : null;
+}
+
 /** Slider positions (the chart dots and tiles) from a stored set. A band with no list is `unavailable`. */
 export function positionsOfBands(sv: ServedBands): SliderPosition[] {
   const byIsin = new Map(sv.src.bonds.map((b) => [b.isin, b]));
   return sv.stored.bands.map((b) => {
-    const bonds = b.status === "ok" ? bondsOfBand(b, byIsin) : null;
+    const bonds = b.status === "ok" ? bondsOfBandOrLeft(b, byIsin) : null;
     const ok = !!bonds && b.ytm !== null;
     return {
       position: b.k,
