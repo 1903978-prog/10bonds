@@ -3,8 +3,6 @@ name: Daily data watch
 # A red run means the daily copy from lm-op-model stopped or changed shape; GitHub e-mails the repo owner.
 # Read-only: it only calls the public health pages.
 on:
-  schedule:
-    - cron: "30 7 * * *"
   workflow_dispatch:
 jobs:
   watch:

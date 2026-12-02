@@ -1,0 +1,38 @@
+name: Weekly run (Monday 08:00 Bangkok)
+# THE ONLY SCHEDULE in this repository (owner mandate, 02 Dec 2026): Monday 08:00 Asia/Bangkok = Monday 01:00 UTC (Bangkok has no daylight saving).
+# It runs the essential weekly data jobs in order and nothing else. Every other workflow is manual (workflow_dispatch) only.
+# Order: backup + Bund/US curves first (parallel), then Efficient Database -> Bond Efficiency -> Portfolio Efficiency, then the newsletter.
+# Rule: no application database activity 00:00-08:00 Bangkok. This run starts at 08:00 and is the first activity of the week.
+# lib/weeklySchedule.ts holds the same cron line; lib/weeklySchedule.test.ts fails if they differ or another workflow gets a schedule.
+on:
+  schedule:
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: weekly-monday
+  cancel-in-progress: false
+jobs:
+  backup:
+    uses: ./.github/workflows/backup.yml
+    secrets: inherit
+  curves:
+    uses: ./.github/workflows/bund-curve.yml
+    secrets: inherit
+  efficient-database:
+    uses: ./.github/workflows/efficient-database.yml
+    secrets: inherit
+  bes:
+    needs: efficient-database
+    uses: ./.github/workflows/bes.yml
+    secrets: inherit
+  portfolio:
+    needs: bes
+    uses: ./.github/workflows/portfolio-efficiency.yml
+    secrets: inherit
+  newsletter:
+    needs: portfolio
+    uses: ./.github/workflows/weekly-email.yml
+    secrets: inherit

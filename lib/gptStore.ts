@@ -33,7 +33,6 @@ export async function saveGptRatings(ratings: Record<string, GptRating>): Promis
 // Live update: while a list is on screen, a cheap call every 20 s asks which ISINs are still in the research queue. When one leaves the queue
 // its new IR / BR are fetched and shown without a page refresh. Paused while the tab is hidden.
 let waiting = new Set<string>();
-let timer: ReturnType<typeof setInterval> | null = null;
 async function pollResearch() {
   if (map === EMPTY) return; // nothing loaded (not an admin page): no polling
   if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
@@ -56,8 +55,8 @@ async function pollResearch() {
 
 const subscribe = (l: () => void) => {
   listeners.add(l);
-  if (!timer && typeof window !== "undefined") { void pollResearch(); timer = setInterval(() => void pollResearch(), 20_000); }
-  return () => { listeners.delete(l); if (!listeners.size && timer) { clearInterval(timer); timer = null; waiting = new Set(); } };
+  if (typeof window !== "undefined") { void pollResearch(); } // one look when a list opens; the 20 s timer was removed (02 Dec 2026)
+  return () => { listeners.delete(l); if (!listeners.size) { waiting = new Set(); } };
 };
 
 /** ISIN -> GPT rating; loads from the database the first time an admin table asks (`on` false: nothing is fetched). */

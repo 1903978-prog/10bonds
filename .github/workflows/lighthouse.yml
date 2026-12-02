@@ -4,8 +4,6 @@ name: Phone speed check (Lighthouse)
 # Not run after each deploy any more (27 Oct 2026): with the day's many releases the page loads right after a restart
 # competed with real visitors on the one small CPU. Weekly and manual only.
 on:
-  schedule:
-    - cron: "17 5 * * 1"
   workflow_dispatch:
 jobs:
   measure:

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { nightGuard } from "@/lib/nightGuard";
 import { backupAlertDue, liveCheckTokenOk, sendLiveCheckAlert } from "@/lib/liveCheckAlert";
 import { getSetting, setSetting } from "@/lib/accounts";
 
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
  * The caller proves itself with an HMAC of "live-check-alert" keyed by ACCOUNTS_DATABASE_URL, like the weekly e-mail.
  */
 export async function POST(req: Request) {
+  const closed = nightGuard(); // 00:00-08:00 Bangkok: 503 + Retry-After before any database work
+  if (closed) return closed;
   const given = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!liveCheckTokenOk(process.env.ACCOUNTS_DATABASE_URL, given)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const b = (await req.json().catch(() => ({}))) as { summary?: unknown; runUrl?: unknown; kind?: unknown };

@@ -3,12 +3,7 @@ name: Nightly live check
 # last night's backup + restore test and link check, which no longer e-mail by themselves (10B-0008).
 # Runs once per night and once after a successful manual "Deploy to Fly". Never on push, never on a branch.
 on:
-  schedule:
-    - cron: "10 3 * * *"
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Deploy to Fly"]
-    types: [completed]
 permissions:
   contents: read
   actions: read

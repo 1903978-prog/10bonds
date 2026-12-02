@@ -5,8 +5,7 @@ name: Nightly backup (accounts database, 30 days)
 # Key: secret BACKUP_KEY if set, otherwise the accounts database secret itself (whoever can open the backup could
 # already open the database). Restore steps: docs/OPERATIONS.md > Backups.
 on:
-  schedule:
-    - cron: "15 2 * * *"
+  workflow_call:
   workflow_dispatch:
 concurrency: backup
 permissions:

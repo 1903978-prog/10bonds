@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { nightGuard } from "@/lib/nightGuard";
 import { applySubscription } from "@/lib/accounts";
 import { ensureStripeSetup, readSubscription, stripe, stripeConfigured, verifySignature } from "@/lib/stripe";
 
@@ -14,6 +15,8 @@ function isStripeWebhookEvent(value: unknown): value is StripeWebhookEvent {
 
 /** Stripe tells us about payments here. Only signed messages are acted on; the plan follows the subscription. */
 export async function POST(req: Request) {
+  const closed = nightGuard(); // 00:00-08:00 Bangkok: 503 + Retry-After before any database work
+  if (closed) return closed;
   if (!stripeConfigured()) return NextResponse.json({ error: "not configured" }, { status: 503 });
   const payload = await req.text();
   let secret: string;

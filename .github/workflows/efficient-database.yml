@@ -4,8 +4,7 @@ name: Efficient Database
 # checked 90-position snapshot. A batch that is already built is skipped. The "Precompute portfolio lists" job also builds it after every price copy it sees (every 3 hours).
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 23 * * *"
+  workflow_call:
 concurrency:
   group: portfolio-build
   cancel-in-progress: false

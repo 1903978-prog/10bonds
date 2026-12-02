@@ -18,8 +18,7 @@ export function GptCalcAll({ isins }: { isins: string[] }) {
   useEffect(() => { void refresh(); }, [open]);
   const anyBusy = Object.values(calc).some((c) => c.busy);
   useEffect(() => { if (!anyBusy) void refresh(); }, [anyBusy]);
-  // the per-minute count falls back on its own, so look again every 10 seconds
-  useEffect(() => { const t = setInterval(() => { void fetch("/api/admin/gpt-calc", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setInfo(j); }).catch(() => {}); }, 10000); return () => clearInterval(t); }, []);
+  // no 10 s polling any more (02 Dec 2026): the count is read when the panel opens and after each calculation
   const left = info && info.settings.dailyCap > 0 ? Math.max(0, Math.round(((info.settings.dailyCap - info.used) / info.settings.dailyCap) * 100)) : null;
 
   async function all() {
