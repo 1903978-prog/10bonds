@@ -6,8 +6,7 @@ on:
     inputs:
       force: { description: "Recalculate even if this price batch is done", type: boolean, default: false }
   schedule:
-    - cron: "30 23 * * *"
-    - cron: "20 */3 * * *"
+    - cron: "30 23 * * 0"
 concurrency:
   group: bes
   cancel-in-progress: false
