@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Stripe answers are untyped JSON; each use reads only known fields. */
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { getSetting, setSetting } from "./accounts";
+import { getSettingFresh as getSetting, setSetting } from "./accounts";   // Stripe endpoint ids and secrets are always read fresh (another machine may have recreated the endpoint)
 import { siteUrl } from "./email";
 
 /**

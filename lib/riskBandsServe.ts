@@ -64,13 +64,18 @@ export function positionsOfBands(sv: ServedBands): SliderPosition[] {
   return sv.stored.bands.map((b) => {
     const bonds = b.status === "ok" ? bondsOfBandOrLeft(b, byIsin) : null;
     const ok = !!bonds && b.ytm !== null;
+    // A list whose bonds partly matured shows figures for the bonds that remain (same as the list itself), flagged stale.
+    const partial = ok && bonds!.length < b.isins.length;
+    const mean = (f: (x: PublicBond) => number) => bonds!.reduce((a, x) => a + f(x), 0) / bonds!.length;
+    const ytm = ok ? (partial ? Math.round(mean((x) => x.grossYtm ?? 0) * 100) / 100 : b.ytm) : null;
+    const avgRisk = ok ? (partial ? Math.round(mean((x) => bondRisk(x) ?? 10) * 10) / 10 : b.avgRisk) : null;
     return {
       position: b.k,
       target: null,
-      query: ok ? { ytm: b.ytm!, risk: 10, guard: true, band: b.k } : null,
-      ytm: ok ? b.ytm : null,
+      query: ok ? { ytm: ytm!, risk: 10, guard: true, band: b.k } : null,
+      ytm,
       expectedLoss: ok ? b.el : null,
-      avgRisk: ok ? b.avgRisk : null,
+      avgRisk,
       worstRisk: ok ? Math.max(...bonds!.map((x) => bondRisk(x) ?? 10)) : null,
       riskMin: ok ? Math.min(...bonds!.map((x) => bondRisk(x) ?? 10)) : null,
       riskMax: ok ? Math.max(...bonds!.map((x) => bondRisk(x) ?? 10)) : null,
