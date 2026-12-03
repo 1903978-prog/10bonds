@@ -1,4 +1,5 @@
 import { emailConfigured } from "./email";
+import { makeSettingsCache } from "./settingsCache";
 import { purgeUnconfirmed } from "./unconfirmedPurge";
 import postgres from "postgres";
 import { accountsUrl } from "./pgUrl";
@@ -839,18 +840,20 @@ export async function accountsSql() {
   return sql;
 }
 
-export async function getSetting(key: string): Promise<string | null> {
+const settingsCache = makeSettingsCache(async (key) => {
   const { sql, ready } = db();
   await ready;
   const r = await sql<{ value: string }[]>`select value from app.settings where key = ${key}`;
   return r[0]?.value ?? null;
-}
+});
+export const getSetting = (key: string): Promise<string | null> => settingsCache.get(key);
 
 export async function setSetting(key: string, value: string) {
   const { sql, ready } = db();
   await ready;
   await sql`insert into app.settings (key, value) values (${key}, ${value})
     on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  settingsCache.put(key, value);
 }
 
 export async function setStripeCustomer(userId: number, customerId: string) {
