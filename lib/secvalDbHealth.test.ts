@@ -43,13 +43,13 @@ describe("secval database report", () => {
     await expect(buildReport(deps({ query: async () => { throw new Error("down"); } }), NOW)).rejects.toThrow();
   });
 
-  it("works it out at most once a minute", async () => {
+  it("works it out at most once every 15 minutes", async () => {
     let calls = 0;
     const d = deps({ bondCopyOk: async () => (calls++, true) });
     await cachedReport(d, 0);
     await cachedReport(d, 30_000);
     expect(calls).toBe(1);
-    await cachedReport(d, 61_000);
+    await cachedReport(d, 15 * 60_000 + 1_000);
     expect(calls).toBe(2);
     // Two callers at once share one run.
     resetDbHealthCache();

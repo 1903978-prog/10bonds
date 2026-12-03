@@ -92,9 +92,11 @@ export async function buildReport(d: DbHealthDeps, now = new Date()): Promise<Db
 
 let cached: { at: number; report: Promise<DbHealthReport> } | null = null;
 
-/** The report, worked out at most once a minute; callers arriving while it is being worked out share that one run. */
+/** The report, worked out at most once every 15 minutes (Livio, 03 Dec 2026: the database must be able to sleep; secval reads checkedAt to see how old it is);
+ *  callers arriving while it is being worked out share that one run. */
+export const REPORT_TTL_MS = 15 * 60_000;
 export function cachedReport(d: DbHealthDeps, now = Date.now()): Promise<DbHealthReport> {
-  if (cached && now - cached.at < 60_000) return cached.report;
+  if (cached && now - cached.at < REPORT_TTL_MS) return cached.report;
   const report = buildReport(d, new Date(now));
   const entry = { at: now, report };
   cached = entry;
