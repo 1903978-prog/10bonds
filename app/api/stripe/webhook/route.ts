@@ -14,6 +14,7 @@ function isStripeWebhookEvent(value: unknown): value is StripeWebhookEvent {
 
 /** Stripe tells us about payments here. Only signed messages are acted on; the plan follows the subscription. */
 export async function POST(req: Request) {
+  // Stripe webhooks are open 24/7 (owner, 03 Dec 2026): never behind the night guard.
   if (!stripeConfigured()) return NextResponse.json({ error: "not configured" }, { status: 503 });
   const payload = await req.text();
   let secret: string;

@@ -2,8 +2,6 @@ name: AI citation test (weekly)
 # Asks AI assistants with web search the fixed question set and records whether they cite 10bonds.com.
 # Each assistant runs only when its key secret exists: PERPLEXITY_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY.
 on:
-  schedule:
-    - cron: "43 6 * * 1"
   workflow_dispatch:
 jobs:
   test:

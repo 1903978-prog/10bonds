@@ -46,7 +46,7 @@ export default function CreditResearchAdmin() {
   const [token, setToken] = useState("");
   const [openIsin, setOpenIsin] = useState<string | null>(null);
   const load = useCallback(() => fetch("/api/admin/credit-research", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => j && setD(j)).catch(() => {}), []);
-  useEffect(() => { void load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { void load(); }, [load]); // loads once; no 10 s polling (02 Dec 2026), reload the page to refresh
   const act = async (action: string, extra: object = {}) => {
     setMsg("…");
     const r = await fetch("/api/admin/credit-research", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) });

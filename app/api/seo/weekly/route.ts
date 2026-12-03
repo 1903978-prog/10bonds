@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { nightGuard } from "@/lib/nightGuard";
 import { NextResponse } from "next/server";
 import { runAssessment } from "@/lib/seo/assess";
 import { loadAllShown } from "@/lib/bonds";
@@ -12,6 +13,8 @@ export const dynamic = "force-dynamic";
  * Answers at once and runs in the background, since a full crawl takes a few minutes.
  */
 export async function POST(req: Request) {
+  const closed = nightGuard(); // 00:00-08:00 Bangkok: 503 + Retry-After before any database work
+  if (closed) return closed;
   const key = process.env.ACCOUNTS_DATABASE_URL;
   const given = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!key || !given) return NextResponse.json({ error: "Not found" }, { status: 404 });

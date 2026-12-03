@@ -10,11 +10,10 @@ import { loadBandConfig } from "./lib/riskBandsStore";
 import { activeMethodology, bandTableOf } from "./lib/methodologyChoice";
 import { warmFrontiers } from "./lib/frontierCache";
 
-// On the live site the slider maximums and the 30 slider positions of the default search (EUR, all sizes) are
-// read shortly after the server starts (3 s), so the first visitor rarely waits for them, and again every 30 minutes, so a
-// new data copy is ready before anyone asks.
+// Warm-up of the slider maximums and the 30 slider positions of the default search (EUR, all sizes).
+// DISABLED as an automatic job (owner mandate, 02 Dec 2026: no database activity outside the weekly Monday 08:00 Bangkok run and visitors' own requests).
+// It used to run 3 s after every start and every 30 minutes, which kept the Neon compute awake around the clock. The code stays; call warm() by hand if wanted.
 // Runs as low priority: a customer's own search jumps ahead of the warm-up in the solver's queue.
-// Skipped while the process already uses a lot of memory (a crawler burst, a customer's own solve): it tries again on the next round.
 const warm = () => {
   if (process.memoryUsage().rss > 650 * 1024 * 1024) return Promise.resolve();
   return runLow(warmAll);
@@ -41,13 +40,10 @@ async function warmAll() {
   }
 }
 
-// SKIP_WARMUP=1 (set only in the CI browser check) leaves the warm-up out, so the heavy solver run does not compete with the page checks on a small runner.
-if (process.env.NODE_ENV === "production" && !process.env.SKIP_WARMUP) {
-  setInterval(warm, 30 * 60_000).unref();
-}
+/** Manual only. Nothing calls this on a timer any more. */
+export const warmNow = warm;
 
-/** Runs at boot before the server takes traffic (instrumentation.ts), for at most 15 s, so a visitor's first click finds everything read already. */
+/** Called by instrumentation.ts at boot: now a no-op, so a start or release (day or night) makes no database read. */
 export async function warmAtBoot() {
-  if (process.env.NODE_ENV !== "production" || process.env.SKIP_WARMUP) return;
-  await Promise.race([warm(), new Promise((r) => setTimeout(r, 15_000))]);
+  return;
 }

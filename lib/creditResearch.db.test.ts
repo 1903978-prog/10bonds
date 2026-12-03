@@ -27,7 +27,7 @@ describe.skipIf(!url)("credit research queue (real Postgres)", () => {
     await s`delete from app.credit_research_jobs`;
     await s`delete from app.bond_credit_analysis_history where isin in (${B}, ${C})`;
     await s`delete from app.bond_credit_analysis where isin in (${B}, ${C})`;
-    await s`insert into app.bond_credit_analysis (isin, issuer_rating_min, issuer_rating_max, bond_rating_min, bond_rating_max, rating_assessment_date, rating_verification_status) values (${A}, 66, 79, 60, 70, current_date, 'provisional') on conflict (isin) do nothing`;
+    await s`insert into app.bond_credit_analysis (isin, issuer_rating_min, issuer_rating_max, bond_rating_min, bond_rating_max, rating_assessment_date, rating_verification_status) values (${A}, 66, 79, 60, 70, current_date, 'provisional') on conflict (isin) do update set issuer_rating_min = 66, issuer_rating_max = 79, bond_rating_min = 60, bond_rating_max = 70, rating_assessment_date = current_date, rating_verification_status = 'provisional'`; // the seeded row carries a fixed 2026-11-01 date that goes stale after 30 days, so the test sets its own fresh one
 
     await db.enqueueIsins([A, B, C], false);
     await db.enqueueIsins([B, C], true); // the same bonds again, now from an account: no duplicates, priority/exposure updated

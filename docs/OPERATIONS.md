@@ -44,3 +44,7 @@ twice. Visitors see a yellow "these yields are N days old" note above the result
 - Login: 10 tries per 15 minutes per address and per email.
 - Bond search and curve: 240 requests a minute per address.
 - Errors on pages show a friendly page with Try again; details go to the server log only.
+
+## Weekly schedule only (owner mandate, 02 Dec 2026)
+
+Schedules: the heavy weekly run `.github/workflows/weekly-monday.yml`, Monday 08:00 Asia/Bangkok (= 01:00 UTC): Bund + US curves, Efficient Database, Bond Efficiency, Portfolio Efficiency, then the newsletter (the newsletter still obeys its admin switch). Daily: the backup (02:15 UTC) and the data watch (07:30 UTC). No other workflow has a `schedule` or `workflow_run` trigger (`lib/weeklySchedule.test.ts`). Every other job is run by hand: GitHub Actions tab, pick the workflow, "Run workflow" (ai-citations, lighthouse, link-crawl, seo-daily, seo-weekly, seo-after-deploy, nightly-live-check, and each weekly job on its own). The web server has no timer and no start-up database read (`instrumentation-node.ts`; `warmNow()` runs the old warm-up by hand). `/api/health` and `/api/ready` never touch the database. The Stripe webhook is open 24/7. Other automatic callers (credit worker, SEO, newsletter, live-check alert) answer 503 + Retry-After from 00:00 to 08:00 Bangkok (`lib/nightGuard.ts`; `NIGHT_GUARD=off` is the emergency switch). Admin pages no longer poll; reload to refresh.

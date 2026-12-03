@@ -1,4 +1,4 @@
-import { accountsSql, getSetting, setSetting } from "./accounts";
+import { accountsSql, getSettingFresh as getSetting, setSetting } from "./accounts";   // the send switches are always read fresh (a cached "on" must never send after it was turned off)
 import { loadBonds } from "./bonds";
 import { sendEmail, siteUrl } from "./email";
 import { unsubscribeUrl } from "./newsletter";

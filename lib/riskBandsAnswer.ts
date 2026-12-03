@@ -5,10 +5,11 @@ import { isExactYear, isTermHorizon, TERMS } from "./limits";
 import { snapshotHolding } from "./sliderSnapshot";
 import { loadBandConfig } from "./riskBandsStore";
 import { configSignature, type BandConfig } from "./riskBands";
-import { bondsOfBand, servedBands } from "./riskBandsServe";
+import { bondsOfBand, bondsOfBandOrLeft, servedBands } from "./riskBandsServe";
 import { cachedLive, liveBand, rememberLive, type LiveStep } from "./riskBandsLive";
 import { rowsOf, r2, r3 } from "./riskBandsBuild";
 import { statOf, type RiskBand } from "./riskBands";
+import { bondRisk } from "./ratings";
 import type { BandCand } from "./coherentFrontier";
 
 // The list behind one band position for /api/bonds?band=n (owner, 27/10/2026): the stored portfolio when there is one (a few milliseconds),
@@ -55,9 +56,18 @@ export async function bandStored(data: BondSource, filter: BondFilter, duration:
     const sb = sv?.stored.bands[n - 1];
     if (sv && sb) {
       if (sb.status === "none") return { kind: "none", band };
-      const bonds = bondsOfBand(sb, new Map(data.bonds.map((b) => [b.isin, b])));
+      const byIsin = new Map(data.bonds.map((b) => [b.isin, b]));
+      const bonds = bondsOfBand(sb, byIsin);
       if (bonds && sb.ytm !== null && sb.el !== null && sb.avgRisk !== null && sb.avgDur !== null) {
         return { kind: "list", results: rowsOf(bonds), meta: { k: n, min: sb.min, max: sb.max, avgRisk: sb.avgRisk, ytm: sb.ytm, el: sb.el, avgDur: sb.avgDur, optimal: sb.optimal, source: "stored", ...(sv.stale ? { stale: true } : {}) } };
+      }
+      // Old list whose bonds partly left the data (matured): still shown, with the bonds that remain, figures recomputed for them, flagged stale (owner, 02/12/2026: never an empty page).
+      const left = bondsOfBandOrLeft(sb, byIsin);
+      if (left && left.length < sb.isins.length && sb.el !== null) {
+        const mean = (f: (b: PublicBond) => number) => left.reduce((a, b) => a + f(b), 0) / left.length;
+        const risks = left.map((b) => bondRisk(b)).filter((x): x is number => x !== null);
+        const avgRisk = risks.length ? Math.round((risks.reduce((a, x) => a + x, 0) / risks.length) * 10) / 10 : sb.avgRisk ?? 0;
+        return { kind: "list", results: rowsOf(left), meta: { k: n, min: sb.min, max: sb.max, avgRisk, ytm: r2(mean((b) => b.grossYtm ?? 0)), el: sb.el, avgDur: r2(mean((b) => b.modifiedDuration ?? 0)), optimal: false, source: "stored", stale: true } };
       }
     }
   }

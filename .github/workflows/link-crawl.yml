@@ -15,8 +15,6 @@ on:
       paths:
         description: "Only these paths (comma separated), for a diagnosis run"
         default: ""
-  schedule:
-    - cron: "10 2 * * *"
 concurrency:
   group: link-crawl
   cancel-in-progress: false

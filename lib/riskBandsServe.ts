@@ -48,19 +48,34 @@ export function bondsOfBand(sb: StoredBand, byIsin: Map<string, PublicBond>): Pu
   return scores.every((x): x is number => x !== null) && riskConsistent(scores) ? out : null;
 }
 
+/** Like bondsOfBand, but an old list whose bonds partly matured is still served with the bonds that remain (owner, 02/12/2026: never an empty slider). */
+export function bondsOfBandOrLeft(sb: StoredBand, byIsin: Map<string, PublicBond>): PublicBond[] | null {
+  const full = bondsOfBand(sb, byIsin);
+  if (full) return full;
+  // Only when bonds actually left the data; a list that fails the risk-window rule stays dropped.
+  if (sb.isins.every((i) => byIsin.has(i))) return null;
+  const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b && b.grossYtm != null && b.modifiedDuration != null);
+  return left.length ? left : null;
+}
+
 /** Slider positions (the chart dots and tiles) from a stored set. A band with no list is `unavailable`. */
 export function positionsOfBands(sv: ServedBands): SliderPosition[] {
   const byIsin = new Map(sv.src.bonds.map((b) => [b.isin, b]));
   return sv.stored.bands.map((b) => {
-    const bonds = b.status === "ok" ? bondsOfBand(b, byIsin) : null;
+    const bonds = b.status === "ok" ? bondsOfBandOrLeft(b, byIsin) : null;
     const ok = !!bonds && b.ytm !== null;
+    // A list whose bonds partly matured shows figures for the bonds that remain (same as the list itself), flagged stale.
+    const partial = ok && bonds!.length < b.isins.length;
+    const mean = (f: (x: PublicBond) => number) => bonds!.reduce((a, x) => a + f(x), 0) / bonds!.length;
+    const ytm = ok ? (partial ? Math.round(mean((x) => x.grossYtm ?? 0) * 100) / 100 : b.ytm) : null;
+    const avgRisk = ok ? (partial ? Math.round(mean((x) => bondRisk(x) ?? 10) * 10) / 10 : b.avgRisk) : null;
     return {
       position: b.k,
       target: null,
-      query: ok ? { ytm: b.ytm!, risk: 10, guard: true, band: b.k } : null,
-      ytm: ok ? b.ytm : null,
+      query: ok ? { ytm: ytm!, risk: 10, guard: true, band: b.k } : null,
+      ytm,
       expectedLoss: ok ? b.el : null,
-      avgRisk: ok ? b.avgRisk : null,
+      avgRisk,
       worstRisk: ok ? Math.max(...bonds!.map((x) => bondRisk(x) ?? 10)) : null,
       riskMin: ok ? Math.min(...bonds!.map((x) => bondRisk(x) ?? 10)) : null,
       riskMax: ok ? Math.max(...bonds!.map((x) => bondRisk(x) ?? 10)) : null,

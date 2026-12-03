@@ -50,18 +50,17 @@ export default function AccountNotices() {
   const blocked = !!me && !me.isAdmin && !me.emailVerified && me.confirmationOn;
   const legalPage = typeof window !== "undefined" && /^\/(?:(?:it|fr|de)\/)?(terms|privacy|cookies|disclaimer)(\/|$)/.test(window.location.pathname);
 
-  // While the pop-up is up, check every few seconds and when the tab is shown again; once confirmed, reload to unlock the data.
+  // While the pop-up is up, check when the tab is shown again or focused (no timer polling any more, owner mandate 02 Dec 2026); once confirmed, reload to unlock the data.
   useEffect(() => {
     if (!blocked) return;
     const check = async () => {
       const m = await fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
       if (m?.emailVerified) window.location.reload();
     };
-    const id = setInterval(check, 4000);
     const vis = () => { if (document.visibilityState === "visible") check(); };
     document.addEventListener("visibilitychange", vis);
     window.addEventListener("focus", check);
-    return () => { clearInterval(id); document.removeEventListener("visibilitychange", vis); window.removeEventListener("focus", check); };
+    return () => { document.removeEventListener("visibilitychange", vis); window.removeEventListener("focus", check); };
   }, [blocked]);
   useEffect(() => { setGateOpen(blocked && !legalPage); }, [blocked, legalPage]);
 
