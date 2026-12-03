@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { nightGuard } from "@/lib/nightGuard";
 import { claimJob, seedAllBondJobs, isPaused, referenceCases, touchWorker } from "@/lib/creditResearchDb";
 import { workerGate } from "@/lib/creditWorkerAuth";
 import { loadBondsByIsin } from "@/lib/bonds";
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** The worker asks for its next job (this call is also its heartbeat). Paused: it gets no job and waits. */
 export async function POST(req: Request) {
+  const closed = nightGuard(); // 00:00-08:00 Bangkok: 503 + Retry-After before any database work
+  if (closed) return closed;
   const g = await workerGate(req);
   if (g instanceof NextResponse) return g;
   const { workerId, body } = g;

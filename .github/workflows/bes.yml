@@ -5,8 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       force: { description: "Recalculate even if this price batch is done", type: boolean, default: false }
-  schedule:
-    - cron: "30 23 * * 0"
+  workflow_call:
 concurrency:
   group: bes
   cancel-in-progress: false

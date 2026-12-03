@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { nightGuard } from "@/lib/nightGuard";
 import { NextResponse } from "next/server";
 import { takeSnapshot } from "@/lib/seo/daily";
 
@@ -7,6 +8,8 @@ export const maxDuration = 60;
 
 /** Daily snapshot of the search numbers, called by GitHub Actions (seo-daily.yml) with an HMAC of "seo-daily" keyed by ACCOUNTS_DATABASE_URL. */
 export async function POST(req: Request) {
+  const closed = nightGuard(); // 00:00-08:00 Bangkok: 503 + Retry-After before any database work
+  if (closed) return closed;
   const key = process.env.ACCOUNTS_DATABASE_URL;
   const given = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!key || !given) return NextResponse.json({ error: "Not found" }, { status: 404 });

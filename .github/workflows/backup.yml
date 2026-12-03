@@ -6,7 +6,7 @@ name: Nightly backup (accounts database, 30 days)
 # already open the database). Restore steps: docs/OPERATIONS.md > Backups.
 on:
   schedule:
-    - cron: "15 2 * * *"
+    - cron: "15 2 * * *"   # daily, 09:15 Bangkok (outside the night window)
   workflow_dispatch:
 concurrency: backup
 permissions:

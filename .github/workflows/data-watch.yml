@@ -4,7 +4,7 @@ name: Daily data watch
 # Read-only: it only calls the public health pages.
 on:
   schedule:
-    - cron: "30 7 * * *"
+    - cron: "30 7 * * *"   # daily, 14:30 Bangkok
   workflow_dispatch:
 jobs:
   watch:

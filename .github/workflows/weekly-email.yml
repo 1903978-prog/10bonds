@@ -2,8 +2,7 @@ name: Weekly top 10 e-mail
 # Every Monday morning: asks the site to send the weekly top 10 e-mail to newsletter subscribers. The site sends
 # nothing while the admin has it switched off (/admin/weekly-email). Uses ACCOUNTS_DATABASE_URL only to sign the request.
 on:
-  schedule:
-    - cron: "30 7 * * 1"
+  workflow_call:
   workflow_dispatch:
 jobs:
   send:

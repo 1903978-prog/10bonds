@@ -1,0 +1,35 @@
+name: Weekly run (Monday 08:00 Bangkok)
+# The heavy weekly schedule (owner mandate, 02-03 Dec 2026; the only other schedules are the daily backup and the daily data watch): Monday 08:00 Asia/Bangkok = Monday 01:00 UTC (Bangkok has no daylight saving).
+# It runs the heavy weekly jobs in order and nothing else; every other workflow is manual (workflow_dispatch) only.
+# Order: Bund/US curves first (parallel), then Efficient Database -> Bond Efficiency -> Portfolio Efficiency, then the newsletter.
+# Rule: no application database activity 00:00-08:00 Bangkok. This run starts at 08:00 and is the first activity of the week.
+# lib/weeklySchedule.ts holds the same cron line; lib/weeklySchedule.test.ts fails if they differ or another workflow gets a schedule.
+on:
+  schedule:
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: weekly-monday
+  cancel-in-progress: false
+jobs:
+  curves:
+    uses: ./.github/workflows/bund-curve.yml
+    secrets: inherit
+  efficient-database:
+    uses: ./.github/workflows/efficient-database.yml
+    secrets: inherit
+  bes:
+    needs: efficient-database
+    uses: ./.github/workflows/bes.yml
+    secrets: inherit
+  portfolio:
+    needs: bes
+    uses: ./.github/workflows/portfolio-efficiency.yml
+    secrets: inherit
+  newsletter:
+    needs: portfolio
+    uses: ./.github/workflows/weekly-email.yml
+    secrets: inherit

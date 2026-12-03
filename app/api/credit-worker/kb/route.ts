@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { nightGuard } from "@/lib/nightGuard";
 import { kbGet, kbPut } from "@/lib/creditResearchDb";
 import { workerGate } from "@/lib/creditWorkerAuth";
 
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** The workers' shared memory. { op: "get", keys: [...] } reads, { op: "put", entries: { key: object } } writes. Keys are domain:<issuer>, dead:<host>, fin:<issuer>. */
 export async function POST(req: Request) {
+  const closed = nightGuard(); // 00:00-08:00 Bangkok: 503 + Retry-After before any database work
+  if (closed) return closed;
   const g = await workerGate(req);
   if (g instanceof NextResponse) return g;
   const { body } = g;

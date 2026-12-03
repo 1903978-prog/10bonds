@@ -2,8 +2,6 @@ name: SEO daily snapshot
 # Every day: asks the site to save today's Google and Bing numbers and keyword rankings, so /admin/seo can chart progress.
 # Uses the ACCOUNTS_DATABASE_URL secret only to sign the request (never sent).
 on:
-  schedule:
-    - cron: "20 6 * * *"
   workflow_dispatch:
 jobs:
   snapshot:
