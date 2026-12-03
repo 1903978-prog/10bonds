@@ -847,6 +847,13 @@ const settingsCache = makeSettingsCache(async (key) => {
   return r[0]?.value ?? null;
 });
 export const getSetting = (key: string): Promise<string | null> => settingsCache.get(key);
+/** Always from the database: for switches that decide whether an email is sent, where a 10-minute-old answer from another machine could send after it was turned off. */
+export async function getSettingFresh(key: string): Promise<string | null> {
+  const { sql, ready } = db();
+  await ready;
+  const r = await sql<{ value: string }[]>`select value from app.settings where key = ${key}`;
+  return r[0]?.value ?? null;
+}
 
 export async function setSetting(key: string, value: string) {
   const { sql, ready } = db();

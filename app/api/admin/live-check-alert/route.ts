@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { backupAlertDue, liveCheckTokenOk, sendLiveCheckAlert } from "@/lib/liveCheckAlert";
-import { getSetting, setSetting } from "@/lib/accounts";
+import { getSettingFresh as getSetting, setSetting } from "@/lib/accounts";   // the one-alert-a-day marker is read fresh
 
 export const dynamic = "force-dynamic";
 
