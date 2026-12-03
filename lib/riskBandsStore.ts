@@ -64,10 +64,10 @@ export async function loadStoredBands(key: string): Promise<{ data: StoredBands;
     const rest = k.slice(k.indexOf("|"));
     const near = await s`select data from app.frontier_cache where key like ${"bands:%" + esc(rest)} order by created_at desc limit 1`;
     if (near[0]) return { data: near[0].data as StoredBands, stale: true };
-    // Last resort (owner, 02/12/2026: the site never goes empty because data is old): the newest set for the same filter and horizon, whatever the spec or group-table version.
+    // Last resort (owner, 02/12/2026: the site never goes empty because data is old): the newest set for the same filter, horizon and band table, whatever the spec or group-table version.
     const parts = key.split("|");
-    if (parts.length >= 4) {
-      const loose = await s`select data from app.frontier_cache where key like ${"bands:%|" + esc(parts[1]) + "|" + esc(parts[2]) + "|" + esc(parts[3]) + "|%"} order by created_at desc limit 1`;
+    if (parts.length >= 5) {
+      const loose = await s`select data from app.frontier_cache where key like ${"bands:%|" + esc(parts[1]) + "|" + esc(parts[2]) + "|" + esc(parts[3]) + "|" + esc(parts[4]) + "|%"} order by created_at desc limit 1`;
       if (loose[0]) return { data: loose[0].data as StoredBands, stale: true };
     }
     return null;

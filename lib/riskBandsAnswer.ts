@@ -5,10 +5,11 @@ import { isExactYear, isTermHorizon, TERMS } from "./limits";
 import { snapshotHolding } from "./sliderSnapshot";
 import { loadBandConfig } from "./riskBandsStore";
 import { configSignature, type BandConfig } from "./riskBands";
-import { bondsOfBand, servedBands } from "./riskBandsServe";
+import { bondsOfBand, bondsOfBandOrLeft, servedBands } from "./riskBandsServe";
 import { cachedLive, liveBand, rememberLive, type LiveStep } from "./riskBandsLive";
 import { rowsOf, r2, r3 } from "./riskBandsBuild";
 import { statOf, type RiskBand } from "./riskBands";
+import { bondRisk } from "./ratings";
 import type { BandCand } from "./coherentFrontier";
 
 // The list behind one band position for /api/bonds?band=n (owner, 27/10/2026): the stored portfolio when there is one (a few milliseconds),
@@ -60,10 +61,14 @@ export async function bandStored(data: BondSource, filter: BondFilter, duration:
       if (bonds && sb.ytm !== null && sb.el !== null && sb.avgRisk !== null && sb.avgDur !== null) {
         return { kind: "list", results: rowsOf(bonds), meta: { k: n, min: sb.min, max: sb.max, avgRisk: sb.avgRisk, ytm: sb.ytm, el: sb.el, avgDur: sb.avgDur, optimal: sb.optimal, source: "stored", ...(sv.stale ? { stale: true } : {}) } };
       }
-      // Old list whose bonds partly left the data (matured): still shown, with the bonds that remain, flagged stale (owner, 02/12/2026: never an empty page).
-      const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b && b.grossYtm != null && b.modifiedDuration != null);
-      if (left.length && sb.ytm !== null && sb.el !== null && sb.avgRisk !== null && sb.avgDur !== null)
-        return { kind: "list", results: rowsOf(left), meta: { k: n, min: sb.min, max: sb.max, avgRisk: sb.avgRisk, ytm: sb.ytm, el: sb.el, avgDur: sb.avgDur, optimal: false, source: "stored", stale: true } };
+      // Old list whose bonds partly left the data (matured): still shown, with the bonds that remain, figures recomputed for them, flagged stale (owner, 02/12/2026: never an empty page).
+      const left = bondsOfBandOrLeft(sb, byIsin);
+      if (left && left.length < sb.isins.length && sb.el !== null) {
+        const mean = (f: (b: PublicBond) => number) => left.reduce((a, b) => a + f(b), 0) / left.length;
+        const risks = left.map((b) => bondRisk(b)).filter((x): x is number => x !== null);
+        const avgRisk = risks.length ? Math.round((risks.reduce((a, x) => a + x, 0) / risks.length) * 10) / 10 : sb.avgRisk ?? 0;
+        return { kind: "list", results: rowsOf(left), meta: { k: n, min: sb.min, max: sb.max, avgRisk, ytm: r2(mean((b) => b.grossYtm ?? 0)), el: sb.el, avgDur: r2(mean((b) => b.modifiedDuration ?? 0)), optimal: false, source: "stored", stale: true } };
+      }
     }
   }
   // The published snapshot is what the slider shows, so its list answers when the band store has none for that position (never an empty page for a position the slider offers).

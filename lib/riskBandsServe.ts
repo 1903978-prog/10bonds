@@ -52,7 +52,9 @@ export function bondsOfBand(sb: StoredBand, byIsin: Map<string, PublicBond>): Pu
 export function bondsOfBandOrLeft(sb: StoredBand, byIsin: Map<string, PublicBond>): PublicBond[] | null {
   const full = bondsOfBand(sb, byIsin);
   if (full) return full;
-  const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b);
+  // Only when bonds actually left the data; a list that fails the risk-window rule stays dropped.
+  if (sb.isins.every((i) => byIsin.has(i))) return null;
+  const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b && b.grossYtm != null && b.modifiedDuration != null);
   return left.length ? left : null;
 }
 
