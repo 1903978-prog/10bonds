@@ -28,14 +28,14 @@ export function globToRegExp(glob) {
 }
 const matches = (list, path) => (list ?? []).some((g) => globToRegExp(g).test(path));
 
-/** One path: RED beats AMBER beats GREEN; a path no pattern covers is RED (fail closed). Odd paths (absolute, "..", empty) are RED. */
+/** One path: RED beats AMBER beats GREEN; a path no pattern covers is AMBER (04 Dec 2026: legal wording and unlisted paths are no longer RED). Odd paths (absolute, "..", empty) are RED. */
 export function classifyPath(path, policy) {
   const p = String(path ?? "");
   if (!p || p.startsWith("/") || p.split("/").includes("..") || p.includes("\\") || p.includes("\0")) return "RED";
   if (matches(policy.red, p)) return "RED";
   if (matches(policy.amber, p)) return "AMBER";
   if (matches(policy.green, p)) return "GREEN";
-  return "RED";
+  return "AMBER";
 }
 export function classifyChange(files, policy) {
   if (!Array.isArray(files) || !files.length) return { klass: "RED", reasons: ["no changed files could be read"] };
