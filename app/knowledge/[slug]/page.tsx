@@ -18,9 +18,9 @@ import { EN_GUIDES } from "@/lib/seo/guidesEn";
 import { calcLangs, CALCULATOR_EN, enGuide, enPath, KC_TEXT_EN, withEnglish } from "@/lib/seo/knowledgeEn";
 import { pathOf, type Locale } from "@/lib/seo/locales";
 import { faqFromHtml, sanitizeHtml } from "@/lib/seo/sanitize";
-import { ANALYST_NAME, listGuides } from "@/lib/seo/store";
+import { ANALYST_NAME } from "@/lib/seo/store";
 import { enBondsPath, enComparisons, enText } from "@/lib/seo/comparisonsEn";
-import { comparisonPages, shown } from "@/lib/seo/site";
+import { comparisonPages, publishedGuides, shown } from "@/lib/seo/site";
 import { OG_IMAGES } from "@/lib/ogImage";
 import { formatDate } from "@/lib/formatDate";
 
@@ -32,7 +32,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 /** The Italian/French/German versions of an English guide that are published. */
 async function languageVersions(group: string): Promise<Partial<Record<Locale, string>>> {
-  const all = await listGuides(true).catch(() => []);
+  const all = await publishedGuides();
   return Object.fromEntries(all.filter((g) => g.translationGroup === group && !g.noindex).map((g) => [g.locale, pathOf(g.locale, "guides", g.slug)]));
 }
 

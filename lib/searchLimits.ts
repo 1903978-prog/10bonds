@@ -9,7 +9,7 @@ export type FreeLimits = { daily: number };
 const KEY = "free_daily";
 const MAX = 1000;
 let cache: { at: number; v: FreeLimits } | null = null;
-// Renewed in the 30-minute window (lib/idleWindow.ts); a save updates it at once.
+// Renewed in the 2-hour window (lib/idleWindow.ts); a save updates it at once.
 onWindowRefresh(async () => { const old = cache; if (!old) return; cache = null; await loadFreeLimits(); if (!cache) cache = { ...old, at: Date.now() }; });   // a failed read keeps the old value
 let ready: Promise<void> | null = null;
 

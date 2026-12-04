@@ -772,7 +772,7 @@ export async function recordEvents(rows: { visitorId: string; userId: number | n
   )}`;
 }
 
-/** Events from public requests wait in memory and are written in the next 30-minute window (lib/idleWindow.ts); nothing is dropped. */
+/** Events from public requests wait in memory and are written in the next 2-hour window (lib/idleWindow.ts); nothing is dropped. */
 // Each batch keeps the time it arrived, so the statistics show when the visit happened, not when the window wrote it.
 type EventRow = Parameters<typeof recordEvents>[0];
 const eventBuffer = makeBuffer<{ rows: EventRow; geo?: { country: string | null; source: string | null }; at: Date }>((b) => recordEvents(b.rows, b.geo, b.at));
@@ -1090,7 +1090,7 @@ export async function countAnonymous(kind: "page_view" | "click", path: string, 
     on conflict (day, kind, path, country) do update set n = app.daily_counts.n + 1`;
 }
 
-/** Cookieless page counts wait in memory, added together per day, page and country, and are written in the next 30-minute window. */
+/** Cookieless page counts wait in memory, added together per day, page and country, and are written in the next 2-hour window. */
 const counts = new Map<string, { day: string; kind: "page_view" | "click"; path: string; country: string; n: number }>();
 onWindowFlush(async () => {
   for (const [k, e] of [...counts]) {

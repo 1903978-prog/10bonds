@@ -367,7 +367,7 @@ export async function listRuns(limit = 10) {
 // What the public ranking needs, cached for a minute so a slider move does not hit the database each time.
 type Live = { params: RiskParams; weight: number; outlierSd: number; curve: CurveVersion | null; reviews: Map<string, "approved" | "rejected">; spreadMatrix: SpreadMatrix | null; policy: StoredPolicy | null };
 let modeCache: { at: number; live: Live } | null = null;
-// Renewed in the 30-minute window (lib/idleWindow.ts); a request after 45 minutes still gets the copy at once while a new one is read.
+// Renewed in the 2-hour window (lib/idleWindow.ts); a request after 2.5 hours still gets the copy at once while a new one is read.
 onWindowRefresh(async () => { if (modeCache) await refreshLive(); });
 
 /** Mode, active curve and review decisions for the public ranking. Without an accounts database: shadow, no curve. */

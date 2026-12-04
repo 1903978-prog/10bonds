@@ -279,7 +279,7 @@ export type ActiveSnapshot = {
 };
 const KEYS = ["short", "mid", "long"] as const;
 const active = new Map<string, { at: number; id: number; v: ActiveSnapshot }>();
-// Re-checked in the 30-minute window (lib/idleWindow.ts), trusted for 45 minutes.
+// Re-checked in the 2-hour window (lib/idleWindow.ts), trusted for 2.5 hours.
 const CHECK_MS = CACHE_MS;
 onWindowRefresh(async () => {
   for (const [key, e] of [...active]) {

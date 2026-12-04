@@ -35,7 +35,7 @@ export async function POST(req: Request) {
         } as Parameters<typeof saveGuide>[0],
         u.email,
       );
-      await markStale(); forgetPublicSeo();
+      forgetPublicSeo(); await markStale();
       return NextResponse.json({ guide });
     } catch (e) {
       if ((e as { code?: string }).code === "23505") return bad("That language already has a guide with this URL slug; change the slug of one of them first.");
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
       },
       u.email,
     );
-    await markStale(); forgetPublicSeo();
+    forgetPublicSeo(); await markStale();
     // Once the answer is sent: tell the search engines, and post a newly published guide on LinkedIn and X.
     after(() => shareGuide(guide).catch(() => {}));
     return NextResponse.json({ guide });

@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     credentialsVerified: b?.credentialsVerified === true && !!str(b?.credentials, 500),
     isPublic: b?.isPublic !== false,
   });
-  await markStale(); forgetPublicSeo();
+  forgetPublicSeo(); await markStale();
   return NextResponse.json({ person });
 }
 
@@ -34,6 +34,6 @@ export async function DELETE(req: Request) {
   const id = int(new URL(req.url).searchParams.get("id"), 1, Number.MAX_SAFE_INTEGER);
   if (!id) return bad("Missing id.");
   await deletePerson(id);
-  await markStale(); forgetPublicSeo();
+  forgetPublicSeo(); await markStale();
   return NextResponse.json({ ok: true });
 }

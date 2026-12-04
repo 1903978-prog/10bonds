@@ -16,11 +16,20 @@ import { formatDate } from "../formatDate";
 const GUIDES_TTL_MS = CACHE_MS;
 const guideMemo = new Map<string, { at: number; guides: Guide[] }>();
 let peopleMemo: { at: number; people: Person[] } | null = null;
+// Bumped by every admin save: a read that started before the save never stores its (older) answer.
+let generation = 0;
 
 async function readGuides(key: string, locale: Locale | null): Promise<Guide[] | null> {
+  const gen = generation;
   const guides = await listGuides(true, locale).catch(() => null);
-  if (guides) guideMemo.set(key, { at: Date.now(), guides });
+  if (guides && gen === generation) guideMemo.set(key, { at: Date.now(), guides });
   return guides;
+}
+async function readPeople(): Promise<Person[] | null> {
+  const gen = generation;
+  const people = await listPeople(true).catch(() => null);
+  if (people && gen === generation) peopleMemo = { at: Date.now(), people };
+  return people;
 }
 
 export async function publishedGuides(locale: Locale | null = null): Promise<Guide[]> {
@@ -39,18 +48,15 @@ export async function publishedGuide(locale: Locale, slug: string): Promise<Guid
 export async function publicPeople(): Promise<Person[]> {
   if (!accountsConfigured()) return [];
   if (peopleMemo && Date.now() - peopleMemo.at < GUIDES_TTL_MS) return peopleMemo.people;
-  const people = await listPeople(true).catch(() => null);
-  if (!people) return peopleMemo?.people ?? [];
-  peopleMemo = { at: Date.now(), people };
-  return people;
+  return (await readPeople()) ?? peopleMemo?.people ?? [];
 }
 
 /** After an admin saves a guide or a profile: the next public request reads the new version. */
-export function forgetPublicSeo() { guideMemo.clear(); peopleMemo = null; }
+export function forgetPublicSeo() { generation++; guideMemo.clear(); peopleMemo = null; }
 
 onWindowRefresh(async () => {
   for (const key of [...guideMemo.keys()]) await readGuides(key, key === "all" ? null : (key as Locale));
-  if (peopleMemo) { const people = await listPeople(true).catch(() => null); if (people) peopleMemo = { at: Date.now(), people }; }
+  if (peopleMemo) await readPeople();
 });
 
 /** Comparison pages with their data, from the one shared bond copy. */

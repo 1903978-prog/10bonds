@@ -27,9 +27,9 @@ function db() {
 }
 
 // The copy changes once a day, so one read an hour is plenty (and keeps the database asleep most of the time).
-// The copy is renewed in the 2-hour window (lib/idleWindow.ts) once it is 115 minutes old; a request only starts a reload when the window is overdue.
+// The copy is renewed in every 2-hour window (lib/idleWindow.ts) unless it was read in the last 5 minutes; a request only starts a reload when the window is overdue.
 const CACHE_MS = 3 * 60 * 60 * 1000;
-const RENEW_MS = 115 * 60 * 1000;
+const RENEW_MS = 5 * 60 * 1000;
 // `rated` is every bond the site may show before the outlier rule; the rule's result is kept per number of standard
 // deviations (the admin can preview other values), and cleared with the hourly reload.
 let cache: { at: number; rated: PublicBond[]; source: "live" | "sample"; unrated: number; total: number; priceFlagged: FlaggedBond[]; bySd: Map<number, { bonds: PublicBond[]; outliers: Outlier[] }> } | null = null;
