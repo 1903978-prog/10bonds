@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { allowlistFingerprint, findCreatedTables, findTableUsers, namingBreak, parseDecisions, readSchema, ROOT, unlinkedReferenceColumns } from "./schemaParse";
+import { allowlistFingerprint, findCreatedTables, findUnreadableCreates, findTableUsers, namingBreak, parseDecisions, readSchema, ROOT, unlinkedReferenceColumns } from "./schemaParse";
 import { AREAS, REGISTER } from "./schemaRegister";
 import { renderSchemaMap } from "./schemaMap";
 
@@ -98,6 +98,12 @@ describe("migrations", () => {
   it("every table that code creates is in docs/database-schema.txt (so the schema file and the map cannot miss one)", () => {
     const created = [...new Set(findCreatedTables().map((c) => c.table))];
     expect(created.filter((t) => !tableNames.includes(t))).toEqual([]);
+  });
+});
+
+describe("unusual create-table statements", () => {
+  it("no code creates a table in a way the guard cannot read (unlogged, quoted name, ${name}, as select, like)", () => {
+    expect(findUnreadableCreates()).toEqual([]);
   });
 });
 

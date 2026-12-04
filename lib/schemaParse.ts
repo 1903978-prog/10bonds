@@ -20,7 +20,7 @@ export function parseSchemaFile(text: string): Schema {
   const primaryKeys: Record<string, string[]> = {};
   let part: "tables" | "constraints" | "indexes" = "tables";
   let cur: Table | null = null;
-  for (const line of text.split("\n")) {
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
     if (line.startsWith("#")) continue;
     if (line === "constraints") { part = "constraints"; continue; }
     if (line === "indexes") { part = "indexes"; continue; }
@@ -53,7 +53,9 @@ export function readSchema(root = ROOT): Schema {
 
 // ---- Source scanning ----
 
-const SOURCE_DIRS = ["lib", "app", "scripts", "components", "db"];
+const SOURCE_DIRS = ["lib", "app", "scripts", "components", "db", "classification"];
+/** Single files at the repository root that can also run SQL. */
+const ROOT_FILES = ["instrumentation.ts", "instrumentation-node.ts", "middleware.ts", "graceful-exit.cjs"];
 
 function walk(dir: string): string[] {
   let names: string[];
@@ -67,7 +69,7 @@ function walk(dir: string): string[] {
 }
 
 export function sourceFiles(root = ROOT): string[] {
-  return SOURCE_DIRS.flatMap((d) => walk(path.join(root, d)));
+  return [...SOURCE_DIRS.flatMap((d) => walk(path.join(root, d))), ...ROOT_FILES.map((f) => path.join(root, f)).filter((f) => { try { return statSync(f).isFile(); } catch { return false; } })];
 }
 
 /** Tables created by code: schema-qualified "create table [if not exists] app.name", or an unqualified one followed by "(" (setup SQL). */
@@ -80,6 +82,27 @@ export function findCreatedTables(root = ROOT): { table: string; file: string }[
     for (const m of text.matchAll(re)) found.push({ table: (m[1] ?? m[2]).toLowerCase(), file: path.relative(root, f) });
   }
   return found;
+}
+
+/**
+ * Any "create table" the main pattern above cannot read (unlogged, quoted name, name built with ${...}, "as select", "(like x)").
+ * The guard test fails on these, so a table created in an unusual way can never pass unseen. Temporary tables are ignored.
+ */
+export function findUnreadableCreates(root = ROOT): { file: string; text: string }[] {
+  const out: { file: string; text: string }[] = [];
+  const any = /create\s+(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?[^\n(]{0,60}\(?/gi;
+  const known = /^create\s+table\s+(?:if\s+not\s+exists\s+)?(?:app\.([a-z_][a-z0-9_]*)|([a-z_][a-z0-9_]*)\s*\()/i;
+  for (const f of sourceFiles(root)) {
+    if (/schemaParse\.ts$|schemaRegister\.ts$|schema-(map|review)\.ts$/.test(f)) continue;
+    // Comment lines are ignored (they talk about "create table" without creating one).
+    const text = readFileSync(f, "utf8").split(/\r?\n/).filter((l) => !/^\s*(\/\/|\*|\/\*|--|#)/.test(l)).join("\n");
+    for (const m of text.matchAll(any)) {
+      const t = m[0].trim();
+      if (known.test(t) && !/^create\s+unlogged/i.test(t)) continue;
+      out.push({ file: path.relative(root, f), text: t.slice(0, 80) });
+    }
+  }
+  return out;
 }
 
 /** Source files that read or write each table (any mention of app.<table> other than its own create statement). */
