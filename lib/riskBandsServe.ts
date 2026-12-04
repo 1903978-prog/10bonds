@@ -25,7 +25,7 @@ export const bandsKey = (src: BondSource, f: BondFilter, duration: number, cfg: 
 export type ServedBands = { stored: StoredBands; stale: boolean; src: BondSource; cfg: BandConfig; key: string };
 
 const memo = new Map<string, { at: number; v: ServedBands | null }>();
-// Dropped in the 30-minute window (lib/idleWindow.ts); the next read comes from the stored-bands memory, which is renewed in the same burst.
+// Dropped in the 2-hour window (lib/idleWindow.ts); the next read comes from the stored-bands memory, which is renewed in the same burst.
 onWindowRefresh(async () => { memo.clear(); });
 
 /** The stored band set for a filter and horizon, or null when none was ever saved (cold start: the caller falls back to the progressive search). */

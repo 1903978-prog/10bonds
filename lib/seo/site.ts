@@ -4,30 +4,60 @@ import { accountsConfigured } from "../accounts";
 import { allComparisons, hasEnough, type ComparisonData, type ComparisonDef } from "./comparisons";
 import { LOCALE, LOCALES, pathOf, type Locale, type Section } from "./locales";
 import { listGuides, listPeople, type Guide, type Person } from "./store";
+import { CACHE_MS, onWindowRefresh } from "../idleWindow";
 import { formatDate } from "../formatDate";
 
 // What the public SEO pages read. Failures give empty lists: a missing database never breaks a public page.
 
-// Public pages are read far more often than they change, and every request used to hit the database and recompute
-// the comparisons. A short memo keeps a crowd of visitors or crawlers from queueing behind the one small server.
-const GUIDES_TTL_MS = 60_000;
+// Public pages are read far more often than they change (crawlers above all), and every request used to hit the database.
+// Published guides and public profiles are kept in memory and renewed only in the database window (lib/idleWindow.ts,
+// Livio, 04 Dec 2026, Neon cost target), so a visitor or a crawler never wakes the database for them. An admin save clears
+// them at once (forgetPublicSeo, called by the admin routes). A failed read keeps the last good list.
+const GUIDES_TTL_MS = CACHE_MS;
 const guideMemo = new Map<string, { at: number; guides: Guide[] }>();
+let peopleMemo: { at: number; people: Person[] } | null = null;
+// Bumped by every admin save: a read that started before the save never stores its (older) answer.
+let generation = 0;
+
+async function readGuides(key: string, locale: Locale | null): Promise<Guide[] | null> {
+  const gen = generation;
+  const guides = await listGuides(true, locale).catch(() => null);
+  if (guides && gen === generation) guideMemo.set(key, { at: Date.now(), guides });
+  return guides;
+}
+async function readPeople(): Promise<Person[] | null> {
+  const gen = generation;
+  const people = await listPeople(true).catch(() => null);
+  if (people && gen === generation) peopleMemo = { at: Date.now(), people };
+  return people;
+}
 
 export async function publishedGuides(locale: Locale | null = null): Promise<Guide[]> {
   if (!accountsConfigured()) return [];
   const key = locale ?? "all";
   const hit = guideMemo.get(key);
   if (hit && Date.now() - hit.at < GUIDES_TTL_MS) return hit.guides;
-  const guides = await listGuides(true, locale).catch(() => null);
-  if (!guides) return hit?.guides ?? [];
-  guideMemo.set(key, { at: Date.now(), guides });
-  return guides;
+  return (await readGuides(key, locale)) ?? hit?.guides ?? [];
+}
+
+/** One published guide, from the same memory (a missing or draft slug does not touch the database). */
+export async function publishedGuide(locale: Locale, slug: string): Promise<Guide | null> {
+  return (await publishedGuides(locale)).find((g) => g.slug === slug) ?? null;
 }
 
 export async function publicPeople(): Promise<Person[]> {
   if (!accountsConfigured()) return [];
-  return listPeople(true).catch(() => []);
+  if (peopleMemo && Date.now() - peopleMemo.at < GUIDES_TTL_MS) return peopleMemo.people;
+  return (await readPeople()) ?? peopleMemo?.people ?? [];
 }
+
+/** After an admin saves a guide or a profile: the next public request reads the new version. */
+export function forgetPublicSeo() { generation++; guideMemo.clear(); peopleMemo = null; }
+
+onWindowRefresh(async () => {
+  for (const key of [...guideMemo.keys()]) await readGuides(key, key === "all" ? null : (key as Locale));
+  if (peopleMemo) await readPeople();
+});
 
 /** Comparison pages with their data, from the one shared bond copy. */
 type ComparisonResult = { pages: ComparisonData[]; asOf: string | null; source: "live" | "sample" | null };

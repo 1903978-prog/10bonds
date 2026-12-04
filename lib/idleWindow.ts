@@ -1,13 +1,13 @@
 /**
- * One database window every 30 minutes (Livio, 04 Dec 2026, Neon cost target). Neon sleeps after 5 idle minutes, but the public site asked the database every
+ * One database window every 2 hours (Livio, 04 Dec 2026, Neon cost target; was 30 minutes, which still woke Neon 48 times a day). Neon sleeps after 5 idle minutes, but the public site asked the database every
  * few seconds (visit counts, settings, caches of 1 to 2 minutes), so the compute never slept. Now public requests are answered from memory: every cache lives
- * 45 minutes, and one timer re-reads all of them together, and writes the buffered visit counts and events, in a single burst. Between bursts a visitor's request
+ * 2.5 hours, and one timer re-reads all of them together, and writes the buffered visit counts and events, in a single burst. Between bursts a visitor's request
  * does not touch the database. An admin save still updates the cache of this server at once (the machine is a single one). Stripe, sign-in and the
  * switches that decide whether an e-mail is sent do not use this; they read the database themselves.
  */
-export const WINDOW_MS = 30 * 60_000;
+export const WINDOW_MS = 120 * 60_000;
 /** How long a public cache entry is trusted; longer than the window, so the window always renews it first. */
-export const CACHE_MS = 45 * 60_000;
+export const CACHE_MS = 150 * 60_000;
 
 type Job = () => Promise<unknown>;
 const refreshers: Job[] = [];

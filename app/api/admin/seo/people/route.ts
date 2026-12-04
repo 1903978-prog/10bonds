@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { bad, int, notFound, seoAdmin, str } from "@/lib/seo/input";
 import { deletePerson, listPeople, markStale, savePerson } from "@/lib/seo/store";
+import { forgetPublicSeo } from "@/lib/seo/site";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
     credentialsVerified: b?.credentialsVerified === true && !!str(b?.credentials, 500),
     isPublic: b?.isPublic !== false,
   });
-  await markStale();
+  forgetPublicSeo(); await markStale();
   return NextResponse.json({ person });
 }
 
@@ -33,6 +34,6 @@ export async function DELETE(req: Request) {
   const id = int(new URL(req.url).searchParams.get("id"), 1, Number.MAX_SAFE_INTEGER);
   if (!id) return bad("Missing id.");
   await deletePerson(id);
-  await markStale();
+  forgetPublicSeo(); await markStale();
   return NextResponse.json({ ok: true });
 }

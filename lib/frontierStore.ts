@@ -35,7 +35,7 @@ const esc = (x: string) => x.replace(/[\\%_]/g, "\\$&");
  * A key starts with a signature of the bond data, which moves a little with every price refresh; when no list is saved
  * for exactly this data, the newest list saved for the same filter, horizon and rules is returned with stale = true.
  */
-// Answers, "nothing saved" included, are remembered for 45 minutes and dropped in the 30-minute window (lib/idleWindow.ts) or by a save on this server:
+// Answers, "nothing saved" included, are remembered for 2.5 hours and dropped in the 2-hour window (lib/idleWindow.ts) or by a save on this server:
 // a slider move on data with no saved list asked the database again on every request.
 const memo = new Map<string, { at: number; v: unknown }>();
 onWindowRefresh(async () => { memo.clear(); });

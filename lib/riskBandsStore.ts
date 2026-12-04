@@ -4,7 +4,7 @@ import type { StoredBands } from "./riskBandsBuild";
 import { CACHE_MS, onWindowRefresh } from "./idleWindow";
 
 // The band table (editable at /admin/risk-bands) and the stored portfolios (owner, 27/10/2026). Config is read at most once per window
-// (45 minutes) per server. Stored portfolios live in app.frontier_cache under "bands:" keys, so the same clean-up and backup apply; the newest set for the
+// (2.5 hours) per server. Stored portfolios live in app.frontier_cache under "bands:" keys, so the same clean-up and backup apply; the newest set for the
 // same filter, horizon and band table is served when the data moved a little (a release or a price refresh never leaves the finder empty).
 
 let ready: Promise<void> | null = null;
@@ -22,7 +22,7 @@ async function sql() {
 
 let cache: { at: number; v: BandConfig } | null = null;
 
-// Renewed with the other caches in the 30-minute window (lib/idleWindow.ts); a save updates it at once.
+// Renewed with the other caches in the 2-hour window (lib/idleWindow.ts); a save updates it at once.
 onWindowRefresh(async () => { const old = cache; if (!old) return; cache = null; await loadBandConfig(); if (!cache) cache = { ...old, at: Date.now() }; });   // a failed read keeps the old value
 
 export async function loadBandConfig(): Promise<BandConfig> {
@@ -57,7 +57,7 @@ const esc = (x: string) => x.replace(/[\\%_]/g, "\\$&");
 const keyOf = (key: string) => `bands:${key}`;
 
 /** Stored bands for this key, or the newest set for the same filter, horizon and band table (stale = true). */
-// Answers (also "nothing stored") are kept in memory for 45 minutes and re-read together in the 30-minute window (lib/idleWindow.ts); a save drops them.
+// Answers (also "nothing stored") are kept in memory for 2.5 hours and re-read together in the 2-hour window (lib/idleWindow.ts); a save drops them.
 const storedMemo = new Map<string, { at: number; v: { data: StoredBands; stale: boolean } | null }>();
 onWindowRefresh(async () => { for (const k of [...storedMemo.keys()]) { const v = await readStoredBands(k, true); if (v !== undefined) storedMemo.set(k, { at: Date.now(), v }); } });
 export async function loadStoredBands(key: string): Promise<{ data: StoredBands; stale: boolean } | null> {

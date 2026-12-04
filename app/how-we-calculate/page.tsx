@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { OG_IMAGES } from "@/lib/ogImage";
-import { priceFreshnessReport } from "@/lib/bonds";
+import { publicLastUpdate } from "@/lib/bonds";
 import { PORTFOLIO_SPEC } from "@/lib/portfolioSpec";
 import { LOSS_GIVEN_DEFAULT } from "@/lib/expectedLoss";
 import { RISK_WARNING } from "@/lib/riskWarning";
@@ -19,9 +19,8 @@ export const dynamic = "force-dynamic";
 
 /** Public: the method in plain steps, the data sources and the update times, with the real time of the last price update. */
 export default async function HowWeCalculate() {
-  const report = await priceFreshnessReport().catch(() => null);
-  const times = (report?.rows ?? []).map((r) => r.lastPush).filter((x): x is string => !!x).sort();
-  const last = times.length ? formatDateTime(new Date(times[times.length - 1]), "Europe/Rome") + " (Rome time)" : "not available right now";
+  const lastPush = await publicLastUpdate().catch(() => null);
+  const last = lastPush ? formatDateTime(new Date(lastPush), "Europe/Rome") + " (Rome time)" : "not available right now";
   const h = "mt-6 font-semibold";
   return (
     <article className="mx-auto max-w-3xl rounded-lg border border-line bg-white p-7 text-[15px] leading-relaxed sm:p-10" data-testid="how-we-calculate">
