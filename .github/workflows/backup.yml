@@ -7,6 +7,9 @@ name: Nightly backup (accounts database, 30 days)
 on:
   schedule:
     - cron: "15 2 * * *"   # daily, 09:15 Bangkok (outside the night window)
+    # Catch-up: GitHub starts scheduled runs hours late and sometimes drops one (no scheduled backup ran 23 Nov - 03 Dec 2026). A second run
+    # 12 hours later means one dropped run never leaves a gap of more than a day. 21:15 Bangkok, outside the night window.
+    - cron: "15 14 * * *"
   workflow_dispatch:
 concurrency: backup
 permissions:
