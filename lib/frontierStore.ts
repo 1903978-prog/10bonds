@@ -1,5 +1,6 @@
 import { accountsConfigured, accountsSql } from "./accounts";
 import type { CoherentFrontier } from "./coherentFrontier";
+import { CACHE_MS, onWindowRefresh } from "./idleWindow";
 
 // The finished spread-rules lists are kept in the database, so a restart or a new release reads them back in a
 // moment instead of solving for minutes again. A key names the data copy, filter, horizon and rules version, so a
@@ -34,15 +35,24 @@ const esc = (x: string) => x.replace(/[\\%_]/g, "\\$&");
  * A key starts with a signature of the bond data, which moves a little with every price refresh; when no list is saved
  * for exactly this data, the newest list saved for the same filter, horizon and rules is returned with stale = true.
  */
+// Answers, "nothing saved" included, are remembered for 45 minutes and dropped in the 30-minute window (lib/idleWindow.ts) or by a save on this server:
+// a slider move on data with no saved list asked the database again on every request.
+const memo = new Map<string, { at: number; v: unknown }>();
+onWindowRefresh(async () => { memo.clear(); });
+const remember = <T,>(key: string, v: T): T => { if (memo.size > 96) memo.clear(); memo.set(key, { at: Date.now(), v }); return v; };
+const recalled = (key: string) => { const h = memo.get(key); return h && Date.now() - h.at < CACHE_MS ? h : null; };
+
 export async function loadSavedFrontier(key: string): Promise<{ data: Omit<CoherentFrontier, "at">; stale: boolean } | null> {
   if (!accountsConfigured()) return null;
+  const hit = recalled("f:" + key);
+  if (hit) return hit.v as { data: Omit<CoherentFrontier, "at">; stale: boolean } | null;
   try {
     const s = await sql();
     const exact = await s`select data from app.frontier_cache where key = ${key}`;
-    if (exact[0]) return { data: exact[0].data as Omit<CoherentFrontier, "at">, stale: false };
+    if (exact[0]) return remember("f:" + key, { data: exact[0].data as Omit<CoherentFrontier, "at">, stale: false });
     const rest = key.slice(key.indexOf("|"));
     const near = await s`select data from app.frontier_cache where key like ${"%" + esc(rest)} order by created_at desc limit 1`;
-    return near[0] ? { data: near[0].data as Omit<CoherentFrontier, "at">, stale: true } : null;
+    return remember("f:" + key, near[0] ? { data: near[0].data as Omit<CoherentFrontier, "at">, stale: true } : null);
   } catch (e) {
     console.error("[frontier-store] load failed:", (e as Error).message);
     return null;
@@ -50,6 +60,7 @@ export async function loadSavedFrontier(key: string): Promise<{ data: Omit<Coher
 }
 
 export async function saveFrontier(key: string, f: CoherentFrontier): Promise<void> {
+  memo.clear();
   if (!accountsConfigured()) return;
   try {
     const s = await sql();
@@ -67,14 +78,16 @@ export async function saveFrontier(key: string, f: CoherentFrontier): Promise<vo
 /** Finished slider positions (the preloaded dots and tile figures), saved so a restart or release serves them at once. Newest for the same filter and horizon is returned when the data moved a little. */
 export async function loadSavedSlider<T>(key: string): Promise<T | null> {
   if (!accountsConfigured()) return null;
+  const hit = recalled("s:" + key);
+  if (hit) return hit.v as T | null;
   try {
     const s = await sql();
     const k = `slider:${key}|slider`;
     const exact = await s`select data from app.frontier_cache where key = ${k}`;
-    if (exact[0]) return exact[0].data as T;
+    if (exact[0]) return remember("s:" + key, exact[0].data as T);
     const rest = k.slice(k.indexOf("|"));
     const near = await s`select data from app.frontier_cache where key like ${"slider:%" + esc(rest)} order by created_at desc limit 1`;
-    return near[0] ? (near[0].data as T) : null;
+    return remember("s:" + key, near[0] ? (near[0].data as T) : null);
   } catch (e) {
     console.error("[frontier-store] slider load failed:", (e as Error).message);
     return null;
@@ -82,6 +95,7 @@ export async function loadSavedSlider<T>(key: string): Promise<T | null> {
 }
 
 export async function saveSlider(key: string, data: unknown): Promise<void> {
+  memo.clear();
   if (!accountsConfigured()) return;
   try {
     const s = await sql();
