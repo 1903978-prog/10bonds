@@ -57,6 +57,8 @@ Same list as the privacy page (`app/privacy/page.tsx`, section 7):
 
 ## How the design is tracked
 
+- Rules for any schema change (SCHEMA-CHECKLIST, TABLE-GATE, SCHEMA-REVIEW): `CLAUDE.md`. Every table with its purpose, area and approval: `docs/schema-map.md` (from `lib/schemaRegister.ts`); decisions: `docs/decisions.md`.
+
 - The tables are created and extended by the app itself at start (`lib/accounts.ts`, `lib/pro.ts`,
   `lib/brokers/store.ts`, `lib/seo/store.ts`), additively: `create ... if not exists`, `add column if not exists`.
   Nothing is dropped automatically and nothing is changed by hand on production (except the one-time roles in `db/setup.sql`).

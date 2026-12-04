@@ -63,3 +63,27 @@ Goal: Livio is out of routine releases (no GO messages, no SHA copy-paste, no CI
 - **Never:** forge or reuse an approval, lower a class, skip review, remove or weaken a check to get green, widen a credential, disable 2FA or audit, or apply this delegation to another repository (each repo needs its own policy and activation; template in `docs/delegation/README.md`).
 - **Report only business outcomes** (what changed for users, live and verified, cost, risk), not process chatter. Say UNVERIFIED / NOT APPLIED for anything the repository cannot enforce (variable permissions, branch protection, environment rules); the shared GitHub account means Claude and Livio cannot be told apart by login.
 - **Conflicts with earlier standing rules, left as they are until Livio lifts them:** NO ROUTINE WORKERS (no persistent runner, scheduled or recurring agents) and the cost rule (no GitHub Actions for build/test/deploy except the one nightly live check; deploys stay the manual Deploy to Fly run, about 0.15 USD each). So "continuous autonomous operation" means: Claude acts inside the sessions Livio opens, and each release is one manual workflow dispatch by Claude, not a background service.
+
+# DATABASE RULES (Livio, 04 Dec 2026, chat request; recorded as DEC-0001, DEC-0002, DEC-0003 in `docs/decisions.md`)
+
+Guiding principle: merge tables only when they hold the same kind of data AND point to the same lists or tables. When rows point to different lists, keep separate tables, because real database links (data integrity) matter more than the table count.
+
+Where to look: the schema map `docs/schema-map.md` (every table: purpose, area, related tables, approval; generated from `docs/database-schema.txt` and the table register `lib/schemaRegister.ts`), the decision log `docs/decisions.md`, link reasons in `docs/fk-register.md` and `lib/dbLinks.ts`. After any schema change regenerate the map: `npx vite-node -c vitest.config.ts scripts/schema-map.ts` (and, with a database, `UPDATE_SCHEMA=1` as described in `docs/DATABASE.md`). `lib/schemaGuard.test.ts` runs in the normal `npm test` and fails when: a table has no register entry; a register entry names an approval missing from the decision log; code creates an unregistered table; the map is out of date; a reference column has no foreign key and is not on its allowlist; the allowlist grew without an owner-approved decision. These are manual sessions and scripts: no scheduler, no routine worker.
+
+## SCHEMA-CHECKLIST
+Every schema change (new table, new column, merge, split) must pass all of this:
+a) Same kind of data pointing to the same lists = one table with a category column, not separate tables.
+b) Rows that point to different lists stay in separate tables. No "one of several optional link columns" designs.
+c) Every column that refers to another table or a closed list has a real database link (foreign key).
+d) No stored copies of data that already exists elsewhere, unless documented as a deliberate snapshot.
+e) No free text where an approved list or table exists.
+f) Every table has code that reads or writes it, or a planned use recorded in the register (`plannedUse`).
+g) Naming follows one pattern per kind of table. For NEW tables only (existing tables are never renamed; mark the register entry `isNew: true`): main entity = plural noun (`broker_profiles`); closed list = ends `_list` (`risk_class_list`); link table = ends `_links` (`guide_keyword_links`); log = ends `_log` or `_history`; settings = ends `_settings`; rebuildable cache = ends `_cache`.
+
+## TABLE-GATE
+No new table without the owner's approval (TABLE-GATE). Before designing any schema change, read the schema map and check the change against SCHEMA-CHECKLIST. A new table is proposed to the owner first, in plain non-technical English, stating: what it will hold; which existing table came closest and why that table cannot hold the data (including with a category column or a new column); what it links to; and confirmation that SCHEMA-CHECKLIST passes. The owner only answers yes or no — the technical justification is the session's responsibility. Nothing is written until the owner approves. The approval is recorded in the decision log, and the table's register entry names it. The same applies to splitting a table, merging tables, dropping a table, or creating a table that a document already lists as planned.
+
+## SCHEMA-REVIEW
+Whole-schema review (SCHEMA-REVIEW). Monthly, and after every tenth migration, a fresh session (not the one that made the changes) runs the review script, checks the result against SCHEMA-CHECKLIST, and reports findings to the owner as one plain-English list, each with a recommendation, effort and risk. Nothing is changed without the owner's approval of each item.
+
+Review script: `npx vite-node -c vitest.config.ts scripts/schema-review.ts`. It prints empty tables and tables no code touches, reference columns without a link, table pairs with near-identical columns (merge candidates), naming-pattern breaks, and differences between the documented and the live database. The live parts run only when a read-only `DATABASE_URL` is already in the environment (read-only transaction, never the read/write `ACCOUNTS_DATABASE_URL`); otherwise they print "live check: not run". Never ask the owner for a secret for it. "Monthly" means whenever the owner opens a session in that month; nothing runs by itself.
