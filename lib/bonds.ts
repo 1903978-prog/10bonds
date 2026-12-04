@@ -13,7 +13,7 @@ import { lastTradingDay, tradingDaysBetween } from "./tradingCalendar";
 import { judge, missingColumns, type DataHealth } from "./dataHealth";
 import { cleanSd, findOutliers, OUTLIER_SD, type Outlier } from "./outliers";
 import { liveOutlierSd } from "./riskPremium/store";
-import { onWindowRefresh } from "./idleWindow";
+import { CACHE_MS as WINDOW_CACHE_MS, onWindowRefresh } from "./idleWindow";
 import { screenPrices, type FlaggedBond, type PriceMeta } from "./priceIntegrity";
 import { newestQuote as newestQuoteOf, priceStale, PORTFOLIO_SPEC } from "./portfolioSpec";
 
@@ -27,9 +27,9 @@ function db() {
 }
 
 // The copy changes once a day, so one read an hour is plenty (and keeps the database asleep most of the time).
-// The copy is renewed in the 30-minute window (lib/idleWindow.ts) once it is 55 minutes old; a request only starts a reload when the window is overdue.
+// The copy is renewed in the 2-hour window (lib/idleWindow.ts) once it is 115 minutes old; a request only starts a reload when the window is overdue.
 const CACHE_MS = 3 * 60 * 60 * 1000;
-const RENEW_MS = 55 * 60 * 1000;
+const RENEW_MS = 115 * 60 * 1000;
 // `rated` is every bond the site may show before the outlier rule; the rule's result is kept per number of standard
 // deviations (the admin can preview other values), and cleared with the hourly reload.
 let cache: { at: number; rated: PublicBond[]; source: "live" | "sample"; unrated: number; total: number; priceFlagged: FlaggedBond[]; bySd: Map<number, { bonds: PublicBond[]; outliers: Outlier[] }> } | null = null;
@@ -375,6 +375,30 @@ export const priceFreshnessReport = memo2m(async () => {
   const now = new Date();
   return { ...summarise(rows, pick("newest"), pick("push"), now, h24), columns: { attempt: c.hasAttempt, status: c.hasStatus, reason: c.hasReason }, generatedAt: now.toISOString(), staleRuleDays: PORTFOLIO_SPEC.staleTradingDays };
 });
+
+/**
+ * Public pages (/api/data-status, /how-we-calculate): the newest price push, from memory. Read once, then renewed only in the
+ * database window (lib/idleWindow.ts), so a visitor never wakes the database for it. Admin pages keep the 2-minute report.
+ */
+let lastPush: { at: number; v: string | null } | null = null;
+let lastPushLoading: Promise<string | null> | null = null;
+async function readLastPush(): Promise<string | null> {
+  const report = await priceFreshnessReport();
+  const times = (report?.rows ?? []).map((r) => r.lastPush).filter((x): x is string => !!x).sort();
+  const v = times.length ? times[times.length - 1] : null;
+  lastPush = { at: Date.now(), v };
+  return v;
+}
+function reloadLastPush(): Promise<string | null> {
+  lastPushLoading ??= readLastPush().finally(() => { lastPushLoading = null; });
+  return lastPushLoading;
+}
+onWindowRefresh(async () => { if (lastPush) await reloadLastPush(); });
+export async function publicLastUpdate(): Promise<string | null> {
+  if (lastPush && Date.now() - lastPush.at < WINDOW_CACHE_MS) return lastPush.v;
+  // A failed read keeps the old value (never a blank on the page because of a hiccup).
+  return reloadLastPush().catch(() => lastPush?.v ?? null);
+}
 
 /** Admin: the bonds whose price is older than 3 trading days (optionally one currency and one reason), for the expandable table and the CSV. */
 export async function notRefreshedBonds(opts: { cur?: Cur; reason?: string; limit?: number } = {}): Promise<NotRefreshedBond[] | null> {

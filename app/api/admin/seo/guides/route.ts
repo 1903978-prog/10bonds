@@ -3,6 +3,7 @@ import { bad, canonical, int, notFound, oneOf, SLUG, seoAdmin, str, strList } fr
 import { isLocale } from "@/lib/seo/locales";
 import { shareGuide } from "@/lib/seo/share";
 import { guideById, guideLog, listGuides, listPeople, markStale, saveGuide } from "@/lib/seo/store";
+import { forgetPublicSeo } from "@/lib/seo/site";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
         } as Parameters<typeof saveGuide>[0],
         u.email,
       );
-      await markStale();
+      await markStale(); forgetPublicSeo();
       return NextResponse.json({ guide });
     } catch (e) {
       if ((e as { code?: string }).code === "23505") return bad("That language already has a guide with this URL slug; change the slug of one of them first.");
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
       },
       u.email,
     );
-    await markStale();
+    await markStale(); forgetPublicSeo();
     // Once the answer is sent: tell the search engines, and post a newly published guide on LinkedIn and X.
     after(() => shareGuide(guide).catch(() => {}));
     return NextResponse.json({ guide });

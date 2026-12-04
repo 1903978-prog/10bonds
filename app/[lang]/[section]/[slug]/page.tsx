@@ -23,8 +23,8 @@ import { landingFor, splitLead } from "@/lib/seo/landingOwner";
 import { curveAlternates, curvePath, CURVE_TEXT } from "@/lib/seo/yieldCurves";
 import { insightsAlternates, insightsPath, INSIGHTS_TEXT } from "@/lib/seo/insights";
 import { faqFromHtml, sanitizeHtml } from "@/lib/seo/sanitize";
-import { alternates, comparisonAlternates, comparisonPages, fmtDate, guideAlternates, indexable, shown } from "@/lib/seo/site";
-import { guideBySlug, listGuides, listPeople, type Guide } from "@/lib/seo/store";
+import { alternates, comparisonAlternates, comparisonPages, fmtDate, guideAlternates, indexable, publicPeople, publishedGuide, publishedGuides, shown } from "@/lib/seo/site";
+import { guideBySlug, type Guide } from "@/lib/seo/store";
 import BondIsinPage, { bondByIsin } from "@/components/seo/BondIsinPage";
 import { bondAlternates, bondDescription, bondTitle, isIsin } from "@/lib/seo/bondPages";
 import { OG_IMAGES } from "@/lib/ogImage";
@@ -52,11 +52,13 @@ async function resolve(props: Props): Promise<Resolved> {
   }
   if (s === "tools") return CALCULATORS[lang].slug === slug ? { l: lang, kind: "tool" } : CURVE_TEXT[lang].slug === slug ? { l: lang, kind: "curve" } : INSIGHTS_TEXT[lang].slug === slug ? { l: lang, kind: "insights" } : BOND_MAP_TEXT[lang].slug === slug ? { l: lang, kind: "map" } : BUND_CURVE_TEXT[lang].slug === slug ? { l: lang, kind: "bund" } : null;
   if (s !== "guides" || !accountsConfigured()) return null;
-  const g = await guideBySlug(lang, slug).catch(() => null);
-  if (!g) return null;
-  if (g.status === "published") return { l: lang, kind: "guide", guide: g };
+  const pub = await publishedGuide(lang, slug);
+  if (pub) return { l: lang, kind: "guide", guide: pub };
+  // Drafts only for the admin's preview link; anyone else never reaches the database here.
   const preview = (await props.searchParams).preview === "1";
-  return preview && (await currentUser())?.isAdmin ? { l: lang, kind: "guide", guide: g } : null;
+  if (!preview || !(await currentUser())?.isAdmin) return null;
+  const g = await guideBySlug(lang, slug).catch(() => null);
+  return g ? { l: lang, kind: "guide", guide: g } : null;
 }
 
 /** Language versions of a guide, plus its English version on /knowledge when there is one. */
@@ -117,7 +119,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     };
   }
   const g = r.guide;
-  const siblings = g.translationGroup ? await listGuides(true).catch(() => []) : [];
+  const siblings = g.translationGroup ? await publishedGuides() : [];
   return {
     title: { absolute: g.seoTitle },
     description: g.metaDescription,
@@ -221,7 +223,7 @@ function ToolPage({ l }: { l: Locale }) {
 async function ComparisonPage({ l, def }: { l: Locale; def: ComparisonDef }) {
   const t = T[l];
   const x = def.text[l];
-  const [{ pages, asOf, source }, guides] = await Promise.all([comparisonPages(), listGuides(true, l).catch(() => [])]);
+  const [{ pages, asOf, source }, guides] = await Promise.all([comparisonPages(), publishedGuides(l)]);
   const c = pages.find((p) => p.def.id === def.id);
   if (!c || !shown(c, source)) notFound();
   const url = SITE_URL + pathOf(l, "bonds", x.slug);
@@ -295,7 +297,7 @@ function GuideEmbed({ id, l, pages, asOf, source }: { id: string; l: Locale; pag
 
 async function GuidePage({ l, g }: { l: Locale; g: Guide }) {
   const t = T[l];
-  const [people, all, { pages, source, asOf }] = await Promise.all([listPeople(true).catch(() => []), listGuides(true, l).catch(() => []), comparisonPages()]);
+  const [people, all, { pages, source, asOf }] = await Promise.all([publicPeople(), publishedGuides(l), comparisonPages()]);
   const live = pages.filter((p) => shown(p, source));
   const body = unlinkMissing(sanitizeHtml(g.bodyHtml), l, new Set(all.map((x) => x.slug)), new Set(live.map((p) => p.def.text[l].slug)));
   const faq = faqFromHtml(body);
