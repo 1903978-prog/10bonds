@@ -5,6 +5,7 @@ import postgres from "postgres";
 import { accountsUrl } from "./pgUrl";
 import type { Tier } from "./types";
 import { ensureLinks } from "./dbLinks";
+import { makeBuffer, onWindowRefresh } from "./idleWindow";
 
 // Accounts live in schema "app" of the 10BONDS database, written with their own login
 // (ACCOUNTS_DATABASE_URL). The bond copy keeps its separate read-only login.
@@ -376,6 +377,7 @@ function isReadOnlyAdminRow(r: UserRow): boolean {
 
 /** Forgets the usage events of one browser (used for the owner's devices, so their visits never count). */
 export async function forgetVisitor(visitorId: string): Promise<void> {
+  await eventBuffer.flush().catch(() => {});   // events still waiting for the window are written first, so they are removed with the rest
   const sql = await accountsSql();
   await sql`delete from app.events where visitor_id = ${visitorId}`;
   await sql`delete from app.visitors where visitor_id = ${visitorId}`;
@@ -770,6 +772,13 @@ export async function recordEvents(rows: { visitorId: string; userId: number | n
   )}`;
 }
 
+/** Events from public requests wait in memory and are written in the next 30-minute window (lib/idleWindow.ts); nothing is dropped. */
+type EventRow = Parameters<typeof recordEvents>[0];
+const eventBuffer = makeBuffer<{ rows: EventRow; geo?: { country: string | null; source: string | null } }>(async (batches) => {
+  for (const b of batches) await recordEvents(b.rows, b.geo);
+});
+export const queueEvents = (rows: EventRow, geo?: { country: string | null; source: string | null }): void => { if (rows.length) eventBuffer.push({ rows, geo }); };
+
 /** Records that someone ticked an agreement, with the exact wording shown. */
 export async function recordConsent(c: { userId: number | null; visitorId: string | null; kind: string; version: string; lang: string; text: string }) {
   const { sql, ready } = db();
@@ -846,7 +855,10 @@ const settingsCache = makeSettingsCache(async (key) => {
   const r = await sql<{ value: string }[]>`select value from app.settings where key = ${key}`;
   return r[0]?.value ?? null;
 });
+onWindowRefresh(() => settingsCache.refreshAll());
 export const getSetting = (key: string): Promise<string | null> => settingsCache.get(key);
+/** Tells this server's cache that a setting was written or deleted by code that does not use setSetting. */
+export const rememberSetting = (key: string, value: string | null): void => settingsCache.put(key, value);
 /** Always from the database: for switches that decide whether an email is sent, where a 10-minute-old answer from another machine could send after it was turned off. */
 export async function getSettingFresh(key: string): Promise<string | null> {
   const { sql, ready } = db();
@@ -1078,6 +1090,19 @@ export async function countAnonymous(kind: "page_view" | "click", path: string, 
     insert into app.daily_counts (day, kind, path, country, n) values (current_date, ${kind}, ${path}, ${country}, 1)
     on conflict (day, kind, path, country) do update set n = app.daily_counts.n + 1`;
 }
+
+/** Cookieless page counts wait in memory, added together per day, page and country, and are written in the next 30-minute window. */
+const countBuffer = makeBuffer<{ kind: "page_view" | "click"; path: string; country: string }>(async (items) => {
+  const sums = new Map<string, { kind: "page_view" | "click"; path: string; country: string; n: number }>();
+  for (const i of items) { const k = `${i.kind}|${i.path}|${i.country}`; const e = sums.get(k); if (e) e.n++; else sums.set(k, { ...i, n: 1 }); }
+  const { sql, ready } = db();
+  await ready;
+  for (const e of sums.values())
+    await sql`
+      insert into app.daily_counts (day, kind, path, country, n) values (current_date, ${e.kind}, ${e.path}, ${e.country}, ${e.n})
+      on conflict (day, kind, path, country) do update set n = app.daily_counts.n + ${e.n}`;
+});
+export const queueCount = (kind: "page_view" | "click", path: string, country: string): void => { countBuffer.push({ kind, path, country }); };
 
 export async function setUserCountry(userId: number, country: string | null, source: string | null) {
   if (!country) return;

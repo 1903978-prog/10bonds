@@ -1,6 +1,7 @@
 import { accountsSql, type User } from "./accounts";
 import { ALL_FEATURES, defaultMatrix, FEATURES, featuresOf, isFeatureKey, type FeatureKey, type FeaturePlan, type Matrix } from "./features";
 import { proStatus } from "./pro";
+import { CACHE_MS, onWindowRefresh } from "./idleWindow";
 
 // The admin's feature table (lib/features.ts), saved in app.plan_features. Features the table does not hold yet keep
 // their default ticks. Read at most once a minute per server; a save clears it at once on this server.
@@ -28,8 +29,9 @@ async function sql() {
   return s;
 }
 
-const CACHE_MS = 60_000;
 let cache: { at: number; m: Matrix } | null = null;
+// Renewed in the 30-minute window (lib/idleWindow.ts); a save clears it at once.
+onWindowRefresh(async () => { if (cache) { cache.at = 0; await loadMatrix(); } });
 
 /** The ticks in force. Falls back to the defaults if the accounts database cannot be reached. */
 export async function loadMatrix(): Promise<Matrix> {

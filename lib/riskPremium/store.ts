@@ -7,6 +7,7 @@ import { cleanParams, setRiskParams, type RiskParams } from "./params";
 import { cleanMatrix, setSpreadMatrix, type SpreadMatrix } from "../stepGap";
 import { cleanPolicy, setPolicy, type CoherencePolicy } from "../coherence";
 import { ensureLinks } from "../dbLinks";
+import { CACHE_MS, onWindowRefresh } from "../idleWindow";
 
 // Risk premium model data in schema "app": curve versions, the audit trail of every change, admin decisions on
 // exceptional spreads, and recorded calculation runs (every evaluated bond with the version it used).
@@ -366,6 +367,8 @@ export async function listRuns(limit = 10) {
 // What the public ranking needs, cached for a minute so a slider move does not hit the database each time.
 type Live = { params: RiskParams; weight: number; outlierSd: number; curve: CurveVersion | null; reviews: Map<string, "approved" | "rejected">; spreadMatrix: SpreadMatrix | null; policy: StoredPolicy | null };
 let modeCache: { at: number; live: Live } | null = null;
+// Renewed in the 30-minute window (lib/idleWindow.ts); a request after 45 minutes still gets the copy at once while a new one is read.
+onWindowRefresh(async () => { if (modeCache) await refreshLive(); });
 
 /** Mode, active curve and review decisions for the public ranking. Without an accounts database: shadow, no curve. */
 export async function liveRiskConfig(): Promise<Live> {
@@ -373,7 +376,7 @@ export async function liveRiskConfig(): Promise<Live> {
   if (!modeCache) return refreshLive();
   // A minute-old copy is served at once while a new one is read in the background: before this, every request that found
   // it expired waited for seven database reads (seconds when the database was asleep), all of them at the same time.
-  if (Date.now() - modeCache.at >= 60_000) refreshLive().catch((e) => console.error("[risk] refresh failed:", (e as Error).message));
+  if (Date.now() - modeCache.at >= CACHE_MS) refreshLive().catch((e) => console.error("[risk] refresh failed:", (e as Error).message));
   return modeCache.live;
 }
 

@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { OWNER_COOKIE, accountsConfigured, forgetVisitor, recordEvents } from "@/lib/accounts";
+import { OWNER_COOKIE, accountsConfigured, forgetVisitor, queueEvents } from "@/lib/accounts";
 import { currentUser } from "@/lib/currentUser";
 import { allow, clientIp } from "@/lib/rateLimit";
 import { parseEventBatch } from "@/lib/trackRules";
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     const ownerDevice = (await cookies()).get(OWNER_COOKIE)?.value === "1";
     if (user?.isAdmin || ownerDevice) { await forgetVisitor(batch.visitorId); return done; }
     const tz = batch.events.map((e) => e.detail?.tz).find((v) => typeof v === "string");
-    await recordEvents(batch.events.map((e) => ({ visitorId: batch.visitorId, userId: user?.id ?? null, ...e })), geoOf(req.headers, tz));
+    queueEvents(batch.events.map((e) => ({ visitorId: batch.visitorId, userId: user?.id ?? null, ...e })), geoOf(req.headers, tz));
   } catch {
     // Usage stats never break the site.
   }

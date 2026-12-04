@@ -1,5 +1,6 @@
 import { accountsSql } from "./accounts";
 import { SEARCH_LIMITS } from "./limits";
+import { CACHE_MS, onWindowRefresh } from "./idleWindow";
 
 // The Free plan's daily search number (one shared counter), edited by the admin in /admin/features and saved in app.plan_limits.
 // Defaults come from SEARCH_LIMITS. Read at most once a minute per server; a save clears it at once on this server.
@@ -7,8 +8,9 @@ import { SEARCH_LIMITS } from "./limits";
 export type FreeLimits = { daily: number };
 const KEY = "free_daily";
 const MAX = 1000;
-const CACHE_MS = 60_000;
 let cache: { at: number; v: FreeLimits } | null = null;
+// Renewed in the 30-minute window (lib/idleWindow.ts); a save updates it at once.
+onWindowRefresh(async () => { if (cache) { cache.at = 0; await loadFreeLimits(); } });
 let ready: Promise<void> | null = null;
 
 /** Builds this module's tables (used by the schema test). */

@@ -1,9 +1,10 @@
 import { accountsConfigured, accountsSql } from "./accounts";
 import { cleanConfig, defaultConfig, type BandConfig } from "./riskBands";
 import type { StoredBands } from "./riskBandsBuild";
+import { CACHE_MS, onWindowRefresh } from "./idleWindow";
 
-// The band table (editable at /admin/risk-bands) and the stored portfolios (owner, 27/10/2026). Config is read at most once a minute per
-// server. Stored portfolios live in app.frontier_cache under "bands:" keys, so the same clean-up and backup apply; the newest set for the
+// The band table (editable at /admin/risk-bands) and the stored portfolios (owner, 27/10/2026). Config is read at most once per window
+// (45 minutes) per server. Stored portfolios live in app.frontier_cache under "bands:" keys, so the same clean-up and backup apply; the newest set for the
 // same filter, horizon and band table is served when the data moved a little (a release or a price refresh never leaves the finder empty).
 
 let ready: Promise<void> | null = null;
@@ -19,8 +20,10 @@ async function sql() {
   return s;
 }
 
-const CACHE_MS = 60_000;
 let cache: { at: number; v: BandConfig } | null = null;
+
+// Renewed with the other caches in the 30-minute window (lib/idleWindow.ts); a save updates it at once.
+onWindowRefresh(async () => { if (cache) { cache.at = 0; await loadBandConfig(); } });
 
 export async function loadBandConfig(): Promise<BandConfig> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.v;
@@ -54,8 +57,22 @@ const esc = (x: string) => x.replace(/[\\%_]/g, "\\$&");
 const keyOf = (key: string) => `bands:${key}`;
 
 /** Stored bands for this key, or the newest set for the same filter, horizon and band table (stale = true). */
+// Answers (also "nothing stored") are kept in memory for 45 minutes and re-read together in the 30-minute window (lib/idleWindow.ts); a save drops them.
+const storedMemo = new Map<string, { at: number; v: { data: StoredBands; stale: boolean } | null }>();
+onWindowRefresh(async () => { for (const k of [...storedMemo.keys()]) { const v = await readStoredBands(k, true); if (v !== undefined) storedMemo.set(k, { at: Date.now(), v }); } });
 export async function loadStoredBands(key: string): Promise<{ data: StoredBands; stale: boolean } | null> {
   if (!accountsConfigured()) return null;
+  const hit = storedMemo.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.v;
+  const v = await readStoredBands(key, false);
+  if (v === undefined) return null;   // the read failed: nothing is remembered
+  if (storedMemo.size > 48) storedMemo.clear();
+  storedMemo.set(key, { at: Date.now(), v });
+  return v;
+}
+
+/** undefined = the read failed (never remembered). */
+async function readStoredBands(key: string, _window: boolean): Promise<{ data: StoredBands; stale: boolean } | null | undefined> {
   try {
     const s = await sql();
     const k = keyOf(key);
@@ -73,7 +90,7 @@ export async function loadStoredBands(key: string): Promise<{ data: StoredBands;
     return null;
   } catch (e) {
     console.error("[risk-bands] load failed:", (e as Error).message);
-    return null;
+    return undefined;
   }
 }
 
@@ -85,6 +102,7 @@ export async function saveStoredBands(key: string, data: StoredBands): Promise<v
     const rest = k.slice(k.indexOf("|"));
     await s`delete from app.frontier_cache where key like ${"bands:%" + esc(rest)} and key <> ${k}`;
     await s`insert into app.frontier_cache (key, data) values (${k}, ${s.json(data as never)}) on conflict (key) do update set data = excluded.data, created_at = now()`;
+    storedMemo.clear();
   } catch (e) {
     console.error("[risk-bands] save failed:", (e as Error).message);
   }

@@ -3,6 +3,7 @@ import { accountsConfigured, accountsSql } from "../accounts";
 import { PROFILES, SEED_TARIFFS } from "./data";
 import { DEFAULT_METHODOLOGY, type BrokerProfile, type Country, type Methodology, type Tariff, type TariffData } from "./types";
 import { ensureLinks } from "../dbLinks";
+import { CACHE_MS, onWindowRefresh } from "../idleWindow";
 
 // Broker data lives in schema "app" of the 10BONDS database. The researched tariffs in data.ts seed the
 // tables once; after that the admin edits them. Every edit is saved as a draft and only reaches the public
@@ -128,7 +129,8 @@ function cleanCountry(v: unknown): CountrySettings {
 
 // Public pages read this often (header link, every broker page); keep it for a minute. Admin saves clear it.
 let cache: { at: number; data: PublicData } | null = null;
-const CACHE_MS = 60_000;
+// Renewed in the 30-minute window (lib/idleWindow.ts).
+onWindowRefresh(async () => { if (cache) { cache = null; await loadPublicData(); } });
 export function clearPublicCache() {
   cache = null;
 }

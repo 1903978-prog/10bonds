@@ -1,5 +1,5 @@
 import type { SeoMarket } from "./input";
-import { accountsSql } from "../accounts";
+import { accountsSql, getSetting, rememberSetting } from "../accounts";
 import type { CriterionResult, Points, Status } from "./rubric";
 import { SEED_GUIDES } from "./guidesSeed";
 import { DEFAULT_RATE_TEXT_FIXES } from "./defaultRatesTextFixes";
@@ -707,15 +707,15 @@ export async function setActionStatus(key: string, status: ActionStatus) {
       completed_at = case when excluded.status = 'completed' then coalesce(app.seo_actions.completed_at, now()) else null end`;
 }
 
+// Read through the settings memory (lib/settingsCache.ts): the landing page reads one on every visit, which kept the database awake.
 export async function getSeoSetting(key: string): Promise<string | null> {
-  const s = await seoSql();
-  const [r] = await s`select value from app.settings where key = ${"seo_" + key}`;
-  return (r?.value as string) ?? null;
+  return getSetting("seo_" + key);
 }
 export async function setSeoSetting(key: string, value: string | null) {
   const s = await seoSql();
   if (value === null) await s`delete from app.settings where key = ${"seo_" + key}`;
   else await s`insert into app.settings (key, value) values (${"seo_" + key}, ${value}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  rememberSetting("seo_" + key, value);
 }
 
 // ---------- Keywords ----------
