@@ -6,24 +6,33 @@ describe("idle window", () => {
     expect(CACHE_MS).toBeGreaterThan(WINDOW_MS);
   });
   it("buffers writes until the window, and nothing is lost when a write fails", async () => {
-    const written: number[][] = [];
-    let fail = true;
-    const b = makeBuffer<number>(async (items) => { if (fail) throw new Error("db down"); written.push(items); });
-    b.push(1); b.push(2);
+    const written: number[] = [];
+    let failOn: number | null = 2;
+    const b = makeBuffer<number>(async (i) => { if (i === failOn) throw new Error("db down"); written.push(i); });
+    b.push(1); b.push(2); b.push(3);
     expect(written.length).toBe(0);                      // a request writes nothing
-    await runWindow();                                   // the window tries and fails: items are kept
+    await runWindow();                                   // item 1 is written, item 2 fails: 2 and 3 stay, 1 is never written twice
+    expect(written).toEqual([1]);
     expect(b.size()).toBe(2);
-    fail = false; b.push(3);
+    failOn = null;
     await runWindow();
-    expect(written).toEqual([[1, 2, 3]]);
+    expect(written).toEqual([1, 2, 3]);
     expect(b.size()).toBe(0);
   });
+  it("drop removes the waiting items of one visitor", async () => {
+    const written: string[] = [];
+    const b = makeBuffer<string>(async (i) => { written.push(i); });
+    b.push("a1"); b.push("b1"); b.push("a2");
+    await b.drop((i) => i.startsWith("a"));
+    await b.flush();
+    expect(written).toEqual(["b1"]);
+  });
   it("a full buffer is written at once and a failing refresher does not stop the others", async () => {
-    const written: number[][] = [];
-    const b = makeBuffer<number>(async (items) => { written.push(items); }, 3);
+    const written: number[] = [];
+    const b = makeBuffer<number>(async (i) => { written.push(i); }, 3);
     b.push(1); b.push(2); b.push(3);
     await b.flush();
-    expect(written.flat()).toEqual([1, 2, 3]);
+    expect(written).toEqual([1, 2, 3]);
     const ran = vi.fn();
     onWindowRefresh(async () => { throw new Error("x"); });
     onWindowRefresh(async () => { ran(); });

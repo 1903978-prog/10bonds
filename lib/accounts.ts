@@ -5,7 +5,7 @@ import postgres from "postgres";
 import { accountsUrl } from "./pgUrl";
 import type { Tier } from "./types";
 import { ensureLinks } from "./dbLinks";
-import { makeBuffer, onWindowRefresh } from "./idleWindow";
+import { makeBuffer, onWindowFlush, onWindowRefresh } from "./idleWindow";
 
 // Accounts live in schema "app" of the 10BONDS database, written with their own login
 // (ACCOUNTS_DATABASE_URL). The bond copy keeps its separate read-only login.
@@ -377,7 +377,7 @@ function isReadOnlyAdminRow(r: UserRow): boolean {
 
 /** Forgets the usage events of one browser (used for the owner's devices, so their visits never count). */
 export async function forgetVisitor(visitorId: string): Promise<void> {
-  await eventBuffer.flush().catch(() => {});   // events still waiting for the window are written first, so they are removed with the rest
+  await eventBuffer.drop((b) => b.rows.some((r) => r.visitorId === visitorId));   // events still waiting for the window are dropped, a write already running finishes first
   const sql = await accountsSql();
   await sql`delete from app.events where visitor_id = ${visitorId}`;
   await sql`delete from app.visitors where visitor_id = ${visitorId}`;
@@ -762,22 +762,21 @@ export async function listUsersForAdmin(): Promise<AdminUserRow[]> {
   });
 }
 
-export async function recordEvents(rows: { visitorId: string; userId: number | null; kind: string; path: string | null; detail: unknown }[], geo?: { country: string | null; source: string | null }) {
+export async function recordEvents(rows: { visitorId: string; userId: number | null; kind: string; path: string | null; detail: unknown }[], geo?: { country: string | null; source: string | null }, at: Date = new Date()) {
   if (rows.length === 0) return;
   const { sql, ready } = db();
   await ready;
-  await touchVisitor(rows, geo);
+  await touchVisitor(rows, geo, at);
   await sql`insert into app.events ${sql(
-    rows.map((r) => ({ visitor_id: r.visitorId, user_id: r.userId, kind: r.kind, path: r.path, detail: r.detail === null ? null : sql.json(r.detail as never) })),
+    rows.map((r) => ({ visitor_id: r.visitorId, user_id: r.userId, at, kind: r.kind, path: r.path, detail: r.detail === null ? null : sql.json(r.detail as never) })),
   )}`;
 }
 
 /** Events from public requests wait in memory and are written in the next 30-minute window (lib/idleWindow.ts); nothing is dropped. */
+// Each batch keeps the time it arrived, so the statistics show when the visit happened, not when the window wrote it.
 type EventRow = Parameters<typeof recordEvents>[0];
-const eventBuffer = makeBuffer<{ rows: EventRow; geo?: { country: string | null; source: string | null } }>(async (batches) => {
-  for (const b of batches) await recordEvents(b.rows, b.geo);
-});
-export const queueEvents = (rows: EventRow, geo?: { country: string | null; source: string | null }): void => { if (rows.length) eventBuffer.push({ rows, geo }); };
+const eventBuffer = makeBuffer<{ rows: EventRow; geo?: { country: string | null; source: string | null }; at: Date }>((b) => recordEvents(b.rows, b.geo, b.at));
+export const queueEvents = (rows: EventRow, geo?: { country: string | null; source: string | null }): void => { if (rows.length) eventBuffer.push({ rows, geo, at: new Date() }); };
 
 /** Records that someone ticked an agreement, with the exact wording shown. */
 export async function recordConsent(c: { userId: number | null; visitorId: string | null; kind: string; version: string; lang: string; text: string }) {
@@ -1057,7 +1056,7 @@ export async function funnelDaily(days: number, kinds: readonly string[]) {
 
 type Detail = Record<string, unknown> | null;
 /** Creates or updates the visitor row (code, first/last seen, visit count, device, language, referrer, country). */
-async function touchVisitor(rows: { visitorId: string; path: string | null; kind: string; detail: unknown }[], geo?: { country: string | null; source: string | null }) {
+async function touchVisitor(rows: { visitorId: string; path: string | null; kind: string; detail: unknown }[], geo: { country: string | null; source: string | null } | undefined, at: Date) {
   const { sql } = db();
   const vid = rows[0].visitorId;
   const pv = rows.find((r) => r.kind === "page_view");
@@ -1067,8 +1066,8 @@ async function touchVisitor(rows: { visitorId: string; path: string | null; kind
   const upd = await sql`
     update app.visitors set
       -- a new visit = the last event was over 30 minutes ago
-      visits = visits + case when last_seen < now() - interval '30 minutes' then 1 else 0 end,
-      last_seen = now(),
+      visits = visits + case when last_seen < ${at}::timestamptz - interval '30 minutes' then 1 else 0 end,
+      last_seen = greatest(last_seen, ${at}::timestamptz),
       country = coalesce(country, ${geo?.country ?? null}),
       country_source = case when country is null then ${geo?.source ?? null} else country_source end,
       device = coalesce(${str(d?.device, 10)}, device),
@@ -1092,17 +1091,25 @@ export async function countAnonymous(kind: "page_view" | "click", path: string, 
 }
 
 /** Cookieless page counts wait in memory, added together per day, page and country, and are written in the next 30-minute window. */
-const countBuffer = makeBuffer<{ kind: "page_view" | "click"; path: string; country: string }>(async (items) => {
-  const sums = new Map<string, { kind: "page_view" | "click"; path: string; country: string; n: number }>();
-  for (const i of items) { const k = `${i.kind}|${i.path}|${i.country}`; const e = sums.get(k); if (e) e.n++; else sums.set(k, { ...i, n: 1 }); }
-  const { sql, ready } = db();
-  await ready;
-  for (const e of sums.values())
+const counts = new Map<string, { day: string; kind: "page_view" | "click"; path: string; country: string; n: number }>();
+onWindowFlush(async () => {
+  for (const [k, e] of [...counts]) {
+    const n = e.n;
+    const { sql, ready } = db();
+    await ready;
     await sql`
-      insert into app.daily_counts (day, kind, path, country, n) values (current_date, ${e.kind}, ${e.path}, ${e.country}, ${e.n})
-      on conflict (day, kind, path, country) do update set n = app.daily_counts.n + ${e.n}`;
+      insert into app.daily_counts (day, kind, path, country, n) values (${e.day}::date, ${e.kind}, ${e.path}, ${e.country}, ${n})
+      on conflict (day, kind, path, country) do update set n = app.daily_counts.n + ${n}`;
+    // Only what was written is taken off, so a failure half way never counts twice and a visit that arrived meanwhile is kept.
+    if (e.n === n) counts.delete(k); else e.n -= n;
+  }
 });
-export const queueCount = (kind: "page_view" | "click", path: string, country: string): void => { countBuffer.push({ kind, path, country }); };
+export const queueCount = (kind: "page_view" | "click", path: string, country: string): void => {
+  const day = new Date().toISOString().slice(0, 10);
+  const k = `${day}|${kind}|${path}|${country}`;
+  const e = counts.get(k);
+  if (e) e.n++; else counts.set(k, { day, kind, path, country, n: 1 });
+};
 
 export async function setUserCountry(userId: number, country: string | null, source: string | null) {
   if (!country) return;

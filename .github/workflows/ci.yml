@@ -54,7 +54,7 @@ jobs:
             files=$(git diff --name-only "$BASE"...HEAD)
             echo "$files"
             if [ -n "$files" ] && ! echo "$files" | grep -qvE '^lib/.*\.(ts|tsx)$'; then full=false; fi
-            echo "$files" | grep -qE '^(app/|components/|public/|middleware\.ts|instrumentation|next\.config|tailwind|postcss|Dockerfile|graceful-exit|package(-lock)?\.json|scripts/(page-check|landing|home-quality|phone-list))' || ui=false
+            echo "$files" | grep -qE '^(app/|components/|public/|lib/(idleWindow|accounts|bonds)\.ts|middleware\.ts|instrumentation|next\.config|tailwind|postcss|Dockerfile|graceful-exit|package(-lock)?\.json|scripts/(page-check|landing|home-quality|phone-list))' || ui=false
           fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "ui=$ui" >> "$GITHUB_OUTPUT"

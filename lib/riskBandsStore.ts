@@ -23,7 +23,7 @@ async function sql() {
 let cache: { at: number; v: BandConfig } | null = null;
 
 // Renewed with the other caches in the 30-minute window (lib/idleWindow.ts); a save updates it at once.
-onWindowRefresh(async () => { if (cache) { cache.at = 0; await loadBandConfig(); } });
+onWindowRefresh(async () => { const old = cache; if (!old) return; cache = null; await loadBandConfig(); if (!cache) cache = { ...old, at: Date.now() }; });   // a failed read keeps the old value
 
 export async function loadBandConfig(): Promise<BandConfig> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.v;

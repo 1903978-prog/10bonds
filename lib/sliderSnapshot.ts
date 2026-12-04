@@ -282,7 +282,12 @@ const active = new Map<string, { at: number; id: number; v: ActiveSnapshot }>();
 // Re-checked in the 30-minute window (lib/idleWindow.ts), trusted for 45 minutes.
 const CHECK_MS = CACHE_MS;
 onWindowRefresh(async () => {
-  for (const [key, e] of [...active]) { e.at = 0; const [currency, size] = key.split(":"); await activeSnapshot({ currency, size } as Pick<BondFilter, "currency" | "size">); }
+  for (const [key, e] of [...active]) {
+    const [currency, size] = key.split(":");
+    e.at = 0;
+    await activeSnapshot({ currency, size } as Pick<BondFilter, "currency" | "size">);
+    if (e.at === 0) e.at = Date.now();   // a failed read keeps the old value
+  }
 });
 
 const toPosition = (r: Record<string, unknown>, isins: string[]): SliderPosition => {

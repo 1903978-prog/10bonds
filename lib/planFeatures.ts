@@ -31,7 +31,7 @@ async function sql() {
 
 let cache: { at: number; m: Matrix } | null = null;
 // Renewed in the 30-minute window (lib/idleWindow.ts); a save clears it at once.
-onWindowRefresh(async () => { if (cache) { cache.at = 0; await loadMatrix(); } });
+onWindowRefresh(async () => { const old = cache; if (!old) return; cache = null; await loadMatrix(); if (!cache) cache = { ...old, at: Date.now() }; });   // a failed read keeps the old value
 
 /** The ticks in force. Falls back to the defaults if the accounts database cannot be reached. */
 export async function loadMatrix(): Promise<Matrix> {

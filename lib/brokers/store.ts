@@ -130,7 +130,7 @@ function cleanCountry(v: unknown): CountrySettings {
 // Public pages read this often (header link, every broker page); keep it for a minute. Admin saves clear it.
 let cache: { at: number; data: PublicData } | null = null;
 // Renewed in the 30-minute window (lib/idleWindow.ts).
-onWindowRefresh(async () => { if (cache) { cache = null; await loadPublicData(); } });
+onWindowRefresh(async () => { const old = cache; if (!old) return; cache = null; await loadPublicData(); if (!cache) cache = { ...old, at: Date.now() }; });   // a failed read keeps the old value
 export function clearPublicCache() {
   cache = null;
 }
