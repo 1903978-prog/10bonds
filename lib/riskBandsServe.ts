@@ -11,6 +11,7 @@ import { configSignature, type BandConfig } from "./riskBands";
 import { loadBandConfig, loadStoredBands } from "./riskBandsStore";
 import type { StoredBand, StoredBands } from "./riskBandsBuild";
 import type { SliderPosition } from "./sliderPortfolios";
+import { CACHE_MS, onWindowRefresh } from "./idleWindow";
 
 // What the website serves for the 30 band positions (owner, 27/10/2026): the stored set, read from the database (the web server never
 // solves a standard list). A set saved for slightly older prices is served at once; the precompute job replaces it after the next data copy.
@@ -24,14 +25,15 @@ export const bandsKey = (src: BondSource, f: BondFilter, duration: number, cfg: 
 export type ServedBands = { stored: StoredBands; stale: boolean; src: BondSource; cfg: BandConfig; key: string };
 
 const memo = new Map<string, { at: number; v: ServedBands | null }>();
-const MEMO_MS = 120_000;
+// Dropped in the 30-minute window (lib/idleWindow.ts); the next read comes from the stored-bands memory, which is renewed in the same burst.
+onWindowRefresh(async () => { memo.clear(); });
 
 /** The stored band set for a filter and horizon, or null when none was ever saved (cold start: the caller falls back to the progressive search). */
 export async function servedBands(f: BondFilter, duration: number, config?: BandConfig): Promise<ServedBands | null> {
   const [src, cfg] = await Promise.all([loadBondsFor(f), config ?? loadBandConfig()]);
   const key = bandsKey(src, f, duration, cfg);
   const hit = memo.get(key);
-  if (hit && Date.now() - hit.at < MEMO_MS) return hit.v;
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.v;
   const got = await loadStoredBands(key);
   const v = got ? { stored: got.data, stale: got.stale, src, cfg, key } : null;
   if (memo.size > 24) memo.clear();

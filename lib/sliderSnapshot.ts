@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { accountsConfigured, accountsSql } from "./accounts";
+import { CACHE_MS, onWindowRefresh } from "./idleWindow";
 import { assignBondCodes, bondCodeTablesReady, codesFor } from "./bondCodes";
 import { loadBondsFor } from "./bonds";
 import { besTablesReady } from "./bes/store";
@@ -278,7 +279,16 @@ export type ActiveSnapshot = {
 };
 const KEYS = ["short", "mid", "long"] as const;
 const active = new Map<string, { at: number; id: number; v: ActiveSnapshot }>();
-const CHECK_MS = 20_000;
+// Re-checked in the 30-minute window (lib/idleWindow.ts), trusted for 45 minutes.
+const CHECK_MS = CACHE_MS;
+onWindowRefresh(async () => {
+  for (const [key, e] of [...active]) {
+    const [currency, size] = key.split(":");
+    e.at = 0;
+    await activeSnapshot({ currency, size } as Pick<BondFilter, "currency" | "size">);
+    if (e.at === 0) e.at = Date.now();   // a failed read keeps the old value
+  }
+});
 
 const toPosition = (r: Record<string, unknown>, isins: string[]): SliderPosition => {
   const ok = r.filled === true && r.avg_ytm !== null;

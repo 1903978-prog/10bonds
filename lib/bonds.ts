@@ -13,6 +13,7 @@ import { lastTradingDay, tradingDaysBetween } from "./tradingCalendar";
 import { judge, missingColumns, type DataHealth } from "./dataHealth";
 import { cleanSd, findOutliers, OUTLIER_SD, type Outlier } from "./outliers";
 import { liveOutlierSd } from "./riskPremium/store";
+import { onWindowRefresh } from "./idleWindow";
 import { screenPrices, type FlaggedBond, type PriceMeta } from "./priceIntegrity";
 import { newestQuote as newestQuoteOf, priceStale, PORTFOLIO_SPEC } from "./portfolioSpec";
 
@@ -26,7 +27,9 @@ function db() {
 }
 
 // The copy changes once a day, so one read an hour is plenty (and keeps the database asleep most of the time).
-const CACHE_MS = 60 * 60 * 1000;
+// The copy is renewed in the 30-minute window (lib/idleWindow.ts) once it is 55 minutes old; a request only starts a reload when the window is overdue.
+const CACHE_MS = 3 * 60 * 60 * 1000;
+const RENEW_MS = 55 * 60 * 1000;
 // `rated` is every bond the site may show before the outlier rule; the rule's result is kept per number of standard
 // deviations (the admin can preview other values), and cleared with the hourly reload.
 let cache: { at: number; rated: PublicBond[]; source: "live" | "sample"; unrated: number; total: number; priceFlagged: FlaggedBond[]; bySd: Map<number, { bonds: PublicBond[]; outliers: Outlier[] }> } | null = null;
@@ -83,6 +86,7 @@ function startReload(): Promise<void> {
   loading ??= reload().finally(() => { loading = null; });
   return loading;
 }
+onWindowRefresh(async () => { if (cache && Date.now() - cache.at >= RENEW_MS) await startReload(); });
 async function ensureLoaded(): Promise<void> {
   if (!cache) return startReload();
   if (Date.now() - cache.at >= CACHE_MS) startReload().catch((e) => console.error("[bonds] refresh failed:", (e as Error).message));

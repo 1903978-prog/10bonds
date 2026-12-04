@@ -1,4 +1,4 @@
-import { countAnonymous, accountsConfigured } from "@/lib/accounts";
+import { queueCount, accountsConfigured } from "@/lib/accounts";
 import { geoOf } from "@/lib/geo";
 import { allow, clientIp } from "@/lib/rateLimit";
 
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     const path = typeof b?.path === "string" && b.path.startsWith("/") ? b.path.split(/[?#]/)[0].slice(0, 120) : null;
     const kind = b?.kind === "click" ? "click" : "page_view";
     if (!path || path.startsWith("/admin") || path.startsWith("/api")) return done;
-    await countAnonymous(kind, path, geoOf(req.headers, b?.tz).country ?? "??");
+    queueCount(kind, path, geoOf(req.headers, b?.tz).country ?? "??");
   } catch {
     // Counting never breaks the site.
   }

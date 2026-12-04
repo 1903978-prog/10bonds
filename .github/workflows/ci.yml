@@ -33,20 +33,46 @@ jobs:
       TEST_ACCOUNTS_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Selective checks (Livio, 04 Dec 2026, runner-minute target). A pull request runs only what its files can affect; a deploy (workflow_call)
+      # and a manual run always run everything. Types and lint always run. Full tests unless every changed file is a lib/ source or test (then only
+      # the tests that depend on the changed files). Build and browser check only when pages, components, styles, assets or build settings changed.
+      - name: Decide what to run
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          full=true; ui=true
+          if [ "$EVENT" = "pull_request" ] && [ -n "$BASE" ]; then
+            files=$(git diff --name-only "$BASE"...HEAD)
+            echo "$files"
+            if [ -n "$files" ] && ! echo "$files" | grep -qvE '^lib/.*\.(ts|tsx)$'; then full=false; fi
+            echo "$files" | grep -qE '^(app/|components/|public/|lib/(idleWindow|accounts|bonds)\.ts|middleware\.ts|instrumentation|next\.config|tailwind|postcss|Dockerfile|graceful-exit|package(-lock)?\.json|scripts/(page-check|landing|home-quality|phone-list))' || ui=false
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "ui=$ui" >> "$GITHUB_OUTPUT"
+          echo "full tests: $full, build and browser check: $ui"
       - name: Type check
         run: npm run typecheck
       - name: Lint
         run: npm run lint
       - name: Unit tests and database design (docs/database-schema.txt)
-        run: npm test
+        run: |
+          if [ "${{ steps.scope.outputs.full }}" = "true" ]; then npm test
+          else npx vitest run --changed "${{ github.event.pull_request.base.sha }}" --passWithNoTests
+          fi
       - name: Build
+        if: steps.scope.outputs.ui == 'true'
         run: npm run build
       - name: Browser check of the public pages (desktop and phone)
+        if: steps.scope.outputs.ui == 'true'
         run: |
           cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
           (cd .next/standalone && PORT=3311 HOSTNAME=127.0.0.1 ALLOW_SAMPLE_DATA=1 SKIP_WARMUP=1 NODE_ENV=production node server.js > ../../server.log 2>&1 &)
@@ -58,5 +84,5 @@ jobs:
           BASE=http://127.0.0.1:3311 CHROME_CHANNEL=chrome node scripts/home-quality-check.mjs
           BASE=http://127.0.0.1:3311 CHROME_CHANNEL=chrome node scripts/phone-list-check.mjs
       - name: Server log (on failure)
-        if: failure()
+        if: failure() && steps.scope.outputs.ui == 'true'
         run: tail -100 server.log || true
