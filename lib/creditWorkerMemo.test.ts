@@ -1,31 +1,131 @@
-// Cost programme (05 Dec 2026): the Lenovo worker's idle asks are answered from memory, and any admin action clears that memory.
-import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { forgetWorkerMemo, markWorkerIdle, workerIdleCached } from "./creditResearchDb";
+// Cost programme (05 Dec 2026): the Lenovo worker's asks are answered from memory where nothing can have changed. These tests run the real code against a fake database that records every statement.
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("worker memory", () => {
-  it("'no job waiting' is remembered until an admin action clears it", () => {
-    forgetWorkerMemo();
-    expect(workerIdleCached()).toBe(false);
-    markWorkerIdle();
-    expect(workerIdleCached()).toBe(true);
-    forgetWorkerMemo();
-    expect(workerIdleCached()).toBe(false);
+const calls: string[] = [];
+let tokenRows = 1;                        // how many rows the token UPDATE returns (1 = valid token)
+let pausedValue = "0";
+let pauseGate: Promise<void> | null = null;
+const fake = ((strings: TemplateStringsArray) => {
+  const text = strings.join("?");
+  calls.push(text);
+  if (/update app\.credit_research_tokens set last_used_at/.test(text)) return Promise.resolve(Array.from({ length: tokenRows }, () => ({ "?column?": 1 })));
+  if (/from app\.credit_research_settings where key = 'paused'/.test(text)) { const v = pausedValue; return (pauseGate ?? Promise.resolve()).then(() => [{ value: v }]); }
+  return Promise.resolve([]);
+}) as unknown as ((...a: unknown[]) => Promise<unknown[]>) & { json: (x: unknown) => unknown };
+fake.json = (x: unknown) => x;
+vi.mock("./accounts", () => ({ accountsSql: async () => fake }));
+vi.mock("./creditAnalysisDb", () => ({ loadCreditAnalysis: async () => null }));
+vi.mock("./bonds", () => ({ allBondIsinsForResearch: async () => [] }));
+
+const TOKEN = "Bearer crw_" + "a".repeat(64);
+const count = (re: RegExp) => calls.filter((c) => re.test(c)).length;
+let db: typeof import("./creditResearchDb");
+
+beforeEach(async () => {
+  vi.useRealTimers();
+  vi.resetModules();
+  calls.length = 0; tokenRows = 1; pausedValue = "0"; pauseGate = null;
+  db = await import("./creditResearchDb");
+  calls.length = 0;                       // forget the one-time table setup statements
+});
+
+describe("token", () => {
+  it("an unknown token is rejected and never remembered", async () => {
+    tokenRows = 0;
+    expect(await db.tokenValid(TOKEN)).toBe(false);
+    expect(await db.tokenValid(TOKEN)).toBe(false);
+    expect(count(/update app\.credit_research_tokens set last_used_at/)).toBe(2);
+    expect(await db.tokenValid("Bearer nonsense")).toBe(false);
   });
-  it("the claim route answers an idle ask from memory before it claims, and every admin action clears the memory", () => {
-    const claim = readFileSync("app/api/credit-worker/claim/route.ts", "utf8");
-    expect(claim.indexOf("workerIdleCached()")).toBeGreaterThan(claim.indexOf("isPaused()"));
-    expect(claim.indexOf("workerIdleCached()")).toBeLessThan(claim.indexOf("claimJob(workerId)"));
-    expect(claim).toContain("markWorkerIdle()");
-    const admin = readFileSync("app/api/admin/credit-research/route.ts", "utf8");
-    expect(admin.indexOf("forgetWorkerMemo()")).toBeGreaterThan(admin.indexOf("export async function POST"));
-    expect(admin.indexOf("forgetWorkerMemo()")).toBeLessThan(admin.indexOf('case "pause"'));
+  it("a valid token is checked once, then answered from memory", async () => {
+    expect(await db.tokenValid(TOKEN)).toBe(true);
+    expect(await db.tokenValid(TOKEN)).toBe(true);
+    expect(await db.tokenValid(TOKEN)).toBe(true);
+    expect(count(/update app\.credit_research_tokens set last_used_at/)).toBe(1);
   });
-  it("a revoke and a pause switch clear the memory in the database module", () => {
-    const db = readFileSync("lib/creditResearchDb.ts", "utf8");
-    const revoke = db.slice(db.indexOf("export async function revokeWorkerTokens"), db.indexOf("export async function tokenValid"));
-    expect(revoke).toContain("forgetWorkerMemo()");
-    const set = db.slice(db.indexOf("export async function setPaused"), db.indexOf("const clean"));
-    expect(set).toContain("forgetWorkerMemo()");
+  it("a revoke through the admin path stops a remembered token at once", async () => {
+    expect(await db.tokenValid(TOKEN)).toBe(true);
+    await db.revokeWorkerTokens();
+    tokenRows = 0;                        // the database now answers 'revoked'
+    expect(await db.tokenValid(TOKEN)).toBe(false);
+  });
+  it("a remembered token expires after 15 minutes", async () => {
+    vi.useFakeTimers();
+    expect(await db.tokenValid(TOKEN)).toBe(true);
+    vi.advanceTimersByTime(15 * 60_000 + 1000);
+    tokenRows = 0;
+    expect(await db.tokenValid(TOKEN)).toBe(false);
+  });
+});
+
+describe("pause switch", () => {
+  it("is read once and remembered; pausing or resuming takes effect on the next ask", async () => {
+    expect(await db.isPaused()).toBe(false);
+    pausedValue = "1";
+    expect(await db.isPaused()).toBe(false);                    // remembered
+    expect(count(/key = 'paused'/)).toBe(1);
+    await db.setPaused(true);
+    expect(await db.isPaused()).toBe(true);
+  });
+  it("an answer read before an admin switch is never remembered (no lost pause)", async () => {
+    let release!: () => void;
+    pauseGate = new Promise<void>((r) => { release = r; });
+    const slow = db.isPaused();                                  // reads "0" but its answer is delayed
+    for (let i = 0; i < 50 && count(/key = 'paused'/) === 0; i++) await new Promise((r) => setTimeout(r, 1));      // wait until the read has really been sent
+    expect(count(/key = 'paused'/)).toBe(1);
+    pausedValue = "1";
+    pauseGate = null;
+    await db.setPaused(true);                                    // admin presses Pause meanwhile
+    release();
+    await slow;
+    expect(await db.isPaused()).toBe(true);
+  });
+  it("is read again after 30 minutes", async () => {
+    vi.useFakeTimers();
+    await db.isPaused();
+    vi.advanceTimersByTime(30 * 60_000 + 1000);
+    await db.isPaused();
+    expect(count(/key = 'paused'/)).toBe(2);
+  });
+});
+
+describe("idle asks and monitoring", () => {
+  const ask = { model: "qwen3:8b", host: "lenovo", stage: "idle", version: "1", diag: "ok" };
+  it("30 idle asks one minute apart write the heartbeat once, yet the monitoring still sees the worker", async () => {
+    vi.useFakeTimers();
+    for (let i = 0; i < 30; i++) { await db.touchWorker("w-1", { ...ask, isin: null }); vi.advanceTimersByTime(60_000); }
+    expect(count(/insert into app\.credit_research_workers/)).toBe(1);
+    const seen = db.freshestAsk();
+    expect(seen?.workerId).toBe("w-1");
+    expect(seen!.secondsAgo).toBeLessThan(180);                 // connected, though the row is up to 30 minutes old
+  });
+  it("after a job the next idle ask writes the idle state again (no stale bond or stage)", async () => {
+    await db.touchWorker("w-1", { ...ask, isin: null });
+    await db.touchWorker("w-1", { ...ask, stage: "extracting", isin: "XS0000000001" });
+    const before = count(/insert into app\.credit_research_workers/);
+    await db.touchWorker("w-1", { ...ask, isin: null });
+    expect(count(/insert into app\.credit_research_workers/)).toBe(before + 1);
+  });
+  it("a change of model or stage is written at once", async () => {
+    await db.touchWorker("w-1", { ...ask, isin: null });
+    await db.touchWorker("w-1", { ...ask, stage: "ollama-down", isin: null });
+    expect(count(/insert into app\.credit_research_workers/)).toBe(2);
+  });
+});
+
+describe("'no job waiting'", () => {
+  it("is remembered 30 minutes, and cleared by a new job, a retry, an admin action", async () => {
+    db.markWorkerIdle();
+    expect(db.workerIdleCached()).toBe(true);
+    await db.enqueueIsins(["XS0000000001"], false).catch(() => undefined);
+    expect(db.workerIdleCached()).toBe(false);
+    db.markWorkerIdle(); await db.retryFailed().catch(() => undefined);
+    expect(db.workerIdleCached()).toBe(false);
+    db.markWorkerIdle(); db.forgetWorkerMemo();
+    expect(db.workerIdleCached()).toBe(false);
+    vi.useFakeTimers();
+    db.markWorkerIdle();
+    vi.advanceTimersByTime(30 * 60_000 + 1000);
+    expect(db.workerIdleCached()).toBe(false);
   });
 });

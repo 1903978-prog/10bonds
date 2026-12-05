@@ -1,7 +1,7 @@
 /**
- * One database window every 2 hours (Livio, 04 Dec 2026, Neon cost target; was 30 minutes, which still woke Neon 48 times a day). Neon sleeps after 5 idle minutes, but the public site asked the database every
+ * One database window every 6 hours (Livio, 05 Dec 2026, Neon cost programme; 2 hours from 04 Dec, 30 minutes before, which woke Neon 48 times a day). Comments elsewhere that say "2 hours" or "2.5 hours" mean this window and cache now (6 and 6.5 hours). Neon sleeps after 5 idle minutes, but the public site asked the database every
  * few seconds (visit counts, settings, caches of 1 to 2 minutes), so the compute never slept. Now public requests are answered from memory: every cache lives
- * 2.5 hours, and one timer re-reads all of them together, and writes the buffered visit counts and events, in a single burst. Between bursts a visitor's request
+ * 6.5 hours, and one timer re-reads all of them together, and writes the buffered visit counts and events, in a single burst. Between bursts a visitor's request
  * does not touch the database. An admin save still updates the cache of this server at once (the machine is a single one). Stripe, sign-in and the
  * switches that decide whether an e-mail is sent do not use this; they read the database themselves.
  */

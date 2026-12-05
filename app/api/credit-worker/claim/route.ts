@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   await touchWorker(workerId, { model: body.model, host: body.host, isin: null, stage: notReady ?? "idle", version: body.version, diag: body.diag });
   if (notReady) return NextResponse.json({ paused: false, job: null, notReady });
   if (await isPaused()) return NextResponse.json({ paused: true, job: null });
-  if (workerIdleCached()) return NextResponse.json({ paused: false, job: null });          // nothing was waiting in the last 10 minutes: no database work (any admin action clears this)
+  if (workerIdleCached()) return NextResponse.json({ paused: false, job: null });          // nothing was waiting in the last 30 minutes (a new job or an admin action clears this): no database work (any admin action clears this)
   let job = await claimJob(workerId);
   if (!job) { await seedAllBondJobs().catch((e) => console.error("[credit-research] seed", (e as Error).message)); job = await claimJob(workerId); }
   if (!job) { markWorkerIdle(); return NextResponse.json({ paused: false, job: null }); }
