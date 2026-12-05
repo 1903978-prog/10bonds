@@ -221,6 +221,19 @@ export function seedAllBondJobs(force = false): Promise<number> {
 
 const hash = (t: string) => createHash("sha256").update(t).digest("hex");
 
+/**
+ * Cost programme (Livio, 05 Dec 2026): the Lenovo worker asks every 60 s, round the clock, and every ask used to write to Neon (token check, heartbeat), which kept the compute awake.
+ * Now the answers that cannot have changed are remembered in this server's memory for a while: a valid token (10 min), the pause switch (30 min), "no job waiting" (10 min) and an idle
+ * heartbeat (once per 30 min per worker). Every admin action (pause, resume, retry, analyse, create or revoke a token) clears all of it at once, so a switch takes effect on the next ask.
+ * One machine serves the site; after a restart the memory is empty and the first ask reads the database again.
+ */
+const TOKEN_OK_MS = 10 * 60_000, PAUSE_MS = 30 * 60_000, IDLE_MS = 10 * 60_000, TOUCH_MS = 30 * 60_000;
+const memo = { tokens: new Map<string, number>(), paused: null as { v: boolean; at: number } | null, idleUntil: 0, touched: new Map<string, { key: string; at: number }>() };
+export function forgetWorkerMemo(): void { memo.tokens.clear(); memo.paused = null; memo.idleUntil = 0; memo.touched.clear(); }
+/** True while the last ask found no job to hand out (cleared by any admin action). */
+export function workerIdleCached(): boolean { return Date.now() < memo.idleUntil; }
+export function markWorkerIdle(): void { memo.idleUntil = Date.now() + IDLE_MS; }
+
 export async function createWorkerToken(label: string): Promise<string> {
   const s = await sql();
   const token = "crw_" + randomBytes(32).toString("hex");
@@ -230,12 +243,16 @@ export async function createWorkerToken(label: string): Promise<string> {
 export async function revokeWorkerTokens(): Promise<void> {
   const s = await sql();
   await s`update app.credit_research_tokens set revoked_at = now() where revoked_at is null`;
+  forgetWorkerMemo();
 }
 export async function tokenValid(authHeader: string | null): Promise<boolean> {
   const t = /^Bearer (crw_[a-f0-9]{64})$/.exec(authHeader ?? "")?.[1];
   if (!t) return false;
+  const h = hash(t);
+  if ((memo.tokens.get(h) ?? 0) > Date.now()) return true;      // checked in the last 10 minutes and not revoked since (a revoke clears this)
   const s = await sql();
-  const r = await s`update app.credit_research_tokens set last_used_at = now() where token_hash = ${hash(t)} and revoked_at is null returning 1`;
+  const r = await s`update app.credit_research_tokens set last_used_at = now() where token_hash = ${h} and revoked_at is null returning 1`;
+  if (r.length > 0) { if (memo.tokens.size > 20) memo.tokens.clear(); memo.tokens.set(h, Date.now() + TOKEN_OK_MS); }
   return r.length > 0;
 }
 
@@ -262,18 +279,27 @@ export async function kbPut(entries: Record<string, unknown>): Promise<{ saved: 
 }
 
 export async function isPaused(): Promise<boolean> {
+  if (memo.paused && Date.now() - memo.paused.at < PAUSE_MS) return memo.paused.v;
   const s = await sql();
   const [r] = await s<{ value: string }[]>`select value from app.credit_research_settings where key = 'paused'`;
-  return r?.value === "1";
+  memo.paused = { v: r?.value === "1", at: Date.now() };
+  return memo.paused.v;
 }
 export async function setPaused(p: boolean): Promise<void> {
   const s = await sql();
   await s`insert into app.credit_research_settings (key, value) values ('paused', ${p ? "1" : "0"}) on conflict (key) do update set value = excluded.value`;
+  forgetWorkerMemo();
 }
 
 const clean = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
 
 export async function touchWorker(workerId: string, info: { model?: unknown; host?: unknown; isin?: string | null; stage?: unknown; version?: unknown; diag?: unknown }) {
+  if (!info.isin) {                                                   // an idle ask: write it at most once per 30 minutes per worker unless something about it changed
+    const key = [info.model, info.host, info.stage, info.version, info.diag].map((x) => String(x ?? "")).join("|");
+    const last = memo.touched.get(workerId);
+    if (last && last.key === key && Date.now() - last.at < TOUCH_MS) return;
+    memo.touched.set(workerId, { key, at: Date.now() });
+  }
   const s = await sql();
   const version = clean(info.version, 30) || null, diag = clean(info.diag, 600) || null;
   await s`

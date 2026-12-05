@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { nightGuard } from "@/lib/nightGuard";
-import { claimJob, seedAllBondJobs, isPaused, referenceCases, touchWorker } from "@/lib/creditResearchDb";
+import { claimJob, seedAllBondJobs, isPaused, referenceCases, touchWorker, workerIdleCached, markWorkerIdle } from "@/lib/creditResearchDb";
 import { workerGate } from "@/lib/creditWorkerAuth";
 import { loadBondsByIsin } from "@/lib/bonds";
 
@@ -18,9 +18,10 @@ export async function POST(req: Request) {
   await touchWorker(workerId, { model: body.model, host: body.host, isin: null, stage: notReady ?? "idle", version: body.version, diag: body.diag });
   if (notReady) return NextResponse.json({ paused: false, job: null, notReady });
   if (await isPaused()) return NextResponse.json({ paused: true, job: null });
+  if (workerIdleCached()) return NextResponse.json({ paused: false, job: null });          // nothing was waiting in the last 10 minutes: no database work (any admin action clears this)
   let job = await claimJob(workerId);
   if (!job) { await seedAllBondJobs().catch((e) => console.error("[credit-research] seed", (e as Error).message)); job = await claimJob(workerId); }
-  if (!job) return NextResponse.json({ paused: false, job: null });
+  if (!job) { markWorkerIdle(); return NextResponse.json({ paused: false, job: null }); }
   await touchWorker(workerId, { model: body.model, host: body.host, isin: job.isin, stage: "claimed" });
   // What the site already knows about the bond: the worker researches the rest.
   const found = (await loadBondsByIsin([job.isin]).catch(() => []))[0]?.bond;

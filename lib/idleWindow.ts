@@ -5,9 +5,9 @@
  * does not touch the database. An admin save still updates the cache of this server at once (the machine is a single one). Stripe, sign-in and the
  * switches that decide whether an e-mail is sent do not use this; they read the database themselves.
  */
-export const WINDOW_MS = 120 * 60_000;
+export const WINDOW_MS = 360 * 60_000;      // 05 Dec 2026 (cost programme): 6 hours (was 2): about 4 wake-ups a day instead of 12
 /** How long a public cache entry is trusted; longer than the window, so the window always renews it first. */
-export const CACHE_MS = 150 * 60_000;
+export const CACHE_MS = 390 * 60_000;
 
 type Job = () => Promise<unknown>;
 const refreshers: Job[] = [];
