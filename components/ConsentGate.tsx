@@ -15,6 +15,7 @@ function stored(): string | null {
 /**
  * One-time agreement before the portfolio builder shows results (owner, 25/10/2026). Signed-in accounts are remembered
  * in the database, visitors in their own browser; a new wording version asks again. Admin can replay it with ?consent=1.
+ * A visitor who agreed before signing up is carried over to the new account (recorded once, no second box).
  * It sits above the page, so nothing on the page moves.
  */
 export default function ConsentGate({ active, lang, isAdmin }: { active: boolean; lang: ConsentLang; isAdmin: boolean }) {
@@ -27,7 +28,17 @@ export default function ConsentGate({ active, lang, isAdmin }: { active: boolean
   useEffect(() => {
     fetch("/api/consent", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((c) => setKnown(c?.signedIn ? (c.accepted ? "yes" : "no") : stored() === CONSENT_VERSION ? "yes" : "no"))
+      .then((c) => {
+        if (c?.signedIn && !c.accepted && stored() === CONSENT_VERSION) {
+          // Agreed to this exact wording before signing up (same browser): carry it over to the account, so it is asked once, never again.
+          let vid: string | null = null;
+          try { vid = localStorage.getItem(VID); } catch {}
+          void fetch("/api/consent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, visitorId: vid }) }).catch(() => null);
+          setKnown("yes");
+          return;
+        }
+        setKnown(c?.signedIn ? (c.accepted ? "yes" : "no") : stored() === CONSENT_VERSION ? "yes" : "no");
+      })
       .catch(() => setKnown(stored() === CONSENT_VERSION ? "yes" : "no"));
   }, []);
   useEffect(() => {
