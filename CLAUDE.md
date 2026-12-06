@@ -90,8 +90,18 @@ Review script: `npx vite-node -c vitest.config.ts scripts/schema-review.ts`. It 
 
 # FAST RELEASE FLOW (Livio, 06 Dec 2026; changes how a release is run, not what it needs)
 
-Cause of slow releases on 06 Dec: squash merges gave the code a new ID the gate refused (two extra cards, approval PRs, CI runs and deploys each time); drafts skip CI; code changed after the card. Do this instead, always:
-- Open every PR ready (not draft), with the final scope. Do not change the code after the card. Bring the branch up to date with `main` first.
-- One card for the exact head SHA once CI is green. After the press: merge with a MERGE COMMIT, never squash (the approved SHA must stay on `main`), put the approval row on the same branch, deploy with the approval id, verify with `/api/health/version`.
-- One CI run per commit, never re-run a green commit, no extra full test runs. Wait with one background watcher, not sleep loops.
-- Everything else (RED classes, one-click card, gate, single-use claim, exact-SHA GO) is unchanged.
+Why 06 Dec releases took ~30 min: squash merges gave the code a new ID the gate refused (second card, approval PR, CI run, deploy); separate approval PRs; the deploy ran the whole CI again; drafts skip CI; code changed after the card. One owner, one active candidate, one CI run, one review, one GO, one merge, one deploy, one live check.
+
+The permanent sequence (owner-GO releases, `REL-*`):
+1. Finalise scope. No code changes after the GO: a changed SHA or scope is a new candidate and a new card.
+2. Open a ready PR (not draft). 3. `git merge origin/main` BEFORE the final CI. Run `npm run preflight` first (under 60 s: diff check, branch current, focused tests of what changed).
+4. One CI run on that head. 5. Independent review on the same SHA, in parallel with CI.
+6. One GO card for the exact head SHA (only when CI is green and the review is done).
+7. After the press: append the approval row to `docs/livio-asks.md` ON THE SAME PR BRANCH. No separate approval PR.
+8. That commit gets only the fast check (`scripts/release-evidence.mjs row`, via `ci.yml`): it proves the approved code already passed `checks` and that only the new row differs. No npm install, typecheck, lint or tests are repeated.
+9. Merge with a MERGE COMMIT, never squash or rebase (the approved SHA must stay inside `main`).
+10. Dispatch Deploy to Fly. For `REL-*` ids the gate runs `scripts/release-evidence.mjs deploy` (approved code is an ancestor of the merge commit, only the approval row differs, `checks` succeeded on the approved code) instead of a second full CI. Automatic `AUTO-*` releases still run the full CI. Build, health, accounts, robot, Stripe, ranking checks and rollback are unchanged.
+11. Verify `/api/health/version` shows the merged commit and the approval id, plus only the live check of the changed feature.
+
+Resource rules: optimise billed runner minutes and Neon use first, elapsed time second; report both. Targeted local checks before marking ready; batch edits before a push that triggers CI; one test owner per scope. Never re-run a green commit; reuse CI and review for the exact same SHA and scope (any code change invalidates them). Use the disposable local Postgres for ordinary database tests; no extra Neon wakes, branches or backups. No four-shard CI by default (it raises runner minutes). Waits are bounded: if something runs longer than expected, read the actual job log first, never a sleep loop. Compatible low-risk changes go in one release; RED changes stay separately verifiable.
+Everything else (RED classes, one-click card, gate, single-use claim, exact-SHA GO, manual deploy only) is unchanged.

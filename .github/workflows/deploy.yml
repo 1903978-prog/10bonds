@@ -58,12 +58,21 @@ jobs:
             AUTO-*) live_scripts; node .livegate/scripts/release-gate.mjs --workflow deploy --approval "$APPROVAL_ID" --sha "$GITHUB_SHA" ;;
             *) node scripts/release-gate.mjs --workflow deploy --approval "$APPROVAL_ID" --sha "$GITHUB_SHA" ;;
           esac
+          # Evidence instead of a second full CI (owner-GO releases): approved code is inside this merge commit, only the approval row differs, CI passed on it.
+          case "$APPROVAL_ID" in
+            AUTO-*) ;;
+            *) node scripts/release-evidence.mjs deploy --sha "$GITHUB_SHA" --approval "$APPROVAL_ID" ;;
+          esac
   # Nothing reaches the live site unless all checks pass (types, lint, tests, database design, browser check).
+  # Owner-GO releases (REL-*) do NOT run the whole CI again: the gate job proves the CI that already passed on the exact approved code
+  # (scripts/release-evidence.mjs). Automatic releases (AUTO-*) keep the full CI run as before.
   test:
     needs: gate
+    if: startsWith(inputs.approval_id, 'AUTO-')
     uses: ./.github/workflows/ci.yml
   deploy:
     needs: [gate, test]
+    if: ${{ !cancelled() && needs.gate.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     # 'production' environment isolates deployment credentials; no second human approver is required.
     # The release-gate/claim enforce Livio's exact-SHA GO; verify actual environment branch restrictions separately.
     environment: production

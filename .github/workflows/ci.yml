@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  checks: read
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -39,11 +40,30 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Fast path (release acceleration, 06 Dec 2026): a commit that ONLY adds an approval row to docs/livio-asks.md does not repeat the whole CI.
+      # It must be proven: the row's approved code SHA is an ancestor of this head, only that file differs from it, and that SHA already has a
+      # successful "checks" run. Any mismatch or missing evidence fails this job (fail closed). The job name "checks" (the required status) is unchanged.
+      - name: Approval-row-only commit (fast path)
+        id: fast
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          files=$(git diff --name-only --no-renames "$HEAD_SHA^" "$HEAD_SHA" 2>/dev/null || true)
+          if [ "$files" = "docs/livio-asks.md" ]; then
+            node scripts/release-evidence.mjs row --head "$HEAD_SHA"
+            echo "fast=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fast=false" >> "$GITHUB_OUTPUT"
+          fi
       - run: npm ci
+        if: steps.fast.outputs.fast != 'true'
       # Selective checks (Livio, 04 Dec 2026, runner-minute target). A pull request runs only what its files can affect; a deploy (workflow_call)
       # and a manual run always run everything. Types and lint always run. Full tests unless every changed file is a lib/ source or test (then only
       # the tests that depend on the changed files). Build and browser check only when pages, components, styles, assets or build settings changed.
       - name: Decide what to run
+        if: steps.fast.outputs.fast != 'true'
         id: scope
         env:
           EVENT: ${{ github.event_name }}
@@ -60,19 +80,22 @@ jobs:
           echo "ui=$ui" >> "$GITHUB_OUTPUT"
           echo "full tests: $full, build and browser check: $ui"
       - name: Type check
+        if: steps.fast.outputs.fast != 'true'
         run: npm run typecheck
       - name: Lint
+        if: steps.fast.outputs.fast != 'true'
         run: npm run lint
       - name: Unit tests and database design (docs/database-schema.txt)
+        if: steps.fast.outputs.fast != 'true'
         run: |
           if [ "${{ steps.scope.outputs.full }}" = "true" ]; then npm test
           else npx vitest run --changed "${{ github.event.pull_request.base.sha }}" --passWithNoTests
           fi
       - name: Build
-        if: steps.scope.outputs.ui == 'true'
+        if: steps.fast.outputs.fast != 'true' && steps.scope.outputs.ui == 'true'
         run: npm run build
       - name: Browser check of the public pages (desktop and phone)
-        if: steps.scope.outputs.ui == 'true'
+        if: steps.fast.outputs.fast != 'true' && steps.scope.outputs.ui == 'true'
         run: |
           cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
           (cd .next/standalone && PORT=3311 HOSTNAME=127.0.0.1 ALLOW_SAMPLE_DATA=1 SKIP_WARMUP=1 NODE_ENV=production node server.js > ../../server.log 2>&1 &)
