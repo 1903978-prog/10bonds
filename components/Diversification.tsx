@@ -36,7 +36,7 @@ function Bars({ title, slices, other, none }: { title: string; slices: DivSlice[
   );
 }
 
-/** `locked`: free plans and visitors get made-up bars, blurred, and a button to the Plans page; no real data is drawn. */
+/** `locked`: visitors who are not signed in get made-up bars, blurred, and a sign-up button; no real data is drawn. Signed-in free accounts see the real figures (owner, 06 Dec 2026). */
 export default function Diversification({ rows, lang, locked: notAllowed, signedIn }: { rows: DivInput[]; lang: FinderLang; locked: boolean; signedIn: boolean }) {
   const t = TEXT[lang];
   const locked = notAllowed && rows.length > 0; // no list yet: the same empty strip for everyone, so nothing shifts when it arrives

@@ -1615,7 +1615,7 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
 
       {/* Allocation by industry and country plus the diversification score: a fixed strip under the full-width table (not beside the chart). */}
       {!dense && !narrow && (
-        <Diversification rows={show || message ? [] : rows} lang={lang} signedIn={signedIn} locked={!(features.has("loss_chart") || admin)} />
+        <Diversification rows={show || message ? [] : rows} lang={lang} signedIn={signedIn} locked={!(features.has("loss_chart") || admin || signedIn)} />
       )}
 
       {/* One fixed-height line under the table: the Excel button, or the upgrade link, or nothing. */}
