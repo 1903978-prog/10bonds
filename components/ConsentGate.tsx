@@ -23,6 +23,8 @@ export default function ConsentGate({ active, lang, isAdmin }: { active: boolean
   const [replay, setReplay] = useState(false);
   const [busy, setBusy] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
+  const langNow = useRef(lang);
+  langNow.current = lang;
   const t = CONSENT_TEXT[lang];
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function ConsentGate({ active, lang, isAdmin }: { active: boolean
           // Agreed to this exact wording before signing up (same browser): carry it over to the account, so it is asked once, never again.
           let vid: string | null = null;
           try { vid = localStorage.getItem(VID); } catch {}
-          void fetch("/api/consent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, visitorId: vid }) }).catch(() => null);
+          void fetch("/api/consent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang: langNow.current, visitorId: vid }) }).catch(() => null);
           setKnown("yes");
           return;
         }
