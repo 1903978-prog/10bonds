@@ -64,8 +64,12 @@ jobs:
             *)
               # Run the evidence check from the code that is LIVE now when it has it (a candidate cannot judge itself); the first release that introduces it uses its own copy.
               EV=scripts/release-evidence.mjs
-              LIVE=$(curl -fsS --max-time 20 https://10bonds.com/api/health/version | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(String(JSON.parse(s).sha||"")))' 2>/dev/null || true)
-              if [ "${#LIVE}" = 40 ] && { git cat-file -e "$LIVE^{commit}" 2>/dev/null || git fetch -q origin "$LIVE"; } && git cat-file -e "$LIVE:scripts/release-evidence.mjs" 2>/dev/null; then
+              LIVE=$(curl -fsS --max-time 20 https://10bonds.com/api/health/version | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(String(JSON.parse(s).sha||"")))') || { echo "BLOCKED: live commit unknown"; exit 1; }
+              case "$LIVE" in *[!0-9a-f]*|"") echo "BLOCKED: live commit unknown"; exit 1;; esac
+              [ "${#LIVE}" = 40 ] || { echo "BLOCKED: live commit unknown"; exit 1; }
+              git cat-file -e "$LIVE^{commit}" 2>/dev/null || git fetch -q origin "$LIVE" || { echo "BLOCKED: live commit not fetchable"; exit 1; }
+              # Only a live commit that is verified to lack the script (the one release that introduces it) falls back to the candidate's copy.
+              if git cat-file -e "$LIVE:scripts/release-evidence.mjs" 2>/dev/null; then
                 rm -rf .livegate && mkdir .livegate && git archive "$LIVE" scripts | tar -x -C .livegate && EV=.livegate/scripts/release-evidence.mjs
               fi
               node "$EV" deploy --sha "$GITHUB_SHA" --approval "$APPROVAL_ID" ;;
