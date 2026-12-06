@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import PromoAdmin from "@/components/PromoAdmin";
+import DiscountCodeAdmin from "@/components/DiscountCodeAdmin";
 import FeatureAdmin from "@/components/FeatureAdmin";
 import { currentUser } from "@/lib/currentUser";
 
@@ -15,6 +16,7 @@ export default async function AdminFeatures() {
   return (
     <>
       <PromoAdmin />
+      <DiscountCodeAdmin />
       <FeatureAdmin />
     </>
   );
