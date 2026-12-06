@@ -58,12 +58,32 @@ jobs:
             AUTO-*) live_scripts; node .livegate/scripts/release-gate.mjs --workflow deploy --approval "$APPROVAL_ID" --sha "$GITHUB_SHA" ;;
             *) node scripts/release-gate.mjs --workflow deploy --approval "$APPROVAL_ID" --sha "$GITHUB_SHA" ;;
           esac
+          # Evidence instead of a second full CI (owner-GO releases): approved code is inside this merge commit, only the approval row differs, CI passed on it.
+          case "$APPROVAL_ID" in
+            AUTO-*) ;;
+            *)
+              # Run the evidence check from the code that is LIVE now when it has it (a candidate cannot judge itself); the first release that introduces it uses its own copy.
+              EV=scripts/release-evidence.mjs
+              LIVE=$(curl -fsS --max-time 20 https://10bonds.com/api/health/version | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(String(JSON.parse(s).sha||"")))') || { echo "BLOCKED: live commit unknown"; exit 1; }
+              case "$LIVE" in *[!0-9a-f]*|"") echo "BLOCKED: live commit unknown"; exit 1;; esac
+              [ "${#LIVE}" = 40 ] || { echo "BLOCKED: live commit unknown"; exit 1; }
+              git cat-file -e "$LIVE^{commit}" 2>/dev/null || git fetch -q origin "$LIVE" || { echo "BLOCKED: live commit not fetchable"; exit 1; }
+              # Only a live commit that is verified to lack the script (the one release that introduces it) falls back to the candidate's copy.
+              if git cat-file -e "$LIVE:scripts/release-evidence.mjs" 2>/dev/null; then
+                rm -rf .livegate && mkdir .livegate && git archive "$LIVE" scripts | tar -x -C .livegate && EV=.livegate/scripts/release-evidence.mjs
+              fi
+              node "$EV" deploy --sha "$GITHUB_SHA" --approval "$APPROVAL_ID" ;;
+          esac
   # Nothing reaches the live site unless all checks pass (types, lint, tests, database design, browser check).
+  # Owner-GO releases (REL-*) do NOT run the whole CI again: the gate job proves the CI that already passed on the exact approved code
+  # (scripts/release-evidence.mjs). Automatic releases (AUTO-*) keep the full CI run as before.
   test:
     needs: gate
+    if: startsWith(inputs.approval_id, 'AUTO-')
     uses: ./.github/workflows/ci.yml
   deploy:
     needs: [gate, test]
+    if: ${{ !cancelled() && needs.gate.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     # 'production' environment isolates deployment credentials; no second human approver is required.
     # The release-gate/claim enforce Livio's exact-SHA GO; verify actual environment branch restrictions separately.
     environment: production
