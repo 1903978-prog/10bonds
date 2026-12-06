@@ -87,3 +87,11 @@ No new table without the owner's approval (TABLE-GATE). Before designing any sch
 Whole-schema review (SCHEMA-REVIEW). Monthly, and after every tenth migration, a fresh session (not the one that made the changes) runs the review script, checks the result against SCHEMA-CHECKLIST, and reports findings to the owner as one plain-English list, each with a recommendation, effort and risk. Nothing is changed without the owner's approval of each item.
 
 Review script: `npx vite-node -c vitest.config.ts scripts/schema-review.ts`. It prints empty tables and tables no code touches, reference columns without a link, table pairs with near-identical columns (merge candidates), naming-pattern breaks, and differences between the documented and the live database. The live parts run only when a read-only `DATABASE_URL` is already in the environment (read-only transaction, never the read/write `ACCOUNTS_DATABASE_URL`); otherwise they print "live check: not run". Never ask the owner for a secret for it. "Monthly" means whenever the owner opens a session in that month; nothing runs by itself.
+
+# FAST RELEASE FLOW (Livio, 06 Dec 2026; changes how a release is run, not what it needs)
+
+Cause of slow releases on 06 Dec: squash merges gave the code a new ID the gate refused (two extra cards, approval PRs, CI runs and deploys each time); drafts skip CI; code changed after the card. Do this instead, always:
+- Open every PR ready (not draft), with the final scope. Do not change the code after the card. Bring the branch up to date with `main` first.
+- One card for the exact head SHA once CI is green. After the press: merge with a MERGE COMMIT, never squash (the approved SHA must stay on `main`), put the approval row on the same branch, deploy with the approval id, verify with `/api/health/version`.
+- One CI run per commit, never re-run a green commit, no extra full test runs. Wait with one background watcher, not sleep loops.
+- Everything else (RED classes, one-click card, gate, single-use claim, exact-SHA GO) is unchanged.
