@@ -1,8 +1,9 @@
 name: SEO daily snapshot
-# Every day: asks the site to save today's Google and Bing numbers and keyword rankings, so /admin/seo can chart progress.
+# Now run by the Monday weekly run (weekly-monday.yml), no longer every day: asks the site to save today's Google and Bing numbers and keyword rankings, so /admin/seo can chart progress.
 # Uses the ACCOUNTS_DATABASE_URL secret only to sign the request (never sent).
 on:
   workflow_dispatch:
+  workflow_call:
 jobs:
   snapshot:
     runs-on: ubuntu-24.04
