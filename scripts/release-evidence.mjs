@@ -52,7 +52,8 @@ export async function apiCheckConclusion(sha, { repo = process.env.GITHUB_REPOSI
   if (!repo || !token) return null;
   const r = await fetchImpl(`https://api.github.com/repos/${repo}/commits/${sha}/check-runs?filter=latest&per_page=100`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
   if (!r.ok) return null;
-  const runs = ((await r.json()).check_runs ?? []).filter((c) => c.name === REQUIRED_CHECK);
+  // only runs made by GitHub Actions count: another app or token cannot post a fake "checks" success
+  const runs = ((await r.json()).check_runs ?? []).filter((c) => c.name === REQUIRED_CHECK && c.app?.slug === "github-actions");
   if (!runs.length) return null;
   return runs.every((c) => c.status === "completed" && c.conclusion === "success") ? "success" : runs.map((c) => c.conclusion ?? c.status).join(",");
 }

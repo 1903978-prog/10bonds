@@ -61,10 +61,11 @@ describe("approval-row-only commit (CI fast path)", () => {
     const mk = (runs: unknown[]) => async () => ({ ok: true, json: async () => ({ check_runs: runs }) }) as unknown as Response;
     const o = { repo: "o/r", token: "t" };
     const f = await ev();
-    expect(await f.apiCheckConclusion(A, { ...o, fetchImpl: mk([{ name: "checks", status: "completed", conclusion: "success" }, { name: "other", status: "completed", conclusion: "failure" }]) })).toBe("success");
-    expect(await f.apiCheckConclusion(A, { ...o, fetchImpl: mk([{ name: "checks", status: "completed", conclusion: "failure" }]) })).toBe("failure");
-    expect(await f.apiCheckConclusion(A, { ...o, fetchImpl: mk([{ name: "checks", status: "in_progress", conclusion: null }]) })).toBe("in_progress");
+    expect(await f.apiCheckConclusion(A, { ...o, fetchImpl: mk([{ name: "checks", status: "completed", conclusion: "success", app: { slug: "github-actions" } }, { name: "other", status: "completed", conclusion: "failure" }]) })).toBe("success");
+    expect(await f.apiCheckConclusion(A, { ...o, fetchImpl: mk([{ name: "checks", status: "completed", conclusion: "failure", app: { slug: "github-actions" } }]) })).toBe("failure");
+    expect(await f.apiCheckConclusion(A, { ...o, fetchImpl: mk([{ name: "checks", status: "in_progress", conclusion: null, app: { slug: "github-actions" } }]) })).toBe("in_progress");
     expect(await f.apiCheckConclusion(A, { ...o, fetchImpl: mk([]) })).toBeNull();
+    expect(await f.apiCheckConclusion(A, { ...o, fetchImpl: mk([{ name: "checks", status: "completed", conclusion: "success", app: { slug: "evil-app" } }]) })).toBeNull();
     expect(await f.apiCheckConclusion(A, { repo: "o/r", token: "", fetchImpl: mk([]) })).toBeNull();
   });
 });
@@ -73,12 +74,13 @@ describe("workflows wire the evidence in and keep the required check", () => {
   const ci = read(".github/workflows/ci.yml"), deploy = read(".github/workflows/deploy.yml");
   it("ci.yml keeps the job name 'checks' and runs the row validator before any npm install", () => {
     expect(ci).toMatch(/\n  checks:\n/);
-    expect(ci).toContain("scripts/release-evidence.mjs row");
+    expect(ci).toContain("release-evidence.mjs row");
+    expect(ci).toContain("git archive origin/main scripts");
     expect(ci.indexOf("release-evidence.mjs row")).toBeLessThan(ci.indexOf("npm ci"));
     expect(ci).toMatch(/npm ci[\s\S]*steps\.fast\.outputs\.fast != 'true'|steps\.fast\.outputs\.fast != 'true'[\s\S]*npm ci/);
   });
   it("deploy.yml checks existing CI evidence for owner-GO releases and runs full CI only for AUTO ids", () => {
-    expect(deploy).toContain("scripts/release-evidence.mjs deploy");
+    expect(deploy).toContain("\"$EV\" deploy --sha");
     expect(deploy).toMatch(/test:\n\s+needs: gate\n\s+if: startsWith\(inputs\.approval_id, 'AUTO-'\)/);
     expect(deploy).toContain("needs.test.result == 'skipped'");
   });

@@ -51,8 +51,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           files=$(git diff --name-only --no-renames "$HEAD_SHA^" "$HEAD_SHA" 2>/dev/null || true)
-          if [ "$files" = "docs/livio-asks.md" ]; then
-            node scripts/release-evidence.mjs row --head "$HEAD_SHA"
+          git fetch -q origin main || true
+          # The validator is run from main's copy, never from the PR's own files (a PR cannot judge itself). Until main has it, no fast path: full CI runs.
+          if [ "$files" = "docs/livio-asks.md" ] && git cat-file -e origin/main:scripts/release-evidence.mjs 2>/dev/null; then
+            rm -rf .basegate && mkdir .basegate && git archive origin/main scripts | tar -x -C .basegate
+            node .basegate/scripts/release-evidence.mjs row --head "$HEAD_SHA"
             echo "fast=true" >> "$GITHUB_OUTPUT"
           else
             echo "fast=false" >> "$GITHUB_OUTPUT"
