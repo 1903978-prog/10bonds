@@ -5,7 +5,7 @@ import { isExactYear, isTermHorizon, TERMS } from "./limits";
 import { snapshotHolding } from "./sliderSnapshot";
 import { loadBandConfig } from "./riskBandsStore";
 import { configSignature, type BandConfig } from "./riskBands";
-import { bondsOfBand, bondsOfBandOrLeft, servedBands } from "./riskBandsServe";
+import { bondsOfBand, bondsOfBandOrLeft, refill, servedBands } from "./riskBandsServe";
 import { cachedLive, liveBand, rememberLive, type LiveStep } from "./riskBandsLive";
 import { rowsOf, r2, r3 } from "./riskBandsBuild";
 import { statOf, type RiskBand } from "./riskBands";
@@ -63,7 +63,7 @@ export async function bandStored(data: BondSource, filter: BondFilter, duration:
       }
       // Old list whose bonds partly left the data (matured): still shown, with the bonds that remain, figures recomputed for them, flagged stale (owner, 02/12/2026: never an empty page).
       const left = bondsOfBandOrLeft(sb, byIsin);
-      if (left && left.length < sb.isins.length && sb.el !== null) {
+      if (left && (left.length < sb.isins.length || left.some((x) => !sb.isins.includes(x.isin))) && sb.el !== null) {
         const mean = (f: (b: PublicBond) => number) => left.reduce((a, b) => a + f(b), 0) / left.length;
         const risks = left.map((b) => bondRisk(b)).filter((x): x is number => x !== null);
         const avgRisk = risks.length ? Math.round((risks.reduce((a, x) => a + x, 0) / risks.length) * 10) / 10 : sb.avgRisk ?? 0;
@@ -99,7 +99,26 @@ export async function bandLiveOnce(data: BondSource, filter: BondFilter, duratio
     last = st;
     if (st.phase === "exact" || st.phase === "done" || Date.now() - t0 > 1500) break;
   }
-  if (!last) return { kind: "none", band };
+  // Removing a bond must never leave an empty page (Livio, 07 Dec 2026): when the live solve finds nothing, the standard list of this band stays, with
+  // the removed bonds replaced by the best others (lib/riskBandsServe.ts refill), flagged stale.
+  if (!last) {
+    try {
+      const sv = await servedBands(filter, duration, cfg);
+      const sb = sv?.stored.bands[n - 1];
+      if (sb && sb.status === "ok" && sb.el !== null) {
+        const byIsin = new Map(pool.map((b) => [b.isin, b]));
+        const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b && b.grossYtm != null && b.modifiedDuration != null);
+        const bonds = left.length ? refill(left, byIsin) : [];
+        if (bonds.length >= 10) {
+          const mean = (f: (b: PublicBond) => number) => bonds.reduce((a, b) => a + f(b), 0) / bonds.length;
+          const risks = bonds.map((b) => bondRisk(b)).filter((x): x is number => x !== null);
+          const avgRisk = risks.length ? Math.round((risks.reduce((a, x) => a + x, 0) / risks.length) * 10) / 10 : sb.avgRisk ?? 0;
+          return { kind: "list", results: rowsOf(bonds), meta: { k: n, min: sb.min, max: sb.max, avgRisk, ytm: r2(mean((b) => b.grossYtm ?? 0)), el: sb.el, avgDur: r2(mean((b) => b.modifiedDuration ?? 0)), optimal: false, source: "stored", stale: true } };
+        }
+      }
+    } catch (e) { console.error("[bands] fallback after exclusion failed:", (e as Error).message); }
+    return { kind: "none", band };
+  }
   if (last.phase === "exact" || last.phase === "done") rememberLive(liveKey(data, filter, duration, n, exclusionKey, cfg), { sel: last.sel, stat: last.stat, optimal: last.optimal });
   return { kind: "list", results: rowsOfSel(last.sel), meta: metaOfSel(band, last.sel, last.optimal, { phase: last.phase }) };
 }

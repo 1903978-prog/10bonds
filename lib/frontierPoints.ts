@@ -78,3 +78,18 @@ export function strictlyUp<T extends { ytm: number; el: number }>(pts: T[], labe
   }
   return out;
 }
+
+/**
+ * The displayed frontier (Livio, 07 Dec 2026): one return per expected loss, and return strictly rising with loss. Works on the figures as shown
+ * (expected loss to 3 decimals, yield to 2, as stored), compares every point with every other, and returns the survivors sorted by loss.
+ * Of equal-loss points the highest yield stays; of identical points the first in the input (a deterministic representative). Items are
+ * returned as they came in, so their ids, bond lists and queries are untouched; points without both figures are left out.
+ */
+export function frontierKeep<T extends { ytm: number | null; expectedLoss: number | null }>(items: T[]): T[] {
+  const order = items.map((it, i) => ({ it, i })).filter((x) => x.it.ytm !== null && x.it.expectedLoss !== null);
+  order.sort((a, b) => a.it.expectedLoss! - b.it.expectedLoss! || b.it.ytm! - a.it.ytm! || a.i - b.i);
+  const out: T[] = [];
+  let best = -Infinity;
+  for (const { it } of order) if (it.ytm! > best) { out.push(it); best = it.ytm!; }
+  return out;
+}

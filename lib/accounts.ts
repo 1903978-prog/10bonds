@@ -1006,7 +1006,7 @@ export async function discountTable() {
 
 export type DiscountCode = { code: string; email: string | null; percentOff: number | null; amountOffCents: number | null; months: number; mode: string | null; createdAt: string; usedAt: string | null };
 
-export async function saveDiscountCode(c: { code: string; userId: number; percentOff: number | null; amountOffCents: number | null; months: number; couponId: string; promoId: string; mode: string; createdBy: number }) {
+export async function saveDiscountCode(c: { code: string; userId: number | null; percentOff: number | null; amountOffCents: number | null; months: number; couponId: string; promoId: string; mode: string; createdBy: number }) {
   const sql = await discountTable();
   await sql`insert into app.discount_codes (code, user_id, percent_off, amount_off_cents, months, stripe_coupon_id, stripe_promo_id, stripe_mode, created_by)
     values (${c.code}, ${c.userId}, ${c.percentOff}, ${c.amountOffCents}, ${c.months}, ${c.couponId}, ${c.promoId}, ${c.mode}, ${c.createdBy})`;

@@ -58,9 +58,8 @@ for (const [w, h] of SIZES) {
   say(m.listBottom !== null && m.listBottom <= h, `${tag} the list sits inside the screen (it scrolls inside itself)`, `${m.listBottom} <= ${h}`);
   say(m.stacked, `${tag} every bond has its own row, none drawn over another`, "");
   if (!LIVE) {
-    say(m.irbr[0]?.[0] === "IR 66–79" && m.irbr[0]?.[1] === "BR 59–73", `${tag} stored IR and BR shown as saved`, JSON.stringify(m.irbr[0]));
-    say(m.irbr[1]?.[0] === "IR 70" && m.irbr[1]?.[1] === "BR —", `${tag} only IR stored: BR shows a dash`, JSON.stringify(m.irbr[1]));
-    say(m.irbr[2]?.[0] === "IR —" && m.irbr[2]?.[1] === "BR —", `${tag} nothing stored: both show a dash`, JSON.stringify(m.irbr[2]));
+    // IR and BR are no longer shown to visitors (Livio, 07 Dec 2026): no row may carry either pill.
+    say(m.irbr.every((r) => !r?.[0] && !r?.[1]), `${tag} no IR or BR pills on any row`, JSON.stringify(m.irbr));
   }
   say(m.overflowRows === 0, `${tag} no row content overlaps the next row`, `${m.overflowRows} rows overflow`);
   say(m.footerCut === 0, `${tag} footer lines are not cut off`, `${m.footerCut} cut`);
