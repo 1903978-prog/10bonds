@@ -44,11 +44,14 @@ export default function SliderCurveChart({ positions, current, onPick, retLabel,
     if (g) g.members.push(p);
     else groups.push({ root: p, members: [p] });
   }
-  // Return and loss must both go up from one dot to the next (Livio, 07 Dec 2026): a dot that pays less, or risks less, than one before it is left out.
-  for (let i = 1; i < groups.length;) {
-    const a = groups[i - 1].root, b = groups[i].root;
-    if (b.ytm! > a.ytm! && b.expectedLoss! > a.expectedLoss!) i++;
-    else groups.splice(i, 1);
+  // One return per loss, and return never falls as loss rises (Livio, 07 Dec 2026): keep only points that no other point beats
+  // (same or lower loss with the same or higher return); of equal-loss points the highest return stays. Shown in order of loss.
+  {
+    const byLoss = [...groups].sort((x, y) => x.root.expectedLoss! - y.root.expectedLoss! || y.root.ytm! - x.root.ytm!);
+    const keep: typeof groups = [];
+    let best = -Infinity;
+    for (const g of byLoss) if (g.root.ytm! > best) { keep.push(g); best = g.root.ytm!; }
+    groups.splice(0, groups.length, ...keep);
   }
   // Return up (padded around the points), expected loss across from 0.
   const ytms = shown.map((p) => p.ytm!);
