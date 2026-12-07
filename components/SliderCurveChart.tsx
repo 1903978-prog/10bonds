@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useBoxSize } from "@/components/useBoxSize";
 import type { SliderPosition } from "@/lib/sliderPortfolios";
+import { frontierKeep } from "@/lib/frontierPoints";
 import { Y_MAX } from "@/components/LossChart";
 
 const BLUE = "#0066cc";
@@ -44,14 +45,12 @@ export default function SliderCurveChart({ positions, current, onPick, retLabel,
     if (g) g.members.push(p);
     else groups.push({ root: p, members: [p] });
   }
-  // One return per loss, and return never falls as loss rises (Livio, 07 Dec 2026): keep only points that no other point beats
-  // (same or lower loss with the same or higher return); of equal-loss points the highest return stays. Shown in order of loss.
+  // One return per loss, return rising with loss (lib/frontierPoints.ts frontierKeep); the public positions already come this way, the admin's raw list is cleaned here.
   {
-    const byLoss = [...groups].sort((x, y) => x.root.expectedLoss! - y.root.expectedLoss! || y.root.ytm! - x.root.ytm!);
-    const keep: typeof groups = [];
-    let best = -Infinity;
-    for (const g of byLoss) if (g.root.ytm! > best) { keep.push(g); best = g.root.ytm!; }
-    groups.splice(0, groups.length, ...keep);
+    const keepRoots = new Set(frontierKeep(groups.map((g) => g.root)));
+    const kept = groups.filter((g) => keepRoots.has(g.root));
+    kept.sort((x, y) => x.root.expectedLoss! - y.root.expectedLoss!);
+    groups.splice(0, groups.length, ...kept);
   }
   // Return up (padded around the points), expected loss across from 0.
   const ytms = shown.map((p) => p.ytm!);
@@ -92,7 +91,7 @@ export default function SliderCurveChart({ positions, current, onPick, retLabel,
   const range = (ps: number[]) => (ps.length > 1 ? `${ps[0]}–${ps[ps.length - 1]}` : String(ps[0]));
   const h = hover === null ? null : shown.find((p) => p.position === hover) ?? null;
   const tip = h
-    ? dotText.replace("{p}", String(h.position)).replace("{y}", h.ytm!.toFixed(2)).replace("{l}", h.expectedLoss!.toFixed(2)) + (h.sameAs ? ` · ${sameText.replace("{n}", String(h.sameAs))}` : "")
+    ? dotText.replace("{p}", String(groups.findIndex((g) => g.members.some((m) => m.position === h.position)) + 1 || h.position)).replace("{y}", h.ytm!.toFixed(2)).replace("{l}", h.expectedLoss!.toFixed(2)) + (h.sameAs ? ` · ${sameText.replace("{n}", String(h.sameAs))}` : "")
     : null;
 
   return (
@@ -116,7 +115,6 @@ export default function SliderCurveChart({ positions, current, onPick, retLabel,
           return (
             <g key={g.root.position}>
               {n > 1 && <rect x={cx - ((n - 1) * GAP) / 2 - DOT - 3} y={cy - DOT - 3} width={(n - 1) * GAP + 2 * DOT + 6} height={2 * DOT + 6} rx={DOT + 3} fill="#eef4fb" stroke={BLUE} strokeOpacity={0.35} />}
-              {labels && <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={10} fontWeight={600} className={g.members.some((m) => m.position === current) ? "fill-white" : "fill-[#1d1d1f]"} style={{ pointerEvents: "none" }} data-testid={`curve-label-${g.root.position}`}>{gi + 1}</text>}
               {g.members.map((m, i) => {
                 const x = cx + (i - (n - 1) / 2) * GAP;
                 const on = m.position === current;
@@ -129,6 +127,7 @@ export default function SliderCurveChart({ positions, current, onPick, retLabel,
                   </g>
                 );
               })}
+              {labels && <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={10} fontWeight={600} className={g.members.some((m) => m.position === current) ? "fill-white" : "fill-[#1d1d1f]"} style={{ pointerEvents: "none" }} data-testid={`curve-label-${g.root.position}`}>{gi + 1}</text>}
             </g>
           );
         })}

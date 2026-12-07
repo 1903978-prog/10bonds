@@ -1510,7 +1510,7 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.rank} onClick={() => setOpenRank(r.rank === openRank ? null : r.rank)} data-testid={`bond-row-${r.rank}`} className={`cursor-pointer hover:bg-ink/[0.03] ${r.rank === openRank ? "bg-accent/5 " : ""}border-b border-line/60 transition-colors duration-700${hide(i)}${data?.flash?.includes(r.rank) ? " bg-accent/10" : ""}`} style={{ height: rowH }}>
+            <tr key={r.rank} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a")) return; setOpenRank(r.rank === openRank ? null : r.rank); }} data-testid={`bond-row-${r.rank}`} className={`cursor-pointer hover:bg-ink/[0.03] ${r.rank === openRank ? "bg-accent/5 " : ""}border-b border-line/60 transition-colors duration-700${hide(i)}${data?.flash?.includes(r.rank) ? " bg-accent/10" : ""}`} style={{ height: rowH }}>
               <td className="py-0 pl-2 text-mute tabular-nums">{r.rank}</td>
               <td className="truncate py-0 pr-3 font-medium" title={admin && narrow ? `${r.issuer} · ${r.isin} · ${adminFacts(r)}` : r.issuer}>
                 {r.hidden ? <HiddenName rank={r.rank} /> : r.issuer}

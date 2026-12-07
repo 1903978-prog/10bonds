@@ -6,6 +6,7 @@ import { signatureOf } from "./bestTable";
 import { policySignature } from "./coherence";
 import { GROUP_TABLE_VERSION } from "./issuerGroups";
 import { bondRisk } from "./ratings";
+import { frontierKeep } from "./frontierPoints";
 import { riskConsistent } from "./riskWindow";
 import { configSignature, type BandConfig } from "./riskBands";
 import { loadBandConfig, loadStoredBands } from "./riskBandsStore";
@@ -125,8 +126,8 @@ export function positionsOfBands(sv: ServedBands): SliderPosition[] {
  * choice and is left out of the public slider (the admin sees it flagged). `query.band` keeps the stored position the list is read from.
  */
 export function publicPositions(all: SliderPosition[]): SliderPosition[] {
-  return all
-    .filter((p) => !p.unavailable && p.sameAs == null)
+  // Only the efficient points (lib/frontierPoints.ts frontierKeep), numbered 1..n by rising expected loss; each keeps its band (slot, query.band) and bond list.
+  return frontierKeep(all.filter((p) => !p.unavailable && p.sameAs == null))
     .map((p, i) => ({ ...p, position: i + 1, slot: p.slot ?? p.position, sameAs: null, query: p.query ? { ...p.query, band: p.query.band ?? p.position } : null }));
 }
 
