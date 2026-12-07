@@ -5,7 +5,7 @@ import { isExactYear, isTermHorizon, TERMS } from "./limits";
 import { snapshotHolding } from "./sliderSnapshot";
 import { loadBandConfig } from "./riskBandsStore";
 import { configSignature, type BandConfig } from "./riskBands";
-import { bondsOfBand, bondsOfBandOrLeft, servedBands } from "./riskBandsServe";
+import { bondsOfBand, bondsOfBandOrLeft, figuresOf, servedBands } from "./riskBandsServe";
 import { cachedLive, liveBand, rememberLive, type LiveStep } from "./riskBandsLive";
 import { rowsOf, r2, r3 } from "./riskBandsBuild";
 import { statOf, type RiskBand } from "./riskBands";
@@ -62,7 +62,9 @@ export async function bandStored(data: BondSource, filter: BondFilter, duration:
       const byIsin = new Map(data.bonds.map((b) => [b.isin, b]));
       const bonds = bondsOfBand(sb, byIsin);
       if (bonds && sb.ytm !== null && sb.el !== null && sb.avgRisk !== null && sb.avgDur !== null && !(skip && bonds.some(skip))) {
-        return { kind: "list", results: rowsOf(bonds), meta: { k: n, min: sb.min, max: sb.max, avgRisk: sb.avgRisk, ytm: sb.ytm, el: sb.el, avgDur: sb.avgDur, optimal: sb.optimal, source: "stored", ...(sv.stale ? { stale: true } : {}) } };
+        // Out-of-date stored set: figures of the bonds as they are now (the expected loss stays the stored one).
+        const f = sv.stale ? figuresOf(bonds) : { ytm: sb.ytm, avgRisk: sb.avgRisk, avgDur: sb.avgDur };
+        return { kind: "list", results: rowsOf(bonds), meta: { k: n, min: sb.min, max: sb.max, avgRisk: f.avgRisk, ytm: f.ytm, el: sb.el, avgDur: f.avgDur, optimal: sb.optimal, source: "stored", ...(sv.stale ? { stale: true } : {}) } };
       }
       // Old list whose bonds partly left the data (matured): still shown, with the bonds that remain, figures recomputed for them, flagged stale (owner, 02/12/2026: never an empty page).
       const left = bondsOfBandOrLeft(sb, byIsin);

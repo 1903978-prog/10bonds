@@ -23,20 +23,21 @@ const TEXT: Record<FinderLang, { open: string; title: string; sub: (n: number, k
 type State = { rows: WhyRow[] } | { upgrade: true } | { error: true } | null;
 
 /** `onAdd` (Premium, while the list can be edited): an Add button on each bond not in `inList`, the list on screen. */
-export default function WhyTable({ query, lang = "en", inList, onAdd }: { query: string; lang?: FinderLang; inList?: string[]; onAdd?: (r: WhyRow) => void }) {
+export default function WhyTable({ query, lang = "en", inList, onAdd, allowed = true }: { query: string; lang?: FinderLang; inList?: string[]; onAdd?: (r: WhyRow) => void; allowed?: boolean }) {
   const t = TEXT[lang];
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<State>(null);
 
   useEffect(() => {
     if (!open) return;
+    if (!allowed) { setState({ upgrade: true }); return; }          // no access: the plans message, without asking the server (it would answer 402)
     const ctrl = new AbortController();
     setState(null);
     fetch(`/api/bonds/why?${query}`, { signal: ctrl.signal })
       .then(async (r) => (r.status === 402 ? setState({ upgrade: true }) : r.ok ? setState({ rows: (await r.json()).rows }) : setState({ error: true })))
       .catch((e) => e.name !== "AbortError" && setState({ error: true }));
     return () => ctrl.abort();
-  }, [open, query]);
+  }, [open, query, allowed]);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
