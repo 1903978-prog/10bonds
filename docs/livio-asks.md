@@ -63,6 +63,7 @@ A 10bonds release (deploy.yml) or rollback (rollback.yml) runs only if a row bel
 | REL-0018 | 10bonds | merge only (no deploy) | 4a64652f9512df0e210bc989cb41ef6e42d7bcf3 | #569 release acceleration: approval-row-only commits skip the full CI after proof, deploy checks existing CI evidence instead of a second full CI (REL-* only), npm run preflight, 11-step release sequence in CLAUDE.md; workflows and CLAUDE.md (RED); no deploy, no database change | Livio, 06 Dec 2026 (one-click GO card in project chat: "GO — merge #569 (4a64652)") | APPROVED |
 | REL-0019 | 10bonds | deploy | 944c13f5c4efdaa49af06438f63209b1e85300a6 | #570 checkout card only: no Stripe Link, no phone box (Apple Pay/Google Pay unchanged) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0020 | 10bonds | deploy | 051dfe205370c78a04a11b587d7b6224e63a6438 | #572 deploy workflow: grant checks: read to the called CI (also ships #570 card-only checkout already on main) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
+| REL-0021 | 10bonds | deploy | 0bf48eabbadd0d57fc1c2502734bcd5acd676643 | #571 UI batch: numbered chart dots and one-return-per-risk frontier, lists always 10 bonds, IR/BR hidden for non-admins, bond card on click, signed-in Home to finder, Plus badge | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 
 ## Production change approvals
 
