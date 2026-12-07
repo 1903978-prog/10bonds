@@ -12,9 +12,20 @@ export type AccountSummary = {
   matchesExpected: boolean;
 };
 
-export function summarise(a: Record<string, any>, expected = EXPECTED_ACCOUNT): AccountSummary {
+type StripeAccount = {
+  id?: string;
+  business_profile?: { name?: string | null };
+  settings?: { dashboard?: { display_name?: string | null } };
+  charges_enabled?: boolean;
+  payouts_enabled?: boolean;
+  details_submitted?: boolean;
+  requirements?: { currently_due?: string[]; past_due?: string[]; eventually_due?: string[] };
+  capabilities?: { card_payments?: string };
+};
+
+export function summarise(a: StripeAccount, expected = EXPECTED_ACCOUNT): AccountSummary {
   const id = String(a.id ?? "");
-  const due = [...(a.requirements?.currently_due ?? []), ...(a.requirements?.past_due ?? []), ...(a.requirements?.eventually_due ?? [])] as string[];
+  const due = [...(a.requirements?.currently_due ?? []), ...(a.requirements?.past_due ?? []), ...(a.requirements?.eventually_due ?? [])];
   return {
     id,
     name: String(a.business_profile?.name ?? a.settings?.dashboard?.display_name ?? ""),
