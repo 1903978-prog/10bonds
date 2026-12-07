@@ -17,7 +17,11 @@ export default async function AdminStripeAccount() {
   let error = "";
   if (!stripeConfigured()) error = "Stripe is not configured on this server.";
   else {
-    try { s = summarise(await stripe("GET", "/account")); } catch (e) { error = (e as Error).message.slice(0, 200); }
+    try { s = summarise(await stripe("GET", "/account")); } catch (e) {
+      // Never Stripe's own message: for a rejected key it quotes part of the key.
+      const st = e as { status?: number; code?: string | null };
+      error = `Stripe did not answer the account request (status ${st.status ?? "unknown"}${st.code ? `, ${st.code}` : ""}).`;
+    }
   }
   const rows: [string, string][] = s ? [
     ["Stripe account ID", s.id],
