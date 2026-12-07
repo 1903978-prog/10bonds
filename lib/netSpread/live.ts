@@ -16,7 +16,9 @@ let bes: { at: number; v: Map<string, BesBond> | null } | null = null;
 async function besNow(): Promise<Map<string, BesBond> | null> {
   if (bes && Date.now() - bes.at < BES_MS) return bes.v;
   const got = await loadBes(batchIdOf((await loadAllShown()).bonds)).catch(() => null);
-  bes = { at: Date.now(), v: got?.bonds ?? null };
+  // A failed load is not remembered: it would block every live list (a customer removing a bond) for the next 10 minutes.
+  if (!got?.bonds) return null;
+  bes = { at: Date.now(), v: got.bonds };
   return bes.v;
 }
 
