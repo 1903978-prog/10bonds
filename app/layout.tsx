@@ -75,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {admin && <Link href="/admin/shortlist" data-testid="nav-shortlist" className="hidden rounded-full bg-yellow-200 px-2 py-0.5 sm:inline-block">Shortlist</Link>}
               {admin && <Link href="/admin/features" data-testid="nav-features" className="hidden rounded-full bg-yellow-200 px-2 py-0.5 sm:inline-block">Plan features</Link>}
               {admin && <Link href="/risk-assessment" data-testid="nav-focus" className="hidden rounded-full bg-yellow-200 px-2 py-0.5 sm:inline-block">Risk assessment</Link>}
-              {admin ? <span className="hidden sm:contents"><HomeNavLink /></span> : <HomeNavLink />}
+              {admin ? <span className="hidden sm:contents"><HomeNavLink signedIn={hasSession} /></span> : <HomeNavLink signedIn={hasSession} />}
               <BondCardNavLink admin={admin} />
               <TutorialNavButton />
               <KnowledgeNavLink />
