@@ -80,6 +80,10 @@ jobs:
   test:
     needs: gate
     if: startsWith(inputs.approval_id, 'AUTO-')
+    # ci.yml now asks for checks: read (release evidence); a called workflow cannot get more than its caller grants, so grant it here (the deploy run failed at start without it, 07 Dec 2026).
+    permissions:
+      contents: read
+      checks: read
     uses: ./.github/workflows/ci.yml
   deploy:
     needs: [gate, test]
