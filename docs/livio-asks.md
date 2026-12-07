@@ -66,6 +66,7 @@ A 10bonds release (deploy.yml) or rollback (rollback.yml) runs only if a row bel
 | REL-0021 | 10bonds | deploy | 0bf48eabbadd0d57fc1c2502734bcd5acd676643 | #571 UI batch: numbered chart dots and one-return-per-risk frontier, lists always 10 bonds, IR/BR hidden for non-admins, bond card on click, signed-in Home to finder, Plus badge | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0022 | 10bonds | deploy | e60b2fe0120698a186254572ec6a39a6c0d8b3fc | #577 fixed List/Chart tabs strip, signed-in Home to bond list, new logo, remove-bond fallback (no empty page), admin read-only Stripe account page | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0023 | 10bonds | deploy | c25b53b4ff24df585098339cceac5c6fb6199384 | #578 keep the stored portfolio when customer exclusions do not touch it (no false "No portfolio"); removes #577 top-up fallback | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
+| REL-0024 | 10bonds | deploy | f56481626575d42a267716dc63d2041754207f27 | #560 Neon cost programme: credit-worker asks answered from memory (token 10 min, pause 30 min, no-job 10 min, heartbeat 30 min), database window 6 h, bond cache 7 h; heartbeat-write and idle-cache race fixes | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 
 ## Production change approvals
 
