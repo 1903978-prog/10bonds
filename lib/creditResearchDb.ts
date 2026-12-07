@@ -267,7 +267,7 @@ export async function tokenValid(authHeader: string | null): Promise<boolean> {
   const t = /^Bearer (crw_[a-f0-9]{64})$/.exec(authHeader ?? "")?.[1];
   if (!t) return false;
   const h = hash(t);
-  if ((memo.tokens.get(h) ?? 0) > Date.now()) return true;      // checked in the last 15 minutes and not revoked since (a revoke through the admin route clears this)
+  if ((memo.tokens.get(h) ?? 0) > Date.now()) return true;      // checked in the last 10 minutes and not revoked since (a revoke through the admin route clears this)
   const gen = memo.gen;
   const s = await sql();
   const r = await s`update app.credit_research_tokens set last_used_at = now() where token_hash = ${h} and revoked_at is null returning 1`;
