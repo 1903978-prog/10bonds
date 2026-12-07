@@ -166,6 +166,7 @@ export async function enqueueIsins(list: string[], account: boolean, forcePriori
       attempts = case when j.status = 'done' then 0 else j.attempts end,
       updated_at = now()
     returning isin`;
+  wakeIdleWorker();                                                   // after the write: an ask that looked while it was running must not leave the worker idle
   return rows.length;
 }
 
@@ -224,21 +225,25 @@ const hash = (t: string) => createHash("sha256").update(t).digest("hex");
 
 /**
  * Cost programme (Livio, 05 Dec 2026): the Lenovo worker asks every 60 s, round the clock, and every ask used to write to Neon (token check, heartbeat), which kept the compute awake.
- * Now the answers that cannot have changed are remembered in this server's memory: a valid token (15 min), the pause switch (30 min), "no job waiting" (30 min) and an idle
+ * Now the answers that cannot have changed are remembered in this server's memory: a valid token (10 min), the pause switch (30 min), "no job waiting" (10 min) and an idle
  * heartbeat (one database write per 30 min per worker). What the monitoring shows does NOT depend on those writes: every ask is also remembered in memory (`lastAsk`) and the
  * status readers (workerStatus, overview) take the newer of the database row and the memory. Every admin action (pause, resume, retry, analyse, create or revoke a token) and every new
- * job (enqueue, retry after a failure) clears what must be fresh, so a switch or a job takes effect on the next ask. One machine serves the site; after a restart the memory is empty.
- * Limit: a token revoked directly in the database (not through the admin route) keeps working for up to 15 minutes.
+ * job (enqueue, retry after a failure) clears what must be fresh, so a switch or a job takes effect on the next ask. The memory is per process: it is NOT shared between machines. Normally one machine serves the site; during a Fly blue-green release the new machine starts with an empty memory and
+ * the old one is destroyed after the switch, so nothing stale survives it. If a second machine ever serves at the same time, an admin action on one machine reaches the other only when its entries expire
+ * (token 10 min, no-job-waiting 10 min, pause switch 30 min); the database always holds the truth.
+ * Limit: a token revoked directly in the database (not through the admin route) keeps working for up to 10 minutes.
  */
-const TOKEN_OK_MS = 15 * 60_000, PAUSE_MS = 30 * 60_000, IDLE_MS = 30 * 60_000, TOUCH_MS = 30 * 60_000;
+const TOKEN_OK_MS = 10 * 60_000, PAUSE_MS = 30 * 60_000, IDLE_MS = 10 * 60_000, TOUCH_MS = 30 * 60_000;
 type Ask = { at: number; model: string; host: string; stage: string | null; version: string | null; diag: string | null; isin: string | null };
-const memo = { tokens: new Map<string, number>(), paused: null as { v: boolean; at: number } | null, idleUntil: 0, touched: new Map<string, { key: string; at: number }>(), lastAsk: new Map<string, Ask>(), gen: 0 };
-export function forgetWorkerMemo(): void { memo.gen++; memo.tokens.clear(); memo.paused = null; memo.idleUntil = 0; memo.touched.clear(); }
+const memo = { tokens: new Map<string, number>(), paused: null as { v: boolean; at: number } | null, idleUntil: 0, idleGen: 0, touched: new Map<string, { key: string; at: number }>(), lastAsk: new Map<string, Ask>(), gen: 0 };
+export function forgetWorkerMemo(): void { memo.gen++; memo.idleGen++; memo.tokens.clear(); memo.paused = null; memo.idleUntil = 0; memo.touched.clear(); }
 /** A job was added or is due again: the worker must look at its next ask. */
-export function wakeIdleWorker(): void { memo.idleUntil = 0; }
+export function wakeIdleWorker(): void { memo.idleGen++; memo.idleUntil = 0; }
+/** Read before looking for a job: a "no job" answer is only remembered if no job was added and no admin action ran since. */
+export function idleGeneration(): number { return memo.idleGen; }
 /** True while the last ask found no job to hand out (cleared by any admin action and by any new job). */
 export function workerIdleCached(): boolean { return Date.now() < memo.idleUntil; }
-export function markWorkerIdle(): void { memo.idleUntil = Date.now() + IDLE_MS; }
+export function markWorkerIdle(seen?: number): void { if (seen === undefined || seen === memo.idleGen) memo.idleUntil = Date.now() + IDLE_MS; }
 const ONLINE_S = 180;
 /** The newest ask this server has seen from a worker (any ask, written to the database or not), or null. */
 export function freshestAsk(): { workerId: string; secondsAgo: number; ask: Ask } | null {
@@ -311,11 +316,12 @@ const clean = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) 
 
 export async function touchWorker(workerId: string, info: { model?: unknown; host?: unknown; isin?: string | null; stage?: unknown; version?: unknown; diag?: unknown }) {
   memo.lastAsk.set(clean(workerId, 60), { at: Date.now(), model: clean(info.model, 80), host: clean(info.host, 80), stage: clean(info.stage, 40) || null, version: clean(info.version, 30) || null, diag: clean(info.diag, 600) || null, isin: info.isin ?? null });
+  let throttle: { key: string; at: number } | null = null;
   if (!info.isin) {                                                   // an idle ask: write it at most once per 30 minutes per worker unless something about it changed
     const key = [info.model, info.host, info.stage, info.version, info.diag].map((x) => String(x ?? "")).join("|");
     const last = memo.touched.get(workerId);
     if (last && last.key === key && Date.now() - last.at < TOUCH_MS) return;
-    memo.touched.set(workerId, { key, at: Date.now() });
+    throttle = { key, at: Date.now() };
   } else memo.touched.delete(workerId);                              // a job was claimed or reported: the next idle ask must write the idle state again
   const s = await sql();
   const version = clean(info.version, 30) || null, diag = clean(info.diag, 600) || null;
@@ -324,6 +330,7 @@ export async function touchWorker(workerId: string, info: { model?: unknown; hos
     values (${clean(workerId, 60)}, ${clean(info.model, 80)}, ${clean(info.host, 80)}, ${info.isin ?? null}, ${clean(info.stage, 40) || null}, now(), ${version}, ${diag})
     on conflict (worker_id) do update set model = excluded.model, host = excluded.host, current_isin = excluded.current_isin, stage = excluded.stage, last_seen = now(),
       version = coalesce(excluded.version, app.credit_research_workers.version), diag = coalesce(excluded.diag, app.credit_research_workers.diag)`;
+  if (throttle) memo.touched.set(workerId, throttle);               // only after the write worked: a failed write is tried again on the next ask
 }
 
 export type Claimed = { isin: string; priority: number; attempts: number; leaseMinutes: number };
@@ -360,6 +367,7 @@ export async function failJob(workerId: string, isin: string, error: string, usa
   const backoffMin = Math.min(720, 5 * 2 ** (j.attempts - 1));
   await s`update app.credit_research_jobs set status = case when attempts >= ${MAX_ATTEMPTS} then 'failed' else 'queued' end, last_error = ${clean(error, 500)},
     next_attempt_at = now() + ${backoffMin} * interval '1 minute', claimed_by = null, lease_until = null, updated_at = now() where isin = ${isin}`;
+  wakeIdleWorker();
   await s`insert into app.credit_research_runs (isin, worker_id, ok, model, ms, error) values (${isin}, ${workerId}, false, ${clean(usage.model, 80)}, ${usage.ms ?? null}, ${clean(error, 500)})`;
   return true;
 }
@@ -486,6 +494,7 @@ export async function retryFailed(): Promise<number> {
   wakeIdleWorker();
   const s = await sql();
   const r = await s`update app.credit_research_jobs set status = 'queued', attempts = 0, next_attempt_at = now(), last_error = null, updated_at = now() where status = 'failed' returning 1`;
+  wakeIdleWorker();
   return r.length;
 }
 

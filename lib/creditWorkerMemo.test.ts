@@ -5,10 +5,12 @@ const calls: string[] = [];
 let tokenRows = 1;                        // how many rows the token UPDATE returns (1 = valid token)
 let pausedValue = "0";
 let pauseGate: Promise<void> | null = null;
+let failWorkerWrite = false;             // the heartbeat INSERT fails (database down)
 const fake = ((strings: TemplateStringsArray) => {
   const text = strings.join("?");
   calls.push(text);
   if (/update app\.credit_research_tokens set last_used_at/.test(text)) return Promise.resolve(Array.from({ length: tokenRows }, () => ({ "?column?": 1 })));
+  if (failWorkerWrite && /insert into app\.credit_research_workers/.test(text)) return Promise.reject(new Error("db down"));
   if (/from app\.credit_research_settings where key = 'paused'/.test(text)) { const v = pausedValue; return (pauseGate ?? Promise.resolve()).then(() => [{ value: v }]); }
   return Promise.resolve([]);
 }) as unknown as ((...a: unknown[]) => Promise<unknown[]>) & { json: (x: unknown) => unknown };
@@ -24,7 +26,7 @@ let db: typeof import("./creditResearchDb");
 beforeEach(async () => {
   vi.useRealTimers();
   vi.resetModules();
-  calls.length = 0; tokenRows = 1; pausedValue = "0"; pauseGate = null;
+  calls.length = 0; tokenRows = 1; pausedValue = "0"; pauseGate = null; failWorkerWrite = false;
   db = await import("./creditResearchDb");
   calls.length = 0;                       // forget the one-time table setup statements
 });
@@ -49,10 +51,10 @@ describe("token", () => {
     tokenRows = 0;                        // the database now answers 'revoked'
     expect(await db.tokenValid(TOKEN)).toBe(false);
   });
-  it("a remembered token expires after 15 minutes", async () => {
+  it("a remembered token expires after 10 minutes", async () => {
     vi.useFakeTimers();
     expect(await db.tokenValid(TOKEN)).toBe(true);
-    vi.advanceTimersByTime(15 * 60_000 + 1000);
+    vi.advanceTimersByTime(10 * 60_000 + 1000);
     tokenRows = 0;
     expect(await db.tokenValid(TOKEN)).toBe(false);
   });
@@ -106,6 +108,15 @@ describe("idle asks and monitoring", () => {
     await db.touchWorker("w-1", { ...ask, isin: null });
     expect(count(/insert into app\.credit_research_workers/)).toBe(before + 1);
   });
+  it("a failed heartbeat write is not remembered: the next ask writes it again", async () => {
+    failWorkerWrite = true;
+    await expect(db.touchWorker("w-1", { ...ask, isin: null })).rejects.toThrow("db down");
+    failWorkerWrite = false;
+    await db.touchWorker("w-1", { ...ask, isin: null });          // same ask, one minute later: must be written (the first never reached the database)
+    expect(count(/insert into app\.credit_research_workers/)).toBe(2);
+    await db.touchWorker("w-1", { ...ask, isin: null });          // now it is remembered
+    expect(count(/insert into app\.credit_research_workers/)).toBe(2);
+  });
   it("a change of model or stage is written at once", async () => {
     await db.touchWorker("w-1", { ...ask, isin: null });
     await db.touchWorker("w-1", { ...ask, stage: "ollama-down", isin: null });
@@ -114,7 +125,7 @@ describe("idle asks and monitoring", () => {
 });
 
 describe("'no job waiting'", () => {
-  it("is remembered 30 minutes, and cleared by a new job, a retry, an admin action", async () => {
+  it("is remembered 10 minutes, and cleared by a new job, a retry, an admin action", async () => {
     db.markWorkerIdle();
     expect(db.workerIdleCached()).toBe(true);
     await db.enqueueIsins(["XS0000000001"], false).catch(() => undefined);
@@ -125,7 +136,19 @@ describe("'no job waiting'", () => {
     expect(db.workerIdleCached()).toBe(false);
     vi.useFakeTimers();
     db.markWorkerIdle();
-    vi.advanceTimersByTime(30 * 60_000 + 1000);
+    vi.advanceTimersByTime(10 * 60_000 + 1000);
     expect(db.workerIdleCached()).toBe(false);
+  });
+  it("an answer found before a new job or admin action arrived is never remembered", async () => {
+    const seen = db.idleGeneration();
+    db.wakeIdleWorker();                                         // a job was added while the ask was looking
+    db.markWorkerIdle(seen);
+    expect(db.workerIdleCached()).toBe(false);
+    const seen2 = db.idleGeneration();
+    db.forgetWorkerMemo();                                       // an admin action ran meanwhile
+    db.markWorkerIdle(seen2);
+    expect(db.workerIdleCached()).toBe(false);
+    db.markWorkerIdle(db.idleGeneration());
+    expect(db.workerIdleCached()).toBe(true);
   });
 });
