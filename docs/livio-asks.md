@@ -68,6 +68,7 @@ A 10bonds release (deploy.yml) or rollback (rollback.yml) runs only if a row bel
 | REL-0023 | 10bonds | deploy | c25b53b4ff24df585098339cceac5c6fb6199384 | #578 keep the stored portfolio when customer exclusions do not touch it (no false "No portfolio"); removes #577 top-up fallback | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0024 | 10bonds | deploy | f56481626575d42a267716dc63d2041754207f27 | #560 Neon cost programme: credit-worker asks answered from memory (token 10 min, pause 30 min, no-job 10 min, heartbeat 30 min), database window 6 h, bond cache 7 h; heartbeat-write and idle-cache race fixes | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0025 | 10bonds | deploy | 0f955b798a691681d1824d0efdfda47c0c38eaa4 | #579 audit fixes: stale stored band shows the bonds' current figures in slider and list (D1); no 402 'why' request for users without access (D2) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
+| REL-0026 | 10bonds | deploy | 0f955b798a691681d1824d0efdfda47c0c38eaa4 | #579 audit fixes (same code as REL-0025, whose single use was consumed by deploy run 47753113025 that failed before Fly: flyctl download error): stale stored band shows current figures in slider and list (D1); no 402 'why' request for users without access (D2) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 
 ## Production change approvals
 
