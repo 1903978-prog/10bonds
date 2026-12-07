@@ -6,9 +6,9 @@ import type { SliderPosition } from "@/lib/sliderPortfolios";
 import { Y_MAX } from "@/components/LossChart";
 
 const BLUE = "#0066cc";
-const DOT = 5.5; // dot radius in px
-const GAP = 13; // centre to centre of dots that share one portfolio
-const LABEL_GAP = 14; // closest two numbered dots may be, in px
+const DOT_SMALL = 5.5; // dot radius in px
+const GAP = 20; // centre to centre of dots that share one portfolio
+const LABEL_GAP = 0; // closest two numbered dots may be, in px
 
 /**
  * Simple search, chart mode: the positions of the "Return & risk" slider (up to 30 frontier points) as dots, return
@@ -28,6 +28,7 @@ export default function SliderCurveChart({ positions, current, onPick, retLabel,
   /** false: dots only, no position numbers (the landing carousel). */
   labels?: boolean;
 }) {
+  const DOT = labels ? 9 : DOT_SMALL; // numbered dots are bigger so the number sits inside
   const [box, size] = useBoxSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const F = size.w < 520 ? 12 : 14;
@@ -42,6 +43,12 @@ export default function SliderCurveChart({ positions, current, onPick, retLabel,
     const g = groups.find((x) => x.root.position === root);
     if (g) g.members.push(p);
     else groups.push({ root: p, members: [p] });
+  }
+  // Return and loss must both go up from one dot to the next (Livio, 07 Dec 2026): a dot that pays less, or risks less, than one before it is left out.
+  for (let i = 1; i < groups.length;) {
+    const a = groups[i - 1].root, b = groups[i].root;
+    if (b.ytm! > a.ytm! && b.expectedLoss! > a.expectedLoss!) i++;
+    else groups.splice(i, 1);
   }
   // Return up (padded around the points), expected loss across from 0.
   const ytms = shown.map((p) => p.ytm!);
@@ -106,7 +113,7 @@ export default function SliderCurveChart({ positions, current, onPick, retLabel,
           return (
             <g key={g.root.position}>
               {n > 1 && <rect x={cx - ((n - 1) * GAP) / 2 - DOT - 3} y={cy - DOT - 3} width={(n - 1) * GAP + 2 * DOT + 6} height={2 * DOT + 6} rx={DOT + 3} fill="#eef4fb" stroke={BLUE} strokeOpacity={0.35} />}
-              {labels && showLabel[gi] && <text x={cx + DOT + 4} y={cy + DOT + F - 4} textAnchor="start" fontSize={F - 2} className="fill-[#1d1d1f] tabular-nums" data-testid={`curve-label-${g.root.position}`}>{range(g.members.map((m) => m.position))}</text>}
+              {labels && <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={10} fontWeight={600} className={g.members.some((m) => m.position === current) ? "fill-white" : "fill-[#1d1d1f]"} style={{ pointerEvents: "none" }} data-testid={`curve-label-${g.root.position}`}>{gi + 1}</text>}
               {g.members.map((m, i) => {
                 const x = cx + (i - (n - 1) / 2) * GAP;
                 const on = m.position === current;
