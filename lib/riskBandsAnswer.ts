@@ -5,7 +5,7 @@ import { isExactYear, isTermHorizon, TERMS } from "./limits";
 import { snapshotHolding } from "./sliderSnapshot";
 import { loadBandConfig } from "./riskBandsStore";
 import { configSignature, type BandConfig } from "./riskBands";
-import { bondsOfBand, bondsOfBandOrLeft, refill, servedBands } from "./riskBandsServe";
+import { bondsOfBand, bondsOfBandOrLeft, servedBands } from "./riskBandsServe";
 import { cachedLive, liveBand, rememberLive, type LiveStep } from "./riskBandsLive";
 import { rowsOf, r2, r3 } from "./riskBandsBuild";
 import { statOf, type RiskBand } from "./riskBands";
@@ -51,19 +51,22 @@ export const liveKey = (data: BondSource, filter: BondFilter, duration: number, 
 export async function bandStored(data: BondSource, filter: BondFilter, duration: number, n: number, skip: ((b: PublicBond) => boolean) | null, exclusionKey: string, config?: BandConfig): Promise<BandAnswer | null> {
   const cfg = config ?? (await loadBandConfig());
   const band = cfg.bands[n - 1];
-  if (!skip) {
+  // The stored list answers even when the customer has exclusions, as long as none of its 10 bonds is excluded (an unrelated exclusion never
+  // invalidates it). A list that holds an excluded bond or issuer is never returned: it is solved again without them (live path).
+  {
     const sv = await servedBands(filter, duration, cfg);
     const sb = sv?.stored.bands[n - 1];
     if (sv && sb) {
+      // Exclusions only shrink the bonds available, so a band with no list at all stays without one.
       if (sb.status === "none") return { kind: "none", band };
       const byIsin = new Map(data.bonds.map((b) => [b.isin, b]));
       const bonds = bondsOfBand(sb, byIsin);
-      if (bonds && sb.ytm !== null && sb.el !== null && sb.avgRisk !== null && sb.avgDur !== null) {
+      if (bonds && sb.ytm !== null && sb.el !== null && sb.avgRisk !== null && sb.avgDur !== null && !(skip && bonds.some(skip))) {
         return { kind: "list", results: rowsOf(bonds), meta: { k: n, min: sb.min, max: sb.max, avgRisk: sb.avgRisk, ytm: sb.ytm, el: sb.el, avgDur: sb.avgDur, optimal: sb.optimal, source: "stored", ...(sv.stale ? { stale: true } : {}) } };
       }
       // Old list whose bonds partly left the data (matured): still shown, with the bonds that remain, figures recomputed for them, flagged stale (owner, 02/12/2026: never an empty page).
       const left = bondsOfBandOrLeft(sb, byIsin);
-      if (left && (left.length < sb.isins.length || left.some((x) => !sb.isins.includes(x.isin))) && sb.el !== null) {
+      if (!skip && left && (left.length < sb.isins.length || left.some((x) => !sb.isins.includes(x.isin))) && sb.el !== null) {
         const mean = (f: (b: PublicBond) => number) => left.reduce((a, b) => a + f(b), 0) / left.length;
         const risks = left.map((b) => bondRisk(b)).filter((x): x is number => x !== null);
         const avgRisk = risks.length ? Math.round((risks.reduce((a, x) => a + x, 0) / risks.length) * 10) / 10 : sb.avgRisk ?? 0;
@@ -72,13 +75,13 @@ export async function bandStored(data: BondSource, filter: BondFilter, duration:
     }
   }
   // The published snapshot is what the slider shows, so its list answers when the band store has none for that position (never an empty page for a position the slider offers).
-  const term = !skip && isTermHorizon(duration) ? TERMS.find((t) => t.duration === duration)?.key : undefined;
+  const term = isTermHorizon(duration) ? TERMS.find((t) => t.duration === duration)?.key : undefined;
   if (term) {
     try {
       const h = await snapshotHolding(filter, term as "short" | "mid" | "long", n);
       const byIsin = new Map(data.bonds.map((b) => [b.isin, b]));
       const bonds = h?.isins.map((i) => byIsin.get(i));
-      if (h && bonds?.length && bonds.every((b): b is PublicBond => !!b) && h.pos.ytm !== null && h.pos.expectedLoss !== null && h.pos.avgRisk !== null) {
+      if (h && bonds?.length && bonds.every((b): b is PublicBond => !!b) && !(skip && bonds.some(skip)) && h.pos.ytm !== null && h.pos.expectedLoss !== null && h.pos.avgRisk !== null) {
         const avgDur = bonds.reduce((a, b) => a + (b.modifiedDuration ?? 0), 0) / bonds.length;
         return { kind: "list", results: rowsOf(bonds), meta: { k: n, min: h.pos.band?.min ?? band.min, max: h.pos.band?.max ?? band.max, avgRisk: h.pos.avgRisk, ytm: h.pos.ytm, el: h.pos.expectedLoss, avgDur: r2(avgDur), optimal: h.pos.optimal === true, source: "stored" } };
       }
@@ -99,26 +102,8 @@ export async function bandLiveOnce(data: BondSource, filter: BondFilter, duratio
     last = st;
     if (st.phase === "exact" || st.phase === "done" || Date.now() - t0 > 1500) break;
   }
-  // Removing a bond must never leave an empty page (Livio, 07 Dec 2026): when the live solve finds nothing, the standard list of this band stays, with
-  // the removed bonds replaced by the best others (lib/riskBandsServe.ts refill), flagged stale.
-  if (!last) {
-    try {
-      const sv = await servedBands(filter, duration, cfg);
-      const sb = sv?.stored.bands[n - 1];
-      if (sb && sb.status === "ok" && sb.el !== null) {
-        const byIsin = new Map(pool.map((b) => [b.isin, b]));
-        const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b && b.grossYtm != null && b.modifiedDuration != null);
-        const bonds = left.length ? refill(left, byIsin) : [];
-        if (bonds.length >= 10) {
-          const mean = (f: (b: PublicBond) => number) => bonds.reduce((a, b) => a + f(b), 0) / bonds.length;
-          const risks = bonds.map((b) => bondRisk(b)).filter((x): x is number => x !== null);
-          const avgRisk = risks.length ? Math.round((risks.reduce((a, x) => a + x, 0) / risks.length) * 10) / 10 : sb.avgRisk ?? 0;
-          return { kind: "list", results: rowsOf(bonds), meta: { k: n, min: sb.min, max: sb.max, avgRisk, ytm: r2(mean((b) => b.grossYtm ?? 0)), el: sb.el, avgDur: r2(mean((b) => b.modifiedDuration ?? 0)), optimal: false, source: "stored", stale: true } };
-        }
-      }
-    } catch (e) { console.error("[bands] fallback after exclusion failed:", (e as Error).message); }
-    return { kind: "none", band };
-  }
+  // Nothing found: an honest "no portfolio". No list is made up from other bonds (every list must pass the full portfolio rules, which only the solver checks).
+  if (!last) return { kind: "none", band };
   if (last.phase === "exact" || last.phase === "done") rememberLive(liveKey(data, filter, duration, n, exclusionKey, cfg), { sel: last.sel, stat: last.stat, optimal: last.optimal });
   return { kind: "list", results: rowsOfSel(last.sel), meta: metaOfSel(band, last.sel, last.optimal, { phase: last.phase }) };
 }
