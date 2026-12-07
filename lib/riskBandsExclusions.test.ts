@@ -11,7 +11,7 @@ const extra = bond(50, "Deutsche Wohnen");
 const stored = { k: 13, min: 3.6, max: 3.9, status: "ok", isins: held.map((b) => b.isin), ytm: 4.383, el: 0.138, avgRisk: 4, avgDur: 2, optimal: true };
 
 vi.mock("./riskBandsStore", () => ({ loadBandConfig: async () => ({ bands: defaultBands(), perCell: 30 }) }));
-vi.mock("./riskBandsServe", async (orig) => ({ ...(await orig<typeof import("./riskBandsServe")>()), servedBands: async () => ({ stored: { bands: Array.from({ length: 30 }, (_, i) => (i === 12 ? stored : { ...stored, k: i + 1, status: "none", isins: [] })) }, stale: false }) }));
+vi.mock("./riskBandsServe", async (orig) => ({ ...(await orig<typeof import("./riskBandsServe")>()), servedBands: async () => ({ stored: { bands: Array.from({ length: 30 }, (_, i) => (i === 12 ? stored : i === 13 ? { ...stored, k: 14, isins: ["XS99", ...held.slice(1).map((b) => b.isin)] } : { ...stored, k: i + 1, status: "none", isins: [] })) }, stale: false }) }));
 const liveSteps: { current: unknown[] } = { current: [] };
 const livePools: string[][] = [];
 vi.mock("./riskBandsLive", async (orig) => ({
@@ -81,5 +81,24 @@ describe("bandLiveOnce (the same pool the stream uses)", () => {
     const r = await ask([{ kind: "issuer", value: "Deutsche Wohnen", label: "Deutsche Wohnen" }]);
     expect(r?.kind).toBe("list");
     expect(livePools).toHaveLength(0);
+  });
+});
+
+describe("a stored list with a matured bond (stale list) and exclusions", () => {
+  const ask14 = async (excl: { kind: "bond" | "issuer"; value: string; label: string }[]) => {
+    const { bandStored } = await import("./riskBandsAnswer");
+    const skip = excludedBy(excl);
+    return bandStored(data, filter, 2, 14, skip, "u1:x");
+  };
+  it("an unrelated exclusion still gets the stale list, same as a customer without exclusions", async () => {
+    const plain = await ask14([]);
+    const r = await ask14([{ kind: "issuer", value: "Nobody", label: "Nobody" }]);
+    expect(plain?.kind).toBe("list");
+    expect(r?.kind).toBe("list");
+    if (plain?.kind === "list" && r?.kind === "list") expect(r.results.map((x) => x.isin)).toEqual(plain.results.map((x) => x.isin));
+  });
+  it("an excluded issuer is never in the stale list (including the top-up bond)", async () => {
+    const r = await ask14([{ kind: "issuer", value: "Deutsche Wohnen", label: "Deutsche Wohnen" }]);
+    if (r?.kind === "list") expect(r.results.map((x) => x.isin)).not.toContain("XS50");
   });
 });

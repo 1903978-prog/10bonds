@@ -66,7 +66,7 @@ export async function bandStored(data: BondSource, filter: BondFilter, duration:
       }
       // Old list whose bonds partly left the data (matured): still shown, with the bonds that remain, figures recomputed for them, flagged stale (owner, 02/12/2026: never an empty page).
       const left = bondsOfBandOrLeft(sb, byIsin);
-      if (!skip && left && (left.length < sb.isins.length || left.some((x) => !sb.isins.includes(x.isin))) && sb.el !== null) {
+      if (left && !(skip && left.some(skip)) && (left.length < sb.isins.length || left.some((x) => !sb.isins.includes(x.isin))) && sb.el !== null) {
         const mean = (f: (b: PublicBond) => number) => left.reduce((a, b) => a + f(b), 0) / left.length;
         const risks = left.map((b) => bondRisk(b)).filter((x): x is number => x !== null);
         const avgRisk = risks.length ? Math.round((risks.reduce((a, x) => a + x, 0) / risks.length) * 10) / 10 : sb.avgRisk ?? 0;
