@@ -57,7 +57,32 @@ export function bondsOfBandOrLeft(sb: StoredBand, byIsin: Map<string, PublicBond
   // Only when bonds actually left the data; a list that fails the risk-window rule stays dropped.
   if (sb.isins.every((i) => byIsin.has(i))) return null;
   const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b && b.grossYtm != null && b.modifiedDuration != null);
-  return left.length ? left : null;
+  return left.length ? refill(left, byIsin) : null;
+}
+
+/**
+ * A stored list that lost bonds (matured, left the data) is topped up to 10 (Livio, 07 Dec 2026: always 10): the highest-return bonds
+ * from other issuers, with a risk class inside the list's own range and a duration near the list's average. Same list otherwise.
+ */
+export function refill(left: PublicBond[], byIsin: Map<string, PublicBond>, size = 10): PublicBond[] {
+  if (left.length >= size) return left;
+  const risks = left.map((b) => bondRisk(b)).filter((x): x is number => x !== null);
+  const lo = risks.length ? Math.min(...risks) : 0, hi = risks.length ? Math.max(...risks) : 10;
+  const dur = left.reduce((a, b) => a + (b.modifiedDuration ?? 0), 0) / left.length;
+  const issuers = new Set(left.map((b) => b.issuer));
+  const have = new Set(left.map((b) => b.isin));
+  const pool = [...byIsin.values()]
+    .filter((b) => !have.has(b.isin) && b.grossYtm != null && b.modifiedDuration != null && b.issuer && Math.abs(b.modifiedDuration - dur) <= Math.max(0.5, dur * 0.2))
+    .filter((b) => { const r = bondRisk(b); return r !== null && r >= lo && r <= hi; })
+    .sort((a, b) => (b.grossYtm ?? 0) - (a.grossYtm ?? 0));
+  const out = [...left];
+  for (const b of pool) {
+    if (out.length >= size) break;
+    if (issuers.has(b.issuer)) continue;
+    issuers.add(b.issuer);
+    out.push(b);
+  }
+  return out;
 }
 
 /** Slider positions (the chart dots and tiles) from a stored set. A band with no list is `unavailable`. */
@@ -67,7 +92,7 @@ export function positionsOfBands(sv: ServedBands): SliderPosition[] {
     const bonds = b.status === "ok" ? bondsOfBandOrLeft(b, byIsin) : null;
     const ok = !!bonds && b.ytm !== null;
     // A list whose bonds partly matured shows figures for the bonds that remain (same as the list itself), flagged stale.
-    const partial = ok && bonds!.length < b.isins.length;
+    const partial = ok && (bonds!.length < b.isins.length || bonds!.some((x) => !b.isins.includes(x.isin)));
     const mean = (f: (x: PublicBond) => number) => bonds!.reduce((a, x) => a + f(x), 0) / bonds!.length;
     const ytm = ok ? (partial ? Math.round(mean((x) => x.grossYtm ?? 0) * 100) / 100 : b.ytm) : null;
     const avgRisk = ok ? (partial ? Math.round(mean((x) => bondRisk(x) ?? 10) * 10) / 10 : b.avgRisk) : null;
