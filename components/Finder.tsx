@@ -852,13 +852,14 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
           </div>
         )}
         {/* Every box, row and line below keeps its size and place whatever the results are: 10 row slots always, fixed-height boxes, messages drawn over the rows. */}
+        {/* The view tabs (List / Chart / Multi-year / Heat map) live in one fixed strip at the top right of the card, the same place in every view (Livio, 07 Dec 2026). */}
+        <div className="mb-2 flex h-7 shrink-0 items-center justify-end" data-testid="view-tabs-strip">
+          {(chartable || chartLocked) && viewTabs}
+        </div>
         {curveMode ? (
           // Chart mode: the chart on the left, filling its half of the page; the three numbers and the 10 bonds on the right.
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-5" data-testid="curve-mode">
             <div className="flex min-h-[340px] min-w-0 flex-col">
-              <div className="mb-1 flex h-7 justify-end">
-                {(chartable || chartLocked) && viewTabs}
-              </div>
               <div className="relative min-h-0 flex-1" data-testid="loss-chart">
                 {viewLocked ? (
                   <LockedChart kind={view === "heat" ? "heat" : view === "multi" ? "multi" : "chart"} reason={t.chartReason} label={signedIn ? t.chartLock : t.chartSignUp} href={signedIn ? "/pricing" : signupHref(lang)} />
@@ -947,7 +948,6 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
           {/* Fixed-height row above the list: the chart button is always here, drawn only when a chart can be shown. */}
           <div className="mb-1 flex h-7 items-center justify-between">
             <div>{arrows}</div>
-            {(chartable || chartLocked) && viewTabs}
           </div>
           <Results
             dense={false}
