@@ -86,6 +86,12 @@ export function refill(left: PublicBond[], byIsin: Map<string, PublicBond>, size
   return out;
 }
 
+/** Return, average risk and duration of a list's bonds as they are now (the same rounding as a partial list). */
+export function figuresOf(bonds: PublicBond[]): { ytm: number; avgRisk: number; avgDur: number } {
+  const mean = (f: (x: PublicBond) => number) => bonds.reduce((a, x) => a + f(x), 0) / bonds.length;
+  return { ytm: Math.round(mean((x) => x.grossYtm ?? 0) * 100) / 100, avgRisk: Math.round(mean((x) => bondRisk(x) ?? 10) * 10) / 10, avgDur: Math.round(mean((x) => x.modifiedDuration ?? 0) * 100) / 100 };
+}
+
 /** Slider positions (the chart dots and tiles) from a stored set. A band with no list is `unavailable`. */
 export function positionsOfBands(sv: ServedBands): SliderPosition[] {
   const byIsin = new Map(sv.src.bonds.map((b) => [b.isin, b]));
@@ -94,9 +100,10 @@ export function positionsOfBands(sv: ServedBands): SliderPosition[] {
     const ok = !!bonds && b.ytm !== null;
     // A list whose bonds partly matured shows figures for the bonds that remain (same as the list itself), flagged stale.
     const partial = ok && (bonds!.length < b.isins.length || bonds!.some((x) => !b.isins.includes(x.isin)));
-    const mean = (f: (x: PublicBond) => number) => bonds!.reduce((a, x) => a + f(x), 0) / bonds!.length;
-    const ytm = ok ? (partial ? Math.round(mean((x) => x.grossYtm ?? 0) * 100) / 100 : b.ytm) : null;
-    const avgRisk = ok ? (partial ? Math.round(mean((x) => bondRisk(x) ?? 10) * 10) / 10 : b.avgRisk) : null;
+    // A stored set that is out of date (solved on older prices) shows the figures of the bonds as they are now, so the dot, the tiles and the list agree.
+    const now = ok && (partial || sv.stale) ? figuresOf(bonds!) : null;
+    const ytm = ok ? (now ? now.ytm : b.ytm) : null;
+    const avgRisk = ok ? (now ? now.avgRisk : b.avgRisk) : null;
     return {
       position: b.k,
       target: null,

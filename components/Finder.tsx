@@ -1655,7 +1655,7 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
           </>
         ) : null}
         {excelUp && <ExcelUpsell onClose={() => setExcelUp(false)} />}
-        {rows.length > 0 && <WhyTable query={whyQuery} lang={lang} inList={rows.map((r) => r.isin!)} onAdd={features.has("add_left_out") && !show && !message ? addFromWhy : undefined} />}
+        {rows.length > 0 && <WhyTable query={whyQuery} lang={lang} allowed={features.has("why_table") || admin} inList={rows.map((r) => r.isin!)} onAdd={features.has("add_left_out") && !show && !message ? addFromWhy : undefined} />}
         {admin && rows.length > 0 && !show && !message && <BondNoteFoot isins={rows.map((r) => r.isin)} />}
         {admin && rows.length > 0 && !show && !message && (
           <span className="ml-auto flex shrink-0 items-center gap-1" data-testid="admin-isin-tools">

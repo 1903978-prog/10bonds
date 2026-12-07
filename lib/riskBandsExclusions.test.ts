@@ -11,7 +11,8 @@ const extra = bond(50, "Deutsche Wohnen");
 const stored = { k: 13, min: 3.6, max: 3.9, status: "ok", isins: held.map((b) => b.isin), ytm: 4.383, el: 0.138, avgRisk: 4, avgDur: 2, optimal: true };
 
 vi.mock("./riskBandsStore", () => ({ loadBandConfig: async () => ({ bands: defaultBands(), perCell: 30 }) }));
-vi.mock("./riskBandsServe", async (orig) => ({ ...(await orig<typeof import("./riskBandsServe")>()), servedBands: async () => ({ stored: { bands: Array.from({ length: 30 }, (_, i) => (i === 12 ? stored : i === 13 ? { ...stored, k: 14, isins: ["XS99", ...held.slice(1).map((b) => b.isin)] } : { ...stored, k: i + 1, status: "none", isins: [] })) }, stale: false }) }));
+vi.mock("./riskBandsServe", async (orig) => ({ ...(await orig<typeof import("./riskBandsServe")>()), servedBands: async () => ({ stored: { bands: Array.from({ length: 30 }, (_, i) => (i === 12 ? stored : i === 13 ? { ...stored, k: 14, isins: ["XS99", ...held.slice(1).map((b) => b.isin)] } : { ...stored, k: i + 1, status: "none", isins: [] })) }, stale: staleFlag.on, src: { bonds: [], source: "live", asOf: "" }, cfg: {}, key: "k" }) }));
+const staleFlag = { on: false };
 const liveSteps: { current: unknown[] } = { current: [] };
 const livePools: string[][] = [];
 vi.mock("./riskBandsLive", async (orig) => ({
@@ -29,7 +30,7 @@ const ask = async (excl: { kind: "bond" | "issuer"; value: string; label: string
   const skip = excludedBy(excl);
   return bandStored(data, filter, 2, 13, skip, skip ? "u1:x" : "");
 };
-beforeEach(() => { vi.clearAllMocks(); liveSteps.current = []; livePools.length = 0; });
+beforeEach(() => { staleFlag.on = false; vi.clearAllMocks(); liveSteps.current = []; livePools.length = 0; });
 
 describe("bandStored with customer exclusions", () => {
   it("no exclusions: the stored list", async () => {
@@ -100,5 +101,27 @@ describe("a stored list with a matured bond (stale list) and exclusions", () => 
   it("an excluded issuer is never in the stale list (including the top-up bond)", async () => {
     const r = await ask14([{ kind: "issuer", value: "Deutsche Wohnen", label: "Deutsche Wohnen" }]);
     if (r?.kind === "list") expect(r.results.map((x) => x.isin)).not.toContain("XS50");
+  });
+});
+
+describe("a stored set that is out of date shows the bonds' current figures (slider, tiles and list agree)", () => {
+  it("list answer and slider position use the same return when the set is stale", async () => {
+    staleFlag.on = true;
+    const { bandStored } = await import("./riskBandsAnswer");
+    const { positionsOfBands } = await import("./riskBandsServe");
+    const r = await bandStored(data, filter, 2, 13, null, "");
+    expect(r?.kind).toBe("list");
+    if (r?.kind !== "list") return;
+    const mean = r.results.reduce((a, x) => a + (x.grossYtm ?? 0), 0) / r.results.length;
+    expect(r.meta.ytm).toBeCloseTo(4.4, 2);
+    expect(Math.abs(r.meta.ytm - mean)).toBeLessThan(0.01);
+    expect(r.meta).toMatchObject({ stale: true, el: 0.138 });
+    const pos = positionsOfBands({ stored: { bands: [stored as never] }, stale: true, src: data, cfg: {} as never, key: "k" } as never);
+    expect(pos[0].ytm).toBe(r.meta.ytm);
+  });
+  it("a fresh set keeps its stored figures untouched", async () => {
+    const { bandStored } = await import("./riskBandsAnswer");
+    const r = await bandStored(data, filter, 2, 13, null, "");
+    if (r?.kind === "list") expect(r.meta.ytm).toBe(4.383);
   });
 });
