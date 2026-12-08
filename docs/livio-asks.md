@@ -70,6 +70,7 @@ A 10bonds release (deploy.yml) or rollback (rollback.yml) runs only if a row bel
 | REL-0025 | 10bonds | deploy | 0f955b798a691681d1824d0efdfda47c0c38eaa4 | #579 audit fixes: stale stored band shows the bonds' current figures in slider and list (D1); no 402 'why' request for users without access (D2) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0026 | 10bonds | deploy | 0f955b798a691681d1824d0efdfda47c0c38eaa4 | #579 audit fixes (same code as REL-0025, whose single use was consumed by deploy run 47753113025 that failed before Fly: flyctl download error): stale stored band shows current figures in slider and list (D1); no 402 'why' request for users without access (D2) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0027 | 10bonds | deploy | 0f955b798a691681d1824d0efdfda47c0c38eaa4 | #579 audit fixes (same code as REL-0025 and REL-0026, both used by deploy runs that failed in setup-flyctl before Fly: socket hang up): stale stored band shows current figures in slider and list (D1); no 402 'why' request for users without access (D2) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
+| REL-0028 | 10bonds | deploy | 9406ba5144591dc74ed7531fa0211ed4d1c1297d | #582 live-audit fixes: phone menu fits 360 to 430 px; plain homepage button and sentence (EN/IT/FR/DE); pricing coming-soon box; sample date 15 Mar 2031; calculator names the wrong box; one cookie banner on every screen | Livio, 08 Dec 2026 (one-click GO card) | APPROVED |
 
 ## Production change approvals
 

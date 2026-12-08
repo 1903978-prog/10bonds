@@ -104,6 +104,14 @@ export default async function Pricing({ searchParams }: { searchParams: Promise<
                 </li>
               ))}
             </ul>
+            {p.soon.length > 0 && (
+              <div className="mt-3 rounded-lg border border-dashed border-line px-2.5 py-2 text-[11.5px] leading-snug text-mute" data-testid={`coming-soon-${p.key}`}>
+                <p className="font-medium">{t.comingSoonLabel}</p>
+                <ul className="mt-0.5 space-y-0.5">
+                  {p.soon.map((f) => <li key={f}>{f}</li>)}
+                </ul>
+              </div>
+            )}
             {p.key === "free" ? (
               !user ? (
                 <Link href="/signup" className="mt-4 rounded-full bg-ink px-4 py-2 text-center text-sm font-medium text-white hover:opacity-90">

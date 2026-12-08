@@ -3,7 +3,8 @@
 
 export type PricingLang = "en" | "it" | "fr" | "de";
 // extra: lines after the ones from the admin's feature table (lib/features.ts planLines).
-type PlanText = { name: string; tagline: string; extra: string[]; cta: string };
+// soon: features that do not exist yet; shown apart from the included lines, under the card.
+type PlanText = { name: string; tagline: string; extra: string[]; soon: string[]; cta: string };
 
 const en = {
   title: "Simple plans",
@@ -16,6 +17,7 @@ const en = {
   monthly: "Monthly", yearly: "Yearly", perMonth: "/month", perYear: "/year", billedMonthly: "Billed monthly",
   yearlyNote: (m: string) => `= ${m}/month, 20% less than monthly`,
   forPros: "For professionals",
+  comingSoonLabel: "Coming soon (not included yet)",
   yourPlan: "Your plan", included: "Included", soon: "Coming soon", proRequest: "Request professional access", learnMore: "Learn more",
   subscribe: "Subscribe", changeOnProfile: "Change on your profile",
   terms: "Prices include VAT · cancel anytime · payments by Stripe.",
@@ -24,13 +26,13 @@ const en = {
   limit: (n: number) => `${n} searches a day`,
   plans: {
     free: { name: "Free account", tagline: "Sign up with your email.", cta: "Create free account",
-      extra: [] },
+      extra: [], soon: [] },
     plus: { name: "Plus", tagline: "The full shortlist, yours to shape.", cta: "Get Plus",
-      extra: [] },
+      extra: [], soon: [] },
     premium: { name: "Premium", tagline: "See why, and stay on top.", cta: "Get Premium",
-      extra: ["Alerts when the top 10 changes (coming soon)", "Saved searches and portfolios (coming soon)"] },
+      extra: [], soon: ["Alerts when the top 10 changes", "Saved searches and portfolios"] },
     pro: { name: "Pro", tagline: "For professionals only.", cta: "Get Pro",
-      extra: ["Analysis of your own portfolio (upload)", "Alternative portfolio with similar risk and maturity (pending regulatory requirements)", "Approved professionals only"] },
+      extra: ["Analysis of your own portfolio (upload)", "Approved professionals only"], soon: ["Alternative portfolio with similar risk and maturity (pending regulatory requirements)"] },
   } as Record<"free" | "plus" | "premium" | "pro", PlanText>,
 };
 export type PricingText = typeof en;
@@ -46,6 +48,7 @@ const it: PricingText = {
   monthly: "Mensile", yearly: "Annuale", perMonth: "/mese", perYear: "/anno", billedMonthly: "Addebito mensile",
   yearlyNote: (m: string) => `= ${m}/mese, il 20% in meno del mensile`,
   forPros: "Per professionisti",
+  comingSoonLabel: "In arrivo (non ancora incluso)",
   yourPlan: "Il tuo piano", included: "Incluso", soon: "In arrivo", proRequest: "Richiedi l'accesso professionale", learnMore: "Scopri di più",
   subscribe: "Abbonati", changeOnProfile: "Modifica dal profilo",
   terms: "Prezzi IVA inclusa · disdici quando vuoi · pagamenti con Stripe.",
@@ -54,13 +57,13 @@ const it: PricingText = {
   limit: (n: number) => `${n} ricerche al giorno`,
   plans: {
     free: { name: "Account gratuito", tagline: "Registrati con la tua email.", cta: "Crea account gratuito",
-      extra: [] },
+      extra: [], soon: [] },
     plus: { name: "Plus", tagline: "La selezione completa, da adattare a te.", cta: "Scegli Plus",
-      extra: [] },
+      extra: [], soon: [] },
     premium: { name: "Premium", tagline: "Capisci il perché e resta aggiornato.", cta: "Scegli Premium",
-      extra: ["Avvisi quando la top 10 cambia (in arrivo)", "Ricerche e portafogli salvati (in arrivo)"] },
+      extra: [], soon: ["Avvisi quando la top 10 cambia", "Ricerche e portafogli salvati"] },
     pro: { name: "Pro", tagline: "Solo per professionisti.", cta: "Scegli Pro",
-      extra: ["Analisi del tuo portafoglio (caricamento)", "Portafoglio alternativo con rischio e scadenza simili (in attesa dei requisiti normativi)", "Solo professionisti approvati"] },
+      extra: ["Analisi del tuo portafoglio (caricamento)", "Solo professionisti approvati"], soon: ["Portafoglio alternativo con rischio e scadenza simili (in attesa dei requisiti normativi)"] },
   },
 };
 
@@ -75,6 +78,7 @@ const fr: PricingText = {
   monthly: "Mensuel", yearly: "Annuel", perMonth: "/mois", perYear: "/an", billedMonthly: "Facturé chaque mois",
   yearlyNote: (m: string) => `= ${m}/mois, 20 % de moins qu'au mois`,
   forPros: "Pour les professionnels",
+  comingSoonLabel: "Bientôt (pas encore inclus)",
   yourPlan: "Votre offre", included: "Inclus", soon: "Bientôt", proRequest: "Demander l'accès professionnel", learnMore: "En savoir plus",
   subscribe: "S'abonner", changeOnProfile: "Modifier sur votre profil",
   terms: "Prix TTC · résiliable à tout moment · paiements par Stripe.",
@@ -83,13 +87,13 @@ const fr: PricingText = {
   limit: (n: number) => `${n} recherches par jour`,
   plans: {
     free: { name: "Compte gratuit", tagline: "Inscrivez-vous avec votre e-mail.", cta: "Créer un compte gratuit",
-      extra: [] },
+      extra: [], soon: [] },
     plus: { name: "Plus", tagline: "La sélection complète, à votre main.", cta: "Choisir Plus",
-      extra: [] },
+      extra: [], soon: [] },
     premium: { name: "Premium", tagline: "Comprendre le pourquoi, rester informé.", cta: "Choisir Premium",
-      extra: ["Alertes quand le top 10 change (bientôt)", "Recherches et portefeuilles enregistrés (bientôt)"] },
+      extra: [], soon: ["Alertes quand le top 10 change", "Recherches et portefeuilles enregistrés"] },
     pro: { name: "Pro", tagline: "Réservé aux professionnels.", cta: "Choisir Pro",
-      extra: ["Analyse de votre portefeuille (import)", "Portefeuille alternatif au risque et à l'échéance similaires (en attente des exigences réglementaires)", "Professionnels approuvés uniquement"] },
+      extra: ["Analyse de votre portefeuille (import)", "Professionnels approuvés uniquement"], soon: ["Portefeuille alternatif au risque et à l'échéance similaires (en attente des exigences réglementaires)"] },
   },
 };
 
@@ -104,6 +108,7 @@ const de: PricingText = {
   monthly: "Monatlich", yearly: "Jährlich", perMonth: "/Monat", perYear: "/Jahr", billedMonthly: "Monatliche Abrechnung",
   yearlyNote: (m: string) => `= ${m}/Monat, 20 % günstiger als monatlich`,
   forPros: "Für Profis",
+  comingSoonLabel: "Demnächst (noch nicht enthalten)",
   yourPlan: "Ihr Tarif", included: "Enthalten", soon: "Demnächst", proRequest: "Profi-Zugang anfragen", learnMore: "Mehr erfahren",
   subscribe: "Abonnieren", changeOnProfile: "Im Profil ändern",
   terms: "Preise inkl. MwSt. · jederzeit kündbar · Zahlung über Stripe.",
@@ -112,13 +117,13 @@ const de: PricingText = {
   limit: (n: number) => `${n} Suchen pro Tag`,
   plans: {
     free: { name: "Kostenloses Konto", tagline: "Mit Ihrer E-Mail registrieren.", cta: "Kostenloses Konto erstellen",
-      extra: [] },
+      extra: [], soon: [] },
     plus: { name: "Plus", tagline: "Die volle Auswahl, nach Ihren Wünschen.", cta: "Plus wählen",
-      extra: [] },
+      extra: [], soon: [] },
     premium: { name: "Premium", tagline: "Das Warum sehen, auf dem Laufenden bleiben.", cta: "Premium wählen",
-      extra: ["Benachrichtigungen bei Änderungen der Top 10 (demnächst)", "Gespeicherte Suchen und Portfolios (demnächst)"] },
+      extra: [], soon: ["Benachrichtigungen bei Änderungen der Top 10", "Gespeicherte Suchen und Portfolios"] },
     pro: { name: "Pro", tagline: "Nur für Profis.", cta: "Pro wählen",
-      extra: ["Analyse Ihres eigenen Portfolios (Upload)", "Alternatives Portfolio mit ähnlichem Risiko und ähnlicher Laufzeit (vorbehaltlich regulatorischer Anforderungen)", "Nur zugelassene Profis"] },
+      extra: ["Analyse Ihres eigenen Portfolios (Upload)", "Nur zugelassene Profis"], soon: ["Alternatives Portfolio mit ähnlichem Risiko und ähnlicher Laufzeit (vorbehaltlich regulatorischer Anforderungen)"] },
   },
 };
 

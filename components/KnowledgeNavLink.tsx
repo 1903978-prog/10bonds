@@ -12,7 +12,7 @@ export default function KnowledgeNavLink() {
   // Every page inside a language site (guides, bonds, tools, brokers...) belongs to Knowledge.
   const isKnowledge = (p: string) => p === "/knowledge" || p.startsWith("/knowledge/") || (l !== null && p.startsWith(`/${l}/`) && p !== DROPS_PATH[l]);
   return (
-    <NavLink href={l ? pathOf(l, "knowledge") : "/knowledge"} match={isKnowledge} testId="nav-knowledge">
+    <NavLink href={l ? pathOf(l, "knowledge") : "/knowledge"} match={isKnowledge} testId="nav-knowledge" className="hidden sm:inline-grid">
       {l ? T[l].knowledge : "Knowledge"}
     </NavLink>
   );
