@@ -10,6 +10,12 @@
     "The gate and claim code that judge an AUTO release run from the LIVE commit (git archive in deploy.yml), never from the candidate; the workflow file itself and the production environment rules remain UNVERIFIED as a control. Removed lines are scanned for enforcement code (auth, plan, quota, 401/403)."
   ],
   "red": [
+    "vitest.config.ts",
+    "eslint.config.mjs",
+    "tsconfig.json",
+    "scripts/preflight.mjs",
+    "lib/schemaRegister.ts",
+    "lib/delegation*",
     "lib/bondFilter.ts",
     ".github/**",
     "docs/delegation/**",

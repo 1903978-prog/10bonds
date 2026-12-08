@@ -36,7 +36,7 @@ Standing delegation for routine releases (Livio's mandate of 21 Nov 2026). Rules
 
 | ID | Policy sha256 | Activated by / date | Status |
 | --- | --- | --- | --- |
-| DEL-0001 | ef8773441b0d4297bb89e0da0d354dda516c6f599acc59bfab24c1ea5e6081e9 | Awaiting the owner's GO for the policy change in PR 559; the earlier hash f9d54bb7fa9c246312af93fb1a7c210035632ce93f2c32a5cb0a06d3887d7f88 was active until this change | PENDING-GO |
+| DEL-0001 | 8a72553ab608bb4087ca983bf2d6661d1694bb45e2276d7de713a3b468fb59de | Awaiting the owner's GO for the policy change in PR 559; the earlier hash f9d54bb7fa9c246312af93fb1a7c210035632ce93f2c32a5cb0a06d3887d7f88 was active until this change | PENDING-GO |
 
 ## Release approvals
 
