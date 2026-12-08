@@ -116,17 +116,17 @@ export default function UsageStats() {
       data-testid="cookie-banner"
       role="dialog"
       aria-label={t.label}
-      className="fixed inset-x-2 bottom-2 z-40 mx-auto max-h-[85vh] max-w-5xl overflow-y-auto rounded-lg border border-line bg-white px-4 py-3 text-[12px] shadow-[0_8px_40px_rgba(0,0,0,0.18)] sm:inset-x-4 sm:bottom-4 sm:text-[13px]"
+      className="fixed inset-x-2 bottom-2 z-40 mx-auto max-h-[85vh] max-w-5xl overflow-y-auto rounded-lg border border-line bg-white px-3 py-2 text-[11.5px] shadow-[0_8px_40px_rgba(0,0,0,0.18)] sm:inset-x-4 sm:bottom-4 sm:px-4 sm:py-3 sm:text-[13px]"
     >
       {!settings ? (
         <>
         {/* One notice for every screen size (08 Dec 2026): a short line, Details and the cookie policy as links, and the same two buttons.
             Reject opposes the audience count and stores nothing; Accept keeps the anonymous basics (visitor statistics need the switch inside Details). */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6" data-testid="cookie-compact">
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-6" data-testid="cookie-compact">
           <p className="leading-snug text-mute">{t.short} {t.noSale} <button onClick={() => setSettings(true)} data-testid="cookie-settings" className="text-accent underline">{t.details}</button> · <Link href={policy} className="text-accent underline" data-testid="cookie-policy-link">{t.policy}</Link></p>
           <div className="flex gap-2 sm:shrink-0">
-            <button onClick={() => { setCountOpposed(true); setOpposed(true); choose({ preferences: false, statistics: false, marketing: false }); }} data-testid="cookie-reject" className={`${btn} flex-1 border border-line !py-1.5 hover:bg-canvas sm:flex-none`}>{t.reject}</button>
-            <button onClick={understand} data-testid="cookie-accept" className={`${btn} flex-1 bg-accent text-white !py-1.5 hover:bg-[#0077ed] sm:flex-none`}>{t.accept}</button>
+            <button onClick={() => { setCountOpposed(true); setOpposed(true); choose({ preferences: false, statistics: false, marketing: false }); }} data-testid="cookie-reject" className={`${btn} flex-1 border border-line !py-1 hover:bg-canvas sm:flex-none sm:!py-1.5`}>{t.reject}</button>
+            <button onClick={understand} data-testid="cookie-accept" className={`${btn} flex-1 bg-accent text-white !py-1 hover:bg-[#0077ed] sm:flex-none sm:!py-1.5`}>{t.accept}</button>
           </div>
         </div>
         </>
