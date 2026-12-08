@@ -73,6 +73,7 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
           <span className="block" style={{ color: NAVY }}>{t.h1a}</span>
           <span className="block" style={{ color: GREEN }}>{t.h1b}</span>
         </Title>
+        <p className="mt-2 text-[14px] leading-snug text-mute sm:text-[16px] lg:max-w-[34rem]" data-testid="landing-plain">{t.plain}</p>
         </div>
         <div className="order-3 min-w-0 [@media(max-width:639px)]:flex [@media(max-width:639px)]:min-h-0 [@media(max-width:639px)]:flex-1 [@media(max-width:639px)]:flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {/* ETF vs AI first, then one bond's curve, the reason to sign up (the owner, 24/10/2026). */}

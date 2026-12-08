@@ -14,6 +14,7 @@ import BondCardNavLink from "@/components/BondCardNavLink";
 import DailyCounter from "@/components/DailyCounter";
 import TutorialNavButton from "@/components/TutorialNavButton";
 import PlansNavLink from "@/components/PlansNavLink";
+import MobileMenu from "@/components/MobileMenu";
 import DropsNavLink from "@/components/DropsNavLink";
 import { currentUser } from "@/lib/currentUser";
 import LangSwitch from "@/components/LangSwitch";
@@ -81,6 +82,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <KnowledgeNavLink />
               <CalculatorNavLink admin={admin} />
               <PlansNavLink />
+              <MobileMenu />
               {/* Fixed-width slot for the links that load after the page (Retail/Pro switch, Admin, Sign in, profile), so the menu never shifts. */}
               <div className="flex min-w-[128px] items-center justify-end gap-1.5 sm:min-w-[232px] sm:gap-5">
                 {/* Language sits right before the account links (profile icon), as the owner asked. */}

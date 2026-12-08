@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { isIsinValid } from "@/lib/isinCheck";
+import { formatDate } from "@/lib/formatDate";
 import { RiskBadge } from "@/components/RiskBadge";
 import { callableLabel, couponTypeLabel, seniorityLabel } from "@/lib/bondFacts";
 import { fmtMin } from "@/lib/fmtMin";
@@ -123,7 +124,7 @@ export default function BondCard({ lang, allowed, initialIsin = "" }: { lang: Bo
           )}
           <div className="min-h-[44px] text-sm text-mute" role="status">
             {st.kind === "invalid" ? t.invalid : st.kind === "not_found" ? (
-              <>{reasonText(st.reason)}{st.checkedAt ? <span className="block text-xs">{t.checked} {st.checkedAt.slice(0, 10)}</span> : null}</>
+              <>{reasonText(st.reason)}{st.checkedAt ? <span className="block text-xs">{t.checked} {formatDate(st.checkedAt.slice(0, 10)) || st.checkedAt.slice(0, 10)}</span> : null}</>
             ) : st.kind === "error" ? (
               <>{t.error} <button type="button" onClick={() => go()} data-testid="card-retry" className="font-medium text-accent hover:underline">{t.retry}</button></>
             ) : ""}

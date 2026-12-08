@@ -7,6 +7,7 @@ import { CALC_UI, PRESET_ORDER, PRESETS, type CalcLocale, type PresetId } from "
 
 const NUM: Record<string, string> = { it: "it-IT", fr: "fr-FR", de: "de-DE", en: "en-GB" };
 const field = "mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-[16px]";
+const bad = "border-red-500 ring-1 ring-red-500";
 
 /** Gross and after-tax yield to maturity. Everything is computed in the browser; nothing is sent anywhere. */
 export default function YieldCalculator({ locale, text }: { locale: string; text: CalculatorText }) {
@@ -52,6 +53,9 @@ export default function YieldCalculator({ locale, text }: { locale: string; text
   const input: BondInput = { price: n(price), coupon: n(coupon), frequency, maturity, settlement, taxRate: rate.trim() === "" ? 0 : n(rate) };
   const hasRate = rate.trim() !== "" && Number.isFinite(n(rate));
   const error = checkBond(input);
+  const fieldError = error as keyof typeof ui.errors | null;
+  const cls = (k: keyof typeof ui.errors) => `${field}${fieldError === k ? ` ${bad}` : ""}`;
+  const inv = (k: keyof typeof ui.errors) => (fieldError === k ? { "aria-invalid": true as const, "aria-describedby": "calc-error" } : {});
   const r = useMemo(() => (error ? null : bondYield(input)), [error, price, coupon, frequency, maturity, settlement, rate]);
   const f = (x: number, d = 2) => x.toLocaleString(NUM[locale], { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -67,19 +71,19 @@ export default function YieldCalculator({ locale, text }: { locale: string; text
         <p className="mt-2 text-xs text-mute">{ui.presetNote}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-sm font-medium">{L.price}<input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={field} data-testid="calc-price" /></label>
-        <label className="text-sm font-medium">{L.coupon}<input inputMode="decimal" value={coupon} onChange={(e) => setCoupon(e.target.value)} className={field} data-testid="calc-coupon" /></label>
-        <label className="text-sm font-medium">{L.maturity}<input type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} className={field} data-testid="calc-maturity" /></label>
-        <label className="text-sm font-medium">{L.settlement}<input type="date" value={settlement} onChange={(e) => setSettlement(e.target.value)} className={field} /></label>
+        <label className="text-sm font-medium">{L.price}<input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={cls("price")} {...inv("price")} data-testid="calc-price" /></label>
+        <label className="text-sm font-medium">{L.coupon}<input inputMode="decimal" value={coupon} onChange={(e) => setCoupon(e.target.value)} className={cls("coupon")} {...inv("coupon")} data-testid="calc-coupon" /></label>
+        <label className="text-sm font-medium">{L.maturity}<input type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} className={cls("maturity")} {...inv("maturity")} data-testid="calc-maturity" /></label>
+        <label className="text-sm font-medium">{L.settlement}<input type="date" value={settlement} onChange={(e) => setSettlement(e.target.value)} className={cls("maturity")} {...inv("maturity")} /></label>
         <label className="text-sm font-medium">{L.frequency}
           <select value={frequency} onChange={(e) => setFrequency(Number(e.target.value) as 1 | 2 | 4)} className={field}>
             <option value={1}>{L.annual}</option><option value={2}>{L.semi}</option><option value={4}>{L.quarterly}</option>
           </select>
         </label>
-        <label className="text-sm font-medium">{L.custom}<input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="–" className={field} data-testid="calc-rate" /></label>
+        <label className="text-sm font-medium">{L.custom}<input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="–" className={cls("tax")} {...inv("tax")} data-testid="calc-rate" /></label>
       </div>
       {error || !r || !Number.isFinite(r.grossYtm) ? (
-        <p className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{L.invalid}</p>
+        <p id="calc-error" role="alert" className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" data-testid="calc-error">{error ? ui.errors[fieldError!] : L.invalid}</p>
       ) : (
         <>
           <div className="mt-6 grid grid-cols-2 gap-3">
