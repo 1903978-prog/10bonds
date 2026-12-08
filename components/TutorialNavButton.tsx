@@ -26,7 +26,7 @@ export default function TutorialNavButton() {
       data-testid="nav-tutorial"
       tabIndex={has ? 0 : -1}
       onClick={() => window.dispatchEvent(new Event("tb:tutorial"))}
-      className={`flex h-5 w-5 items-center justify-center hover:text-ink ${has ? "" : "invisible"}`}
+      className={`hidden h-5 w-5 items-center justify-center hover:text-ink sm:flex ${has ? "" : "invisible"}`}
     >
       <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M7.9 7.8a2.2 2.2 0 1 1 3.1 2c-.7.4-1 .8-1 1.5M10 14h.01" /></svg>
     </button>

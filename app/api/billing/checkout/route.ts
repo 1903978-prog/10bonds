@@ -58,6 +58,9 @@ export async function POST(req: Request) {
       metadata: { user_id: user.id, plan },
       ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
       billing_address_collection: "auto",
+      // Plain card payment (Livio, 07 Dec 2026): no Stripe Link. Apple Pay / Google Pay are wallets of the card type and are switched in the Stripe Dashboard, not per session.
+      payment_method_types: ["card"],
+      wallet_options: { link: { display: "never" } },
       // Always charge in EUR: no local-currency conversion (and no conversion fee) at checkout.
       currency: "eur",
       adaptive_pricing: { enabled: false },

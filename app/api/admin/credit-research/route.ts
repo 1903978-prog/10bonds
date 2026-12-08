@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/currentUser";
-import { createWorkerToken, seedAllBondJobs, enqueueIsins, overview, retryFailed, revokeWorkerTokens, setPaused, validateRating } from "@/lib/creditResearchDb";
+import { createWorkerToken, seedAllBondJobs, enqueueIsins, overview, retryFailed, revokeWorkerTokens, setPaused, validateRating, forgetWorkerMemo } from "@/lib/creditResearchDb";
 import { isIsin } from "@/lib/creditResearchSchema";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,7 @@ export async function GET() {
 export async function POST(req: Request) {
   if (!(await admin())) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const b = (await req.json().catch(() => null)) as { action?: string; isin?: string } | null;
+  forgetWorkerMemo();                                    // any admin action takes effect on the worker's next ask
   switch (b?.action) {
     case "pause": await setPaused(true); return NextResponse.json({ ok: true });
     case "resume": await setPaused(false); return NextResponse.json({ ok: true });

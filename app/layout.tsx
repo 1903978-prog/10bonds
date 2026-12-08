@@ -14,6 +14,7 @@ import BondCardNavLink from "@/components/BondCardNavLink";
 import DailyCounter from "@/components/DailyCounter";
 import TutorialNavButton from "@/components/TutorialNavButton";
 import PlansNavLink from "@/components/PlansNavLink";
+import MobileMenu from "@/components/MobileMenu";
 import DropsNavLink from "@/components/DropsNavLink";
 import { currentUser } from "@/lib/currentUser";
 import LangSwitch from "@/components/LangSwitch";
@@ -69,18 +70,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: HYDRATION_REPORT }} />
         <header className="sticky top-0 z-20 border-b border-line bg-white">
           <nav className="header-wide mx-auto flex h-14 min-w-0 max-w-6xl items-center justify-between px-4 sm:px-6">
-            <Link href="/" aria-label="10BONDS home" className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight"><Logo className="h-7 w-auto" /></Link>
+            <Link href="/" aria-label="10BONDS home" className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight"><Logo className="h-11 w-auto" /></Link>
             <div className="ml-2 flex items-center gap-1.5 text-[13px] text-mute sm:ml-3 sm:gap-5 sm:text-sm">
               {admin && <span className="hidden sm:contents"><DropsNavLink /></span>}
               {admin && <Link href="/admin/shortlist" data-testid="nav-shortlist" className="hidden rounded-full bg-yellow-200 px-2 py-0.5 sm:inline-block">Shortlist</Link>}
               {admin && <Link href="/admin/features" data-testid="nav-features" className="hidden rounded-full bg-yellow-200 px-2 py-0.5 sm:inline-block">Plan features</Link>}
               {admin && <Link href="/risk-assessment" data-testid="nav-focus" className="hidden rounded-full bg-yellow-200 px-2 py-0.5 sm:inline-block">Risk assessment</Link>}
-              {admin ? <span className="hidden sm:contents"><HomeNavLink /></span> : <HomeNavLink />}
+              {admin ? <span className="hidden sm:contents"><HomeNavLink signedIn={hasSession} /></span> : <HomeNavLink signedIn={hasSession} />}
               <BondCardNavLink admin={admin} />
               <TutorialNavButton />
               <KnowledgeNavLink />
               <CalculatorNavLink admin={admin} />
               <PlansNavLink />
+              <MobileMenu />
               {/* Fixed-width slot for the links that load after the page (Retail/Pro switch, Admin, Sign in, profile), so the menu never shifts. */}
               <div className="flex min-w-[128px] items-center justify-end gap-1.5 sm:min-w-[232px] sm:gap-5">
                 {/* Language sits right before the account links (profile icon), as the owner asked. */}

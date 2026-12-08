@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import NavLink from "@/components/NavLink";
 import { LOCALES, pathOf } from "@/lib/seo/locales";
 
-const LABEL = { en: "Return calculator", it: "Calcolatore rendimento", fr: "Calculateur de rendement", de: "Renditerechner" } as const;
+export const LABEL = { en: "Return calculator", it: "Calcolatore rendimento", fr: "Calculateur de rendement", de: "Renditerechner" } as const;
 
 /** "Return calculator" in the header: the bond yield calculator under Knowledge, in the language of the page being read. */
 export default function CalculatorNavLink({ admin = false }: { admin?: boolean }) {

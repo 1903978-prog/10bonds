@@ -146,6 +146,7 @@ export function enqueueFromSearch(isins: string[], account: boolean): void {
 }
 
 export async function enqueueIsins(list: string[], account: boolean, forcePriority?: number): Promise<number> {
+  wakeIdleWorker();
   const s = await sql();
   const rows = await s<{ isin: string }[]>`
     with want as (
@@ -165,6 +166,7 @@ export async function enqueueIsins(list: string[], account: boolean, forcePriori
       attempts = case when j.status = 'done' then 0 else j.attempts end,
       updated_at = now()
     returning isin`;
+  wakeIdleWorker();                                                   // after the write: an ask that looked while it was running must not leave the worker idle
   return rows.length;
 }
 
@@ -221,6 +223,35 @@ export function seedAllBondJobs(force = false): Promise<number> {
 
 const hash = (t: string) => createHash("sha256").update(t).digest("hex");
 
+/**
+ * Cost programme (Livio, 05 Dec 2026): the Lenovo worker asks every 60 s, round the clock, and every ask used to write to Neon (token check, heartbeat), which kept the compute awake.
+ * Now the answers that cannot have changed are remembered in this server's memory: a valid token (10 min), the pause switch (30 min), "no job waiting" (10 min) and an idle
+ * heartbeat (one database write per 30 min per worker). What the monitoring shows does NOT depend on those writes: every ask is also remembered in memory (`lastAsk`) and the
+ * status readers (workerStatus, overview) take the newer of the database row and the memory. Every admin action (pause, resume, retry, analyse, create or revoke a token) and every new
+ * job (enqueue, retry after a failure) clears what must be fresh, so a switch or a job takes effect on the next ask. The memory is per process: it is NOT shared between machines. Normally one machine serves the site; during a Fly blue-green release the new machine starts with an empty memory and
+ * the old one is destroyed after the switch, so nothing stale survives it. If a second machine ever serves at the same time, an admin action on one machine reaches the other only when its entries expire
+ * (token 10 min, no-job-waiting 10 min, pause switch 30 min); the database always holds the truth.
+ * Limit: a token revoked directly in the database (not through the admin route) keeps working for up to 10 minutes.
+ */
+const TOKEN_OK_MS = 10 * 60_000, PAUSE_MS = 30 * 60_000, IDLE_MS = 10 * 60_000, TOUCH_MS = 30 * 60_000;
+type Ask = { at: number; model: string; host: string; stage: string | null; version: string | null; diag: string | null; isin: string | null };
+const memo = { tokens: new Map<string, number>(), paused: null as { v: boolean; at: number } | null, idleUntil: 0, idleGen: 0, touched: new Map<string, { key: string; at: number }>(), lastAsk: new Map<string, Ask>(), gen: 0 };
+export function forgetWorkerMemo(): void { memo.gen++; memo.idleGen++; memo.tokens.clear(); memo.paused = null; memo.idleUntil = 0; memo.touched.clear(); }
+/** A job was added or is due again: the worker must look at its next ask. */
+export function wakeIdleWorker(): void { memo.idleGen++; memo.idleUntil = 0; }
+/** Read before looking for a job: a "no job" answer is only remembered if no job was added and no admin action ran since. */
+export function idleGeneration(): number { return memo.idleGen; }
+/** True while the last ask found no job to hand out (cleared by any admin action and by any new job). */
+export function workerIdleCached(): boolean { return Date.now() < memo.idleUntil; }
+export function markWorkerIdle(seen?: number): void { if (seen === undefined || seen === memo.idleGen) memo.idleUntil = Date.now() + IDLE_MS; }
+const ONLINE_S = 180;
+/** The newest ask this server has seen from a worker (any ask, written to the database or not), or null. */
+export function freshestAsk(): { workerId: string; secondsAgo: number; ask: Ask } | null {
+  let best: { workerId: string; secondsAgo: number; ask: Ask } | null = null;
+  for (const [workerId, ask] of memo.lastAsk) { const secondsAgo = Math.max(0, Math.round((Date.now() - ask.at) / 1000)); if (!best || secondsAgo < best.secondsAgo) best = { workerId, secondsAgo, ask }; }
+  return best;
+}
+
 export async function createWorkerToken(label: string): Promise<string> {
   const s = await sql();
   const token = "crw_" + randomBytes(32).toString("hex");
@@ -230,12 +261,17 @@ export async function createWorkerToken(label: string): Promise<string> {
 export async function revokeWorkerTokens(): Promise<void> {
   const s = await sql();
   await s`update app.credit_research_tokens set revoked_at = now() where revoked_at is null`;
+  forgetWorkerMemo();
 }
 export async function tokenValid(authHeader: string | null): Promise<boolean> {
   const t = /^Bearer (crw_[a-f0-9]{64})$/.exec(authHeader ?? "")?.[1];
   if (!t) return false;
+  const h = hash(t);
+  if ((memo.tokens.get(h) ?? 0) > Date.now()) return true;      // checked in the last 10 minutes and not revoked since (a revoke through the admin route clears this)
+  const gen = memo.gen;
   const s = await sql();
-  const r = await s`update app.credit_research_tokens set last_used_at = now() where token_hash = ${hash(t)} and revoked_at is null returning 1`;
+  const r = await s`update app.credit_research_tokens set last_used_at = now() where token_hash = ${h} and revoked_at is null returning 1`;
+  if (r.length > 0 && gen === memo.gen) { if (memo.tokens.size > 20) memo.tokens.clear(); memo.tokens.set(h, Date.now() + TOKEN_OK_MS); }      // not remembered when an admin action ran meanwhile
   return r.length > 0;
 }
 
@@ -262,18 +298,31 @@ export async function kbPut(entries: Record<string, unknown>): Promise<{ saved: 
 }
 
 export async function isPaused(): Promise<boolean> {
+  if (memo.paused && Date.now() - memo.paused.at < PAUSE_MS) return memo.paused.v;
+  const gen = memo.gen;
   const s = await sql();
   const [r] = await s<{ value: string }[]>`select value from app.credit_research_settings where key = 'paused'`;
-  return r?.value === "1";
+  const v = r?.value === "1";
+  if (gen === memo.gen) memo.paused = { v, at: Date.now() };      // an answer that was read before an admin switch is never remembered
+  return v;
 }
 export async function setPaused(p: boolean): Promise<void> {
   const s = await sql();
   await s`insert into app.credit_research_settings (key, value) values ('paused', ${p ? "1" : "0"}) on conflict (key) do update set value = excluded.value`;
+  forgetWorkerMemo();
 }
 
 const clean = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
 
 export async function touchWorker(workerId: string, info: { model?: unknown; host?: unknown; isin?: string | null; stage?: unknown; version?: unknown; diag?: unknown }) {
+  memo.lastAsk.set(clean(workerId, 60), { at: Date.now(), model: clean(info.model, 80), host: clean(info.host, 80), stage: clean(info.stage, 40) || null, version: clean(info.version, 30) || null, diag: clean(info.diag, 600) || null, isin: info.isin ?? null });
+  let throttle: { key: string; at: number } | null = null;
+  if (!info.isin) {                                                   // an idle ask: write it at most once per 30 minutes per worker unless something about it changed
+    const key = [info.model, info.host, info.stage, info.version, info.diag].map((x) => String(x ?? "")).join("|");
+    const last = memo.touched.get(workerId);
+    if (last && last.key === key && Date.now() - last.at < TOUCH_MS) return;
+    throttle = { key, at: Date.now() };
+  } else memo.touched.delete(workerId);                              // a job was claimed or reported: the next idle ask must write the idle state again
   const s = await sql();
   const version = clean(info.version, 30) || null, diag = clean(info.diag, 600) || null;
   await s`
@@ -281,6 +330,7 @@ export async function touchWorker(workerId: string, info: { model?: unknown; hos
     values (${clean(workerId, 60)}, ${clean(info.model, 80)}, ${clean(info.host, 80)}, ${info.isin ?? null}, ${clean(info.stage, 40) || null}, now(), ${version}, ${diag})
     on conflict (worker_id) do update set model = excluded.model, host = excluded.host, current_isin = excluded.current_isin, stage = excluded.stage, last_seen = now(),
       version = coalesce(excluded.version, app.credit_research_workers.version), diag = coalesce(excluded.diag, app.credit_research_workers.diag)`;
+  if (throttle) memo.touched.set(workerId, throttle);               // only after the write worked: a failed write is tried again on the next ask
 }
 
 export type Claimed = { isin: string; priority: number; attempts: number; leaseMinutes: number };
@@ -310,12 +360,14 @@ export async function heartbeat(workerId: string, isin: string, stage: string): 
 }
 
 export async function failJob(workerId: string, isin: string, error: string, usage: { model?: string; ms?: number } = {}): Promise<boolean> {
+  wakeIdleWorker();
   const s = await sql();
   const [j] = await s<{ attempts: number }[]>`select attempts from app.credit_research_jobs where isin = ${isin} and status = 'processing' and claimed_by = ${workerId}`;
   if (!j) return false;
   const backoffMin = Math.min(720, 5 * 2 ** (j.attempts - 1));
   await s`update app.credit_research_jobs set status = case when attempts >= ${MAX_ATTEMPTS} then 'failed' else 'queued' end, last_error = ${clean(error, 500)},
     next_attempt_at = now() + ${backoffMin} * interval '1 minute', claimed_by = null, lease_until = null, updated_at = now() where isin = ${isin}`;
+  wakeIdleWorker();
   await s`insert into app.credit_research_runs (isin, worker_id, ok, model, ms, error) values (${isin}, ${workerId}, false, ${clean(usage.model, 80)}, ${usage.ms ?? null}, ${clean(error, 500)})`;
   return true;
 }
@@ -407,7 +459,12 @@ export async function overview() {
     select count(*) total, count(*) filter (where issuer_rating_min is not null or issuer_rating is not null) with_ir, count(*) filter (where bond_rating_min is not null or bond_rating is not null) with_br,
       count(*) filter (where rating_verification_status = 'validated') validated, count(*) filter (where rating_verification_status = 'review_required') review
     from app.bond_credit_analysis`;
-  const workers = await s`select worker_id, model, version, diag, current_isin, stage, host, last_seen, last_seen > now() - interval '3 minutes' as online from app.credit_research_workers order by last_seen desc limit 10`;
+  const workerRows = await s<Record<string, unknown>[]>`select worker_id, model, version, diag, current_isin, stage, host, last_seen, last_seen > now() - interval '3 minutes' as online from app.credit_research_workers order by last_seen desc limit 10`;
+  const workers = workerRows.map((w) => {                              // an ask answered from memory is newer than the row: show what the server saw last
+    const m = memo.lastAsk.get(String(w.worker_id));
+    if (!m || m.at <= new Date(String(w.last_seen)).getTime()) return w;
+    return { ...w, model: m.model || w.model, version: m.version ?? w.version, diag: m.diag ?? w.diag, current_isin: m.isin, stage: m.stage, host: m.host || w.host, last_seen: new Date(m.at), online: Date.now() - m.at < ONLINE_S * 1000 };
+  });
   const jobs = await s`
     select j.isin, j.priority, j.status, j.stage, j.exposure_count, j.attempts, j.last_error, j.updated_at, a.issuer_rating_min, a.issuer_rating_max, a.bond_rating_min, a.bond_rating_max, a.rating_verification_status,
       a.detail #>> '{research,scored,coverage}' as coverage, a.detail #> '{research,facts}' as facts, a.detail #> '{research,scored}' as scored, a.publication_status, a.publish_ir, a.publish_br, a.gate, a.last_attempt, a.detail #> '{research,sameAs}' as same_as, a.detail #> '{research,scored,steps}' as steps, a.detail #> '{research,trace}' as trace, a.version as row_version, jsonb_array_length(coalesce(a.detail #> '{research,facts,evidence}', '[]'::jsonb)) as sources,
@@ -434,8 +491,10 @@ export async function referenceCases() {
 }
 
 export async function retryFailed(): Promise<number> {
+  wakeIdleWorker();
   const s = await sql();
   const r = await s`update app.credit_research_jobs set status = 'queued', attempts = 0, next_attempt_at = now(), last_error = null, updated_at = now() where status = 'failed' returning 1`;
+  wakeIdleWorker();
   return r.length;
 }
 
@@ -509,8 +568,8 @@ async function progressOf(s: Sql) {
 /** Public worker summary: no host, no ids, no token. */
 export async function workerStatus() {
   const s = await sql();
-  const w = await s<{ version: string | null; model: string | null; stage: string | null; seconds_ago: number; diag: string | null }[]>`
-    select version, model, stage, diag, extract(epoch from now() - last_seen)::int as seconds_ago from app.credit_research_workers order by last_seen desc limit 1`;
+  const w = await s<{ worker_id: string; version: string | null; model: string | null; stage: string | null; seconds_ago: number; diag: string | null }[]>`
+    select worker_id, version, model, stage, diag, extract(epoch from now() - last_seen)::int as seconds_ago from app.credit_research_workers order by last_seen desc limit 1`;
   const [c] = await s<{ done_1h: number; done_24h: number; queued: number; processing: number; created_24h: number; oldest_queued_h: number | null }[]>`
     select count(*) filter (where status = 'done' and completed_at > now() - interval '1 hour')::int done_1h,
       count(*) filter (where status = 'done' and completed_at > now() - interval '1 day')::int done_24h,
@@ -522,8 +581,10 @@ export async function workerStatus() {
     select count(*) filter (where ok and at > now() - interval '6 hours')::int ok_6h, count(*) filter (where not ok and at > now() - interval '1 day')::int failed_24h,
       extract(epoch from now() - max(at) filter (where ok))::int last_ok_s
     from app.credit_research_runs`;
-  const x = w[0];
-  const connected = !!x && x.seconds_ago < 180;
+  let x = w[0];
+  const mem = freshestAsk();                                          // asks that were answered from memory are not in the row: the newer of the two counts
+  if (mem && (!x || mem.secondsAgo < x.seconds_ago)) x = { worker_id: mem.workerId, seconds_ago: mem.secondsAgo, version: mem.ask.version ?? x?.version ?? null, model: mem.ask.model || x?.model || null, stage: mem.ask.stage ?? x?.stage ?? null, diag: mem.ask.diag ?? x?.diag ?? null };
+  const connected = !!x && x.seconds_ago < ONLINE_S;
   return {
     connected,
     lastSeenSecondsAgo: x ? x.seconds_ago : null,

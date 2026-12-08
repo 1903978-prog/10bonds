@@ -9,7 +9,7 @@ export default function PlansNavLink() {
   const pathname = usePathname() ?? "/";
   const l = LOCALES.find((x) => pathname === `/${x}` || pathname.startsWith(`/${x}/`)) ?? null;
   return (
-    <NavLink href="/pricing" testId="nav-plans">
+    <NavLink href="/pricing" testId="nav-plans" className="hidden sm:inline-grid">
       {l ? T[l].plans : "Plans"}
     </NavLink>
   );

@@ -10,6 +10,7 @@ export const ADMIN_PAGES: AdminPage[] = [
   { href: "/admin/features", title: "Plan features", desc: "What each plan includes, and the daily search limit." },
   { href: "/admin/risk-premium", title: "Risk Premium Model", desc: "Default and loss tables behind the score." },
   { href: "/admin/brokers", title: "Broker management", desc: "Broker pages and their data." },
+  { href: "/admin/stripe-account", title: "Stripe account", desc: "Read-only check of which Stripe account the production key belongs to and whether payments are enabled." },
   { href: "/admin/seo", title: "SEO Management", desc: "SEO score and roadmap, rankings, backlinks, guides, sharing and technical checks." },
   { href: "/admin/benchmark", title: "ETF comparison", desc: "Compares a portfolio with a benchmark ETF." },
   { href: "/admin/methodology", title: "Methodologies", desc: "Choose which method builds the portfolios." },

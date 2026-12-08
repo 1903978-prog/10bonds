@@ -26,27 +26,32 @@ export const PRESET_ORDER: Record<CalcLocale, PresetId[]> = {
 export type CalcUi = {
   presets: string; presetNote: string; names: Record<PresetId, string>;
   share: string; copied: string; shareNote: string; reset: string;
+  errors: { price: string; coupon: string; tax: string; maturity: string };
 };
 
 export const CALC_UI: Record<CalcLocale, CalcUi> = {
   en: {
     presets: "Start from an example", presetNote: "Example inputs only, not live prices: replace them with your bond's data.",
     names: { btp: "BTP (Italy)", bund: "Bund (Germany)", oat: "OAT (France)", ust: "Treasury note (US)", gilt: "Gilt (UK)" },
+    errors: { price: "Price must be above 0 and at most 300.", coupon: "Coupon must be 0 or more, up to 30.", tax: "Tax rate must be between 0 and 60.", maturity: "Maturity must be after the purchase date, and within 100 years." },
     share: "Copy link to this result", copied: "Link copied", shareNote: "The address updates as you type, so you can bookmark it, send it or add it to your home screen.", reset: "Reset",
   },
   it: {
     presets: "Parti da un esempio", presetNote: "Dati di esempio, non prezzi di mercato: sostituiscili con quelli del tuo titolo.",
     names: { btp: "BTP", bund: "Bund tedesco", oat: "OAT francese", ust: "Treasury USA", gilt: "Gilt britannico" },
+    errors: { price: "Il prezzo deve essere maggiore di 0 e al massimo 300.", coupon: "La cedola deve essere 0 o più, fino a 30.", tax: "L'aliquota fiscale deve essere tra 0 e 60.", maturity: "La scadenza deve essere dopo la data di acquisto ed entro 100 anni." },
     share: "Copia il link a questo risultato", copied: "Link copiato", shareNote: "L'indirizzo si aggiorna mentre scrivi: puoi salvarlo nei preferiti, inviarlo o aggiungerlo alla schermata Home.", reset: "Azzera",
   },
   fr: {
     presets: "Partir d'un exemple", presetNote: "Données d'exemple, pas des cours de marché : remplacez-les par celles de votre obligation.",
     names: { btp: "BTP italien", bund: "Bund allemand", oat: "OAT", ust: "Treasury américain", gilt: "Gilt britannique" },
+    errors: { price: "Le prix doit être supérieur à 0 et au plus 300.", coupon: "Le coupon doit être de 0 ou plus, jusqu'à 30.", tax: "Le taux d'imposition doit être compris entre 0 et 60.", maturity: "L'échéance doit être postérieure à la date d'achat, et dans moins de 100 ans." },
     share: "Copier le lien de ce résultat", copied: "Lien copié", shareNote: "L'adresse se met à jour pendant la saisie : enregistrez-la en favori, envoyez-la ou ajoutez-la à l'écran d'accueil.", reset: "Réinitialiser",
   },
   de: {
     presets: "Mit einem Beispiel starten", presetNote: "Nur Beispielwerte, keine aktuellen Kurse: ersetzen Sie sie durch die Daten Ihrer Anleihe.",
     names: { btp: "BTP (Italien)", bund: "Bundesanleihe", oat: "OAT (Frankreich)", ust: "US-Treasury", gilt: "Gilt (UK)" },
+    errors: { price: "Der Kurs muss über 0 und höchstens 300 liegen.", coupon: "Der Kupon muss 0 oder mehr betragen, bis 30.", tax: "Der Steuersatz muss zwischen 0 und 60 liegen.", maturity: "Die Fälligkeit muss nach dem Kaufdatum liegen und höchstens 100 Jahre entfernt sein." },
     share: "Link zu diesem Ergebnis kopieren", copied: "Link kopiert", shareNote: "Die Adresse aktualisiert sich beim Tippen: als Lesezeichen speichern, weiterschicken oder zum Home-Bildschirm hinzufügen.", reset: "Zurücksetzen",
   },
 };

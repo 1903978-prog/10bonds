@@ -5,6 +5,7 @@ import { Padlock } from "@/components/LockedChart";
 import { useState } from "react";
 import { RiskBadge } from "@/components/RiskBadge";
 import { bondPagePath, type BondLang } from "@/lib/seo/bondPages";
+import { formatDate } from "@/lib/formatDate";
 
 type Found = { isin: string; issuer: string; currency: string; coupon: number | null; maturity: string | null; risk: number | null; ret: number | null; duration: number | null };
 type State = { kind: "idle" } | { kind: "busy" } | { kind: "found"; bond: Found } | { kind: "invalid" } | { kind: "not_found" } | { kind: "error" };
@@ -66,7 +67,7 @@ export default function IsinSearch({ lang, allowed }: { lang: BondLang; allowed:
           <>
             {/* Made-up figures, blurred: nothing real is sent to Free plans or visitors. */}
             <dl aria-hidden className="grid select-none grid-cols-2 gap-x-6 gap-y-3 text-[14px] blur-[6px]">
-              {([[t.issuer, "Issuer name"], [t.coupon, "3.250%"], [t.maturity, "2031-03-15"], [t.risk, "4"], [t.ret, "3.80%"], [t.years, "4.6"]] as const).map(([k, v]) => (
+              {([[t.issuer, "Issuer name"], [t.coupon, "3.250%"], [t.maturity, formatDate("2031-03-15")], [t.risk, "4"], [t.ret, "3.80%"], [t.years, "4.6"]] as const).map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-mute">{k}</dt><dd className="mt-0.5 font-medium">{v}</dd></div>
               ))}
             </dl>

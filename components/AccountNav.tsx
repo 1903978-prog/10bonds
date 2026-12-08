@@ -43,6 +43,9 @@ export default function AccountNav({ hasSession = false }: { hasSession?: boolea
           <span className="hidden sm:inline">Premium · {days} {days === 1 ? "day" : "days"} left</span>
         </Link>
       )}
+      {me.plan === "plus" && (
+        <Link href="/account" data-testid="plus-badge" className="whitespace-nowrap rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-white">Plus</Link>
+      )}
       <ProfileIcon email={me.email} />
     </>
   );

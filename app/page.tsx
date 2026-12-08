@@ -24,10 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ intro?: string }> }) {
-  if (accountsConfigured() && (await landsInPro(await currentUser().catch(() => null)))) redirect("/pro");
+  const me = accountsConfigured() ? await currentUser().catch(() => null) : null;
+  if (accountsConfigured() && (await landsInPro(me))) redirect("/pro");
   // Arriving from outside the site (typed address, bookmark, social link): the landing page comes before the finder.
   const hd = await headers();
-  const intro = landingFirst((await searchParams).intro, hd.get("referer"), hd.get("x-forwarded-host") ?? hd.get("host"));
+  // A signed-in visitor always lands on the finder with the bond list, whatever the link or referrer (Livio, 07 Dec 2026); only a visitor without an account gets the landing page first.
+  const intro = !me && landingFirst((await searchParams).intro, hd.get("referer"), hd.get("x-forwarded-host") ?? hd.get("host"));
   return (
     <>
       <JsonLd data={{ "@context": "https://schema.org", ...ORGANIZATION }} />

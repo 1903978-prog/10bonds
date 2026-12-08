@@ -49,8 +49,7 @@ import { BondNoteFoot } from "@/components/BondNoteFoot";
 import { isinText, parseGptRatings } from "@/lib/gptRatings";
 import { saveGptRatings, useGptRatings } from "@/lib/gptStore";
 import { GptRate, BR_HEAD, IR_HEAD } from "./GptRate";
-import { IrBrPills, IrBrCell, IRBR_NOTE } from "./IrBrPills";
-import { useIrBr } from "@/lib/irBrStore";
+import { formatDate } from "@/lib/formatDate";
 import { GptCalcAll } from "./GptCalcAll";
 import { Spread, SPREAD_HEAD, SPREAD_NOTE, RiskPayCell, RISKPAY_HEAD, RISKPAY_NOTE } from "./Spread";
 import { couponTypeLabel } from "@/lib/bondFacts";
@@ -853,13 +852,14 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
           </div>
         )}
         {/* Every box, row and line below keeps its size and place whatever the results are: 10 row slots always, fixed-height boxes, messages drawn over the rows. */}
+        {/* The view tabs (List / Chart / Multi-year / Heat map) live in one fixed strip at the top right of the card, the same place in every view (Livio, 07 Dec 2026). */}
+        <div className="mb-2 flex h-7 shrink-0 items-center justify-end" data-testid="view-tabs-strip">
+          {(chartable || chartLocked) && viewTabs}
+        </div>
         {curveMode ? (
           // Chart mode: the chart on the left, filling its half of the page; the three numbers and the 10 bonds on the right.
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-5" data-testid="curve-mode">
             <div className="flex min-h-[340px] min-w-0 flex-col">
-              <div className="mb-1 flex h-7 justify-end">
-                {(chartable || chartLocked) && viewTabs}
-              </div>
               <div className="relative min-h-0 flex-1" data-testid="loss-chart">
                 {viewLocked ? (
                   <LockedChart kind={view === "heat" ? "heat" : view === "multi" ? "multi" : "chart"} reason={t.chartReason} label={signedIn ? t.chartLock : t.chartSignUp} href={signedIn ? "/pricing" : signupHref(lang)} />
@@ -948,7 +948,6 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
           {/* Fixed-height row above the list: the chart button is always here, drawn only when a chart can be shown. */}
           <div className="mb-1 flex h-7 items-center justify-between">
             <div>{arrows}</div>
-            {(chartable || chartLocked) && viewTabs}
           </div>
           <Results
             dense={false}
@@ -1445,7 +1444,8 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
   const headH = dense ? DENSE_HEAD_H : HEAD_H;
   const t = useFinderText();
   const rows = message ? [] : (list ?? data?.rows ?? []).slice(0, SLOTS);
-  const irbr = useIrBr(rows.map((r) => r.isin));
+  const [openRank, setOpenRank] = useState<number | null>(null); // clicked bond: its card shows below the list
+  const picked = rows.find((r) => r.rank === openRank) ?? null;
   // Each tool shows only when the plan has it (lib/features.ts).
   const paid = features.has("isin");
   const canSwap = features.has("swap");
@@ -1489,7 +1489,7 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
           <col className={narrow ? "w-[3.5rem]" : "w-[6.5rem]"} />
           {!narrow && <col className="w-[7rem]" />}
           <col className="w-[5rem]" />
-          {admin ? <><col className="w-[3.75rem]" /><col className="w-[3.75rem]" /><col className="w-[4.5rem]" /><col className="w-[4.5rem]" /></> : <><col className="w-[3.75rem]" /><col className="w-[3.75rem]" /></>}
+          {admin ? <><col className="w-[3.75rem]" /><col className="w-[3.75rem]" /><col className="w-[4.5rem]" /><col className="w-[4.5rem]" /></> : null}
           <col className="w-8" />
           <col className="w-8" />
         </colgroup>
@@ -1503,14 +1503,14 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
             <th className={`truncate ${narrow ? "px-1" : "px-3"} py-0 text-center font-medium`}>{t.duration}</th>
             {!narrow && <th className="truncate px-3 py-0 text-center font-medium">{t.minInvest}</th>}
             <th className="truncate px-3 py-0 text-center font-medium" title={t.riskNote}>{t.risk}</th>
-            {admin ? <><th className="truncate px-1 py-0 text-center font-medium text-amber-800">{IR_HEAD}</th><th className="truncate px-1 py-0 text-center font-medium text-amber-800">{BR_HEAD}</th><th className="truncate px-1 py-0 text-center font-medium text-amber-800" title={SPREAD_NOTE}>{SPREAD_HEAD}</th><th className="truncate px-1 py-0 text-center font-medium text-amber-800" title={RISKPAY_NOTE}>{RISKPAY_HEAD}</th></> : <><th className="truncate px-1 py-0 text-center font-medium" title={IRBR_NOTE}>IR</th><th className="truncate px-1 py-0 text-center font-medium" title={IRBR_NOTE}>BR</th></>}
+            {admin ? <><th className="truncate px-1 py-0 text-center font-medium text-amber-800">{IR_HEAD}</th><th className="truncate px-1 py-0 text-center font-medium text-amber-800">{BR_HEAD}</th><th className="truncate px-1 py-0 text-center font-medium text-amber-800" title={SPREAD_NOTE}>{SPREAD_HEAD}</th><th className="truncate px-1 py-0 text-center font-medium text-amber-800" title={RISKPAY_NOTE}>{RISKPAY_HEAD}</th></> : null}
             <th aria-label={t.swap} />
             <th aria-label={t.exclude} />
           </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.rank} className={`border-b border-line/60 transition-colors duration-700${hide(i)}${data?.flash?.includes(r.rank) ? " bg-accent/10" : ""}`} style={{ height: rowH }}>
+            <tr key={r.rank} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a")) return; setOpenRank(r.rank === openRank ? null : r.rank); }} data-testid={`bond-row-${r.rank}`} className={`cursor-pointer hover:bg-ink/[0.03] ${r.rank === openRank ? "bg-accent/5 " : ""}border-b border-line/60 transition-colors duration-700${hide(i)}${data?.flash?.includes(r.rank) ? " bg-accent/10" : ""}`} style={{ height: rowH }}>
               <td className="py-0 pl-2 text-mute tabular-nums">{r.rank}</td>
               <td className="truncate py-0 pr-3 font-medium" title={admin && narrow ? `${r.issuer} · ${r.isin} · ${adminFacts(r)}` : r.issuer}>
                 {r.hidden ? <HiddenName rank={r.rank} /> : r.issuer}
@@ -1536,7 +1536,7 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
               <td className={`${narrow ? "px-1" : "px-3"} py-0 text-center tabular-nums`}>{r.duration != null ? r.duration.toFixed(1) : <Dim />}</td>
               {!narrow && <td className="px-3 py-0 text-center tabular-nums">{signedIn ? fmtMin(r.minInvestment, currency) : <Dim />}</td>}
               <td className="px-1 py-0 text-center">{r.risk !== undefined ? <RiskBadge risk={r.risk} title={t.riskNote} sp={r.sp} /> : <Dim />}</td>
-              {admin ? <><td className="px-1 py-0 text-center"><GptRate isin={r.isin} kind="ir" /></td><td className="px-1 py-0 text-center"><GptRate isin={r.isin} /></td><td className="px-1 py-0 text-center"><Spread ytm={r.ytm} years={r.duration} /></td><td className="px-1 py-0 text-center"><RiskPayCell isin={r.isin} ytm={r.ytm} years={r.duration} pd={r.pd} life={r.life} lgd={r.lgd} /></td></> : <><td className="px-1 py-0 text-center"><IrBrCell v={irbr[r.isin ?? ""]} k="ir" /></td><td className="px-1 py-0 text-center"><IrBrCell v={irbr[r.isin ?? ""]} k="br" /></td></>}
+              {admin ? <><td className="px-1 py-0 text-center"><GptRate isin={r.isin} kind="ir" /></td><td className="px-1 py-0 text-center"><GptRate isin={r.isin} /></td><td className="px-1 py-0 text-center"><Spread ytm={r.ytm} years={r.duration} /></td><td className="px-1 py-0 text-center"><RiskPayCell isin={r.isin} ytm={r.ytm} years={r.duration} pd={r.pd} life={r.life} lgd={r.lgd} /></td></> : null}
               <td className="py-0 text-center">{canEdit && canSwap && <SwapButton onClick={() => setPanel({ kind: "swap", slot: i })} label={`${t.swap}: ${r.issuer}`} />}</td>
               <td className="py-0 text-center">{!show && <ExcludeButton tip={i === 0} row={r} allowed={canExclude} signedIn={signedIn} onExcluded={onExcluded} />}</td>
             </tr>
@@ -1546,18 +1546,35 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
               <td className="pl-2"><span className="inline-block h-3 w-4 rounded bg-line align-middle" /></td>
               <td colSpan={narrow ? 3 : 6} className="pr-3"><span className="block h-3 rounded bg-line" /></td>
               <td className="px-3"><span className="block h-3 rounded bg-line" /></td>
-              {admin ? <><td /><td /><td /><td /></> : <><td /><td /></>}
+              {admin ? <><td /><td /><td /><td /></> : null}
               <td />
               <td />
             </tr>
           ))}
           {Array.from({ length: empty }).map((_, i) => (
             <tr key={`e${i}`} aria-hidden style={{ height: rowH }}>
-              <td colSpan={(narrow ? 7 : 10) + (admin ? 4 : 2)} />
+              <td colSpan={(narrow ? 7 : 10) + (admin ? 4 : 0)} />
             </tr>
           ))}
         </tbody>
       </table>
+      {picked && (
+        <div className="mt-3 rounded-xl border border-line bg-white p-4 text-sm" data-testid="bond-card">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0"><div className="font-semibold">{picked.hidden ? "" : picked.issuer}</div>{!picked.hidden && (paid || admin) && <div className="truncate text-mute">{picked.name}</div>}</div>
+            <button type="button" onClick={() => setOpenRank(null)} aria-label="Close" className="text-mute hover:text-ink">✕</button>
+          </div>
+          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+            <div><dt className="text-xs text-mute">{t.yield}</dt><dd className="font-semibold tabular-nums">{pct(picked.ytm)}</dd></div>
+            <div><dt className="text-xs text-mute">{t.duration}</dt><dd className="tabular-nums">{picked.duration != null ? picked.duration.toFixed(1) : "–"}</dd></div>
+            <div><dt className="text-xs text-mute">{t.risk}</dt><dd className="tabular-nums">{picked.risk ?? "–"}</dd></div>
+            {signedIn && <div><dt className="text-xs text-mute">{t.minInvest}</dt><dd className="tabular-nums">{fmtMin(picked.minInvestment, currency)}</dd></div>}
+            {picked.maturity && <div><dt className="text-xs text-mute">Maturity</dt><dd className="tabular-nums">{formatDate(new Date(picked.maturity))}</dd></div>}
+            {(paid || admin) && picked.isin && <div><dt className="text-xs text-mute">ISIN</dt><dd className="tabular-nums">{picked.isin}</dd></div>}
+          </dl>
+          {picked.isin && (paid || admin) && <Link href={`/bond-card?isin=${picked.isin}`} className="mt-3 inline-block text-accent">Open the full bond report</Link>}
+        </div>
+      )}
 
       {/* Phone cards */}
       <ul className="space-y-2 sm:hidden">
@@ -1615,7 +1632,7 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
 
       {/* Allocation by industry and country plus the diversification score: a fixed strip under the full-width table (not beside the chart). */}
       {!dense && !narrow && (
-        <Diversification rows={show || message ? [] : rows} lang={lang} signedIn={signedIn} locked={!(features.has("loss_chart") || admin)} />
+        <Diversification rows={show || message ? [] : rows} lang={lang} signedIn={signedIn} locked={!(features.has("loss_chart") || admin || signedIn)} />
       )}
 
       {/* One fixed-height line under the table: the Excel button, or the upgrade link, or nothing. */}
@@ -1638,7 +1655,7 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
           </>
         ) : null}
         {excelUp && <ExcelUpsell onClose={() => setExcelUp(false)} />}
-        {rows.length > 0 && <WhyTable query={whyQuery} lang={lang} inList={rows.map((r) => r.isin!)} onAdd={features.has("add_left_out") && !show && !message ? addFromWhy : undefined} />}
+        {rows.length > 0 && <WhyTable query={whyQuery} lang={lang} allowed={features.has("why_table") || admin} inList={rows.map((r) => r.isin!)} onAdd={features.has("add_left_out") && !show && !message ? addFromWhy : undefined} />}
         {admin && rows.length > 0 && !show && !message && <BondNoteFoot isins={rows.map((r) => r.isin)} />}
         {admin && rows.length > 0 && !show && !message && (
           <span className="ml-auto flex shrink-0 items-center gap-1" data-testid="admin-isin-tools">
@@ -1694,7 +1711,6 @@ function PhoneResults({ controls, caption, arrows, title, onClose, data, list, s
   }, []);
   const rows = message ? [] : (list ?? data?.rows ?? []).slice(0, SLOTS);
   const locked = message ? 0 : Math.min(data?.lockedCount ?? 0, SLOTS - rows.length);
-  const irbr = useIrBr(rows.map((r) => r.isin));
   const paid = features.has("isin");
   const canSwap = features.has("swap");
   const canExclude = features.has("blacklist");
@@ -1767,7 +1783,6 @@ function PhoneResults({ controls, caption, arrows, title, onClose, data, list, s
                   <span className="shrink-0">{r.risk !== undefined ? <RiskBadge risk={r.risk} title={t.riskNote} sp={admin && r.sp?.trim() ? r.sp : undefined} /> : <Dim />}</span>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-none" data-testid="phone-ratings">
-                  <IrBrPills value={irbr[r.isin ?? ""]} />
                   {admin && <><Spread compact ytm={r.ytm} years={r.duration} /><RiskPayCell compact isin={r.isin} ytm={r.ytm} years={r.duration} pd={r.pd} life={r.life} lgd={r.lgd} /></>}
                 </div>
               </div>

@@ -8,6 +8,7 @@ import { LANG_COOKIE, LOCALE, LOCALES, type Locale } from "@/lib/seo/locales";
 // Language switcher in the header. The page shown is always in the language the visitor picked here; nothing
 // redirects and no other language is ever suggested.
 
+const LOCALE_HREFLANG = (c: Locale | "en") => (c === "en" ? "en" : LOCALE[c].hreflang);
 const remember = (l: Locale | "en") => {
   document.cookie = `${LANG_COOKIE}=${l}; Path=/; Max-Age=31536000; SameSite=Lax`;
 };
@@ -33,7 +34,7 @@ function targetFor(l: Locale): string {
   return `/${l}`;
 }
 
-export default function LangSwitch() {
+export default function LangSwitch({ inline = false }: { inline?: boolean }) {
   const pathname = usePathname();
   const current = LOCALES.find((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`)) ?? null;
   const [hrefs, setHrefs] = useState<Record<Locale, string>>({ it: "/it", fr: "/fr", de: "/de" });
@@ -72,6 +73,20 @@ export default function LangSwitch() {
     ...LOCALES.filter((l) => l !== current).map((l) => ({ code: l, href: hrefs[l], hreflang: LOCALE[l].hreflang, name: LOCALE[l].name })),
   ];
 
+  // Inside the phone menu: every language as a plain link, the current one in bold.
+  if (inline) {
+    return (
+      <span className="flex flex-wrap gap-2" role="group" aria-label="Language">
+        {[{ code: (current ?? "en") as Locale | "en", href: "", name: current ? LOCALE[current].name : "English", here: true }, ...others.map((o) => ({ ...o, here: false }))].map((o) =>
+          o.here ? (
+            <span key={o.code} className="rounded-full bg-line/50 px-3 py-1.5 text-[13px] font-semibold text-ink" aria-current="true" data-testid={`m-lang-${o.code}`}>{o.code.toUpperCase()}</span>
+          ) : (
+            <Link key={o.code} href={o.href} hrefLang={LOCALE_HREFLANG(o.code)} onClick={() => remember(o.code)} title={o.name} className="rounded-full border border-line px-3 py-1.5 text-[13px] hover:bg-line/40 hover:text-ink" data-testid={`m-lang-${o.code}`}>{o.code.toUpperCase()}</Link>
+          ),
+        )}
+      </span>
+    );
+  }
   return (
     <span ref={box} className="relative hidden text-xs sm:inline-block" aria-label="Language">
       <button

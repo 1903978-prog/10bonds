@@ -87,3 +87,21 @@ No new table without the owner's approval (TABLE-GATE). Before designing any sch
 Whole-schema review (SCHEMA-REVIEW). Monthly, and after every tenth migration, a fresh session (not the one that made the changes) runs the review script, checks the result against SCHEMA-CHECKLIST, and reports findings to the owner as one plain-English list, each with a recommendation, effort and risk. Nothing is changed without the owner's approval of each item.
 
 Review script: `npx vite-node -c vitest.config.ts scripts/schema-review.ts`. It prints empty tables and tables no code touches, reference columns without a link, table pairs with near-identical columns (merge candidates), naming-pattern breaks, and differences between the documented and the live database. The live parts run only when a read-only `DATABASE_URL` is already in the environment (read-only transaction, never the read/write `ACCOUNTS_DATABASE_URL`); otherwise they print "live check: not run". Never ask the owner for a secret for it. "Monthly" means whenever the owner opens a session in that month; nothing runs by itself.
+
+# FAST RELEASE FLOW (Livio, 06 Dec 2026; changes how a release is run, not what it needs)
+
+Why 06 Dec releases took ~30 min: squash merges gave the code a new ID the gate refused (second card, approval PR, CI run, deploy); separate approval PRs; the deploy ran the whole CI again; drafts skip CI; code changed after the card. One owner, one active candidate, one CI run, one review, one GO, one merge, one deploy, one live check.
+
+The permanent sequence (owner-GO releases, `REL-*`):
+1. Finalise scope. No code changes after the GO: a changed SHA or scope is a new candidate and a new card.
+2. Open a ready PR (not draft). 3. `git merge origin/main` BEFORE the final CI. Run `npm run preflight` first (under 60 s: diff check, branch current, focused tests of what changed).
+4. One CI run on that head. 5. Independent review on the same SHA, in parallel with CI.
+6. One GO card for the exact head SHA (only when CI is green and the review is done).
+7. After the press: append the approval row to `docs/livio-asks.md` ON THE SAME PR BRANCH. No separate approval PR.
+8. That commit gets only the fast check (`scripts/release-evidence.mjs row`, via `ci.yml`): it proves the approved code already passed `checks` and that only the new row differs. No npm install, typecheck, lint or tests are repeated.
+9. Merge with a MERGE COMMIT, never squash or rebase (the approved SHA must stay inside `main`).
+10. Dispatch Deploy to Fly. For `REL-*` ids the gate runs `scripts/release-evidence.mjs deploy` (approved code is an ancestor of the merge commit, only the approval row differs, `checks` succeeded on the approved code) instead of a second full CI. Automatic `AUTO-*` releases still run the full CI. Build on Fly, health, accounts, robot, Stripe, ranking checks and rollback are unchanged. Both evidence checks run from `main`'s / the live copy of the script, never the PR's own. Note: the reused CI is the PR's selective `checks` run (a lib-only PR does not run a browser build), so for a risky UI change run `ci.yml` in full on the PR first (`workflow_dispatch`).
+11. Verify `/api/health/version` shows the merged commit and the approval id, plus only the live check of the changed feature.
+
+Resource rules: optimise billed runner minutes and Neon use first, elapsed time second; report both. Targeted local checks before marking ready; batch edits before a push that triggers CI; one test owner per scope. Never re-run a green commit; reuse CI and review for the exact same SHA and scope (any code change invalidates them). Use the disposable local Postgres for ordinary database tests; no extra Neon wakes, branches or backups. No four-shard CI by default (it raises runner minutes). Waits are bounded: if something runs longer than expected, read the actual job log first, never a sleep loop. Compatible low-risk changes go in one release; RED changes stay separately verifiable.
+Everything else (RED classes, one-click card, gate, single-use claim, exact-SHA GO, manual deploy only) is unchanged.

@@ -6,6 +6,7 @@ import { signatureOf } from "./bestTable";
 import { policySignature } from "./coherence";
 import { GROUP_TABLE_VERSION } from "./issuerGroups";
 import { bondRisk } from "./ratings";
+import { frontierKeep } from "./frontierPoints";
 import { riskConsistent } from "./riskWindow";
 import { configSignature, type BandConfig } from "./riskBands";
 import { loadBandConfig, loadStoredBands } from "./riskBandsStore";
@@ -57,7 +58,38 @@ export function bondsOfBandOrLeft(sb: StoredBand, byIsin: Map<string, PublicBond
   // Only when bonds actually left the data; a list that fails the risk-window rule stays dropped.
   if (sb.isins.every((i) => byIsin.has(i))) return null;
   const left = sb.isins.map((i) => byIsin.get(i)).filter((b): b is PublicBond => !!b && b.grossYtm != null && b.modifiedDuration != null);
-  return left.length ? left : null;
+  return left.length ? refill(left, byIsin) : null;
+}
+
+/**
+ * A stored list that lost bonds (matured, left the data) is topped up to 10 (Livio, 07 Dec 2026: always 10): the highest-return bonds
+ * from other issuers, with a risk class inside the list's own range and a duration near the list's average. Same list otherwise.
+ */
+export function refill(left: PublicBond[], byIsin: Map<string, PublicBond>, size = 10): PublicBond[] {
+  if (left.length >= size) return left;
+  const risks = left.map((b) => bondRisk(b)).filter((x): x is number => x !== null);
+  const lo = risks.length ? Math.min(...risks) : 0, hi = risks.length ? Math.max(...risks) : 10;
+  const dur = left.reduce((a, b) => a + (b.modifiedDuration ?? 0), 0) / left.length;
+  const issuers = new Set(left.map((b) => b.issuer));
+  const have = new Set(left.map((b) => b.isin));
+  const pool = [...byIsin.values()]
+    .filter((b) => !have.has(b.isin) && b.grossYtm != null && b.modifiedDuration != null && b.issuer && Math.abs(b.modifiedDuration - dur) <= Math.max(0.5, dur * 0.2))
+    .filter((b) => { const r = bondRisk(b); return r !== null && r >= lo && r <= hi; })
+    .sort((a, b) => (b.grossYtm ?? 0) - (a.grossYtm ?? 0));
+  const out = [...left];
+  for (const b of pool) {
+    if (out.length >= size) break;
+    if (issuers.has(b.issuer)) continue;
+    issuers.add(b.issuer);
+    out.push(b);
+  }
+  return out;
+}
+
+/** Return, average risk and duration of a list's bonds as they are now (the same rounding as a partial list). */
+export function figuresOf(bonds: PublicBond[]): { ytm: number; avgRisk: number; avgDur: number } {
+  const mean = (f: (x: PublicBond) => number) => bonds.reduce((a, x) => a + f(x), 0) / bonds.length;
+  return { ytm: Math.round(mean((x) => x.grossYtm ?? 0) * 100) / 100, avgRisk: Math.round(mean((x) => bondRisk(x) ?? 10) * 10) / 10, avgDur: Math.round(mean((x) => x.modifiedDuration ?? 0) * 100) / 100 };
 }
 
 /** Slider positions (the chart dots and tiles) from a stored set. A band with no list is `unavailable`. */
@@ -67,10 +99,11 @@ export function positionsOfBands(sv: ServedBands): SliderPosition[] {
     const bonds = b.status === "ok" ? bondsOfBandOrLeft(b, byIsin) : null;
     const ok = !!bonds && b.ytm !== null;
     // A list whose bonds partly matured shows figures for the bonds that remain (same as the list itself), flagged stale.
-    const partial = ok && bonds!.length < b.isins.length;
-    const mean = (f: (x: PublicBond) => number) => bonds!.reduce((a, x) => a + f(x), 0) / bonds!.length;
-    const ytm = ok ? (partial ? Math.round(mean((x) => x.grossYtm ?? 0) * 100) / 100 : b.ytm) : null;
-    const avgRisk = ok ? (partial ? Math.round(mean((x) => bondRisk(x) ?? 10) * 10) / 10 : b.avgRisk) : null;
+    const partial = ok && (bonds!.length < b.isins.length || bonds!.some((x) => !b.isins.includes(x.isin)));
+    // A stored set that is out of date (solved on older prices) shows the figures of the bonds as they are now, so the dot, the tiles and the list agree.
+    const now = ok && (partial || sv.stale) ? figuresOf(bonds!) : null;
+    const ytm = ok ? (now ? now.ytm : b.ytm) : null;
+    const avgRisk = ok ? (now ? now.avgRisk : b.avgRisk) : null;
     return {
       position: b.k,
       target: null,
@@ -100,8 +133,8 @@ export function positionsOfBands(sv: ServedBands): SliderPosition[] {
  * choice and is left out of the public slider (the admin sees it flagged). `query.band` keeps the stored position the list is read from.
  */
 export function publicPositions(all: SliderPosition[]): SliderPosition[] {
-  return all
-    .filter((p) => !p.unavailable && p.sameAs == null)
+  // Only the efficient points (lib/frontierPoints.ts frontierKeep), numbered 1..n by rising expected loss; each keeps its band (slot, query.band) and bond list.
+  return frontierKeep(all.filter((p) => !p.unavailable && p.sameAs == null))
     .map((p, i) => ({ ...p, position: i + 1, slot: p.slot ?? p.position, sameAs: null, query: p.query ? { ...p.query, band: p.query.band ?? p.position } : null }));
 }
 
