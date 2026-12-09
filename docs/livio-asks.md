@@ -72,6 +72,7 @@ A 10bonds release (deploy.yml) or rollback (rollback.yml) runs only if a row bel
 | REL-0027 | 10bonds | deploy | 0f955b798a691681d1824d0efdfda47c0c38eaa4 | #579 audit fixes (same code as REL-0025 and REL-0026, both used by deploy runs that failed in setup-flyctl before Fly: socket hang up): stale stored band shows current figures in slider and list (D1); no 402 'why' request for users without access (D2) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0028 | 10bonds | deploy | 9406ba5144591dc74ed7531fa0211ed4d1c1297d | #582 live-audit fixes: phone menu fits 360 to 430 px; plain homepage button and sentence (EN/IT/FR/DE); pricing coming-soon box; sample date 15 Mar 2031; calculator names the wrong box; one cookie banner on every screen | Livio, 08 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0029 | 10bonds | deploy | f3c447640eb048c24ad40e174d1c629179aa871f | #559 delegation policy: unlisted paths AMBER, legal wording leaves RED; money, e-mail, auth, workflows, release gate, policy, CLAUDE.md, livio-asks and check-config files stay RED; DEL-0001 becomes PENDING-GO | Livio, 09 Dec 2026 (one-click GO card) | APPROVED |
+| REL-0030 | 10bonds | deploy | a74fa33ed901d9c6a01b6e88653486392345228e | #584 audit fixes 09 Dec 2026: credit-worker complete/fail accepted at night, price-date labels on the bond card, weekly e-mail retries, live-check cause fixed, data-watch URL, stale refresh request expiry, lint | Livio, 09 Dec 2026 (one-click GO card) | APPROVED |
 
 ## Production change approvals
 
