@@ -19,6 +19,8 @@ export type CardBond = {
   isin: string; issuer: string; name: string; currency: string; country: string | null; industry: string | null;
   coupon: number | null; couponType: string | null; seniority: string | null; maturity: string | null; issueDate: string | null; callable: boolean | null;
   minInvestment: number | null; price: number | null; priceDate: string | null;
+  /** "price": the date of the price quote the yield was computed from. "yield": the bond has no dated price; the yield is a published figure with this date. */
+  priceDateKind?: "price" | "yield";
   risk: number | null; lrScore: number | null; ret: number | null; duration: number | null; lifeYears: number;
   defaultChance: number | null; lossGivenDefault: number; expectedLoss: number | null; afterLoss: number | null;
   benchmark: "bund" | "treasury"; spreadBp: number | null;
@@ -59,7 +61,7 @@ export function cardOf(b: PublicBond, all: PublicBond[], curve: Benchmark): Card
   return {
     isin: b.isin, issuer: issuerOf(b), name: b.name, currency: b.currency, country: b.country, industry: industry === UNCLASSIFIED ? null : industry,
     coupon: b.coupon, couponType: b.couponType ?? null, seniority: b.seniority ?? null, maturity: b.maturity, issueDate: b.issueDate ?? null, callable: b.callable ?? null,
-    minInvestment: b.minInvestment ?? null, price: b.cleanPrice ?? null, priceDate: b.ytmAsOf,
+    minInvestment: b.minInvestment ?? null, price: b.cleanPrice ?? null, priceDate: b.priceAsOf ?? b.ytmAsOf, priceDateKind: b.priceAsOf ? "price" : "yield",
     risk: bondRisk(b), lrScore: b.lrScore ?? null, ret: b.grossYtm, duration: d, lifeYears: Math.round(life * 100) / 100,
     defaultChance: pd, lossGivenDefault: lgdOf(b) ?? LOSS_GIVEN_DEFAULT,
     expectedLoss: own !== null && b.grossYtm !== null ? Math.round((b.grossYtm - own) * 100) / 100 : null,

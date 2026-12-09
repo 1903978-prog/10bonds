@@ -139,6 +139,8 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
   // The portfolio results box's height, given to the 1-bond box too, so switching mode never resizes the page.
   const resultsBox = useRef<HTMLElement>(null);
   const [resultsH, setResultsH] = useState<number | null>(null);
+  // Measures after every render on purpose (the height follows whatever was drawn); setting the same number again does not re-render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (mode === "portfolio" && resultsBox.current) setResultsH(resultsBox.current.offsetHeight);
   });
@@ -480,6 +482,7 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
       // While nothing is on screen yet the search already sent keeps going, so the first list shows as soon as possible.
       if (hasData.current) ctrl.abort();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- errText and showHeat are read when the request starts; they must not restart it
   }, [duration, ytm, risk, guard, bandQ, mode, currency, size, tuner, isAdmin, tunerSaved, excludedAt, rerun, method, heatOn, heatPick, heatMethod, heatBl]);
   useEffect(() => { setHeatPick(null); setPicked(null); setSelDur(null); }, [duration, ytm, risk, mix, adv, adminM, showHeat, showAll]);
 
@@ -548,6 +551,8 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
   // The height of the page with the controls showing: chart mode keeps it, so the page never grows or scrolls.
   const pageBox = useRef<HTMLDivElement>(null);
   const [pageH, setPageH] = useState<number | null>(null);
+  // Same as above: measured after every render on purpose.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (!curveMode && pageBox.current) setPageH(pageBox.current.offsetHeight);
   });

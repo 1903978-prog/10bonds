@@ -20,6 +20,13 @@ export const CARD_TEXT: Record<BondLang, Record<K, string>> = {
   de: { netSpread: "Nettospread", title: "Bond Card", lead: "ISIN einfügen, um alle Kennzahlen der Anleihe zu sehen.", placeholder: "ISIN", search: "Suchen", invalid: "Das ist keine gültige ISIN.", notFound: "Diese Anleihe zeigen wir nicht: Sie ist unbekannt, ohne Rating oder bei 10BONDS nicht verfügbar.", error: "Etwas ist schiefgelaufen. Bitte erneut versuchen.", ret: "Rendite (pro Jahr)", risk: "Risiko", industry: "Branche", country: "Land", spread: "Renditeabstand", spreadBund: "vs Euro-Staatsbenchmark", spreadUst: "vs US-Staatsbenchmark", efficiency: "Effizienz", efficiencyHint: "Anteil ähnlicher Anleihen (gleiche Währung, ähnliche Duration) mit niedrigerer Rendite nach erwartetem Verlust", afterLoss: "Rendite nach erwartetem Verlust", expLoss: "Erwarteter Verlust (pro Jahr)", defChance: "Ausfallwahrscheinlichkeit bis Fälligkeit", coupon: "Kupon", maturity: "Fälligkeit", duration: "Duration", price: "Kurs", seniority: "Rang", couponType: "Kupontyp", callable: "Kündbar", minimum: "Minimum", currency: "Währung", issuer: "Emittent", ratingTen: "10bonds.com-Rating", alts: "Bessere Alternativen", back: "Zurück zur Karte", altsLead: "Gleiches Risiko, ähnliche Duration, höhere Rendite", altsNone: "Derzeit keine Anleihe mit gleichem Risiko und höherer Rendite.", altsHead: "Effizienz", open: "Anleiheseite öffnen", upgrade: "Upgraden zum Suchen", empty: "Ihre Anleihe erscheint hier", pa: "%", perYear: "pro Jahr", toMaturity: "J.", rank: "Rang", of: "von", rNoRating: "Diese Anleihe zeigen wir nicht: Sie hat kein Rating.", rNotListed: "Diese ISIN ist nicht in unserer Liste.", rMatured: "Diese Anleihe ist bereits fällig geworden.", rDormant: "Diese Anleihe verlangt eine sehr hohe Mindestanlage, deshalb lassen wir sie weg.", rNoYield: "Für diese Anleihe haben wir noch keine Rendite oder Duration.", rStructure: "Diese Anleihe hat eine Struktur, die wir nicht modellieren.", rQuality: "Diese Anleihe ist in unseren Daten, wird aber von unseren Qualitätsprüfungen ausgeschlossen.", retry: "Erneut versuchen", checked: "Geprüft am", exclPrefix: "Aus Portfolios ausgeschlossen:" },
 };
 
+/** Which kind of date follows the price: the quote the yield was computed from, or the date of a published yield (no dated price for this bond). */
+const DATE_KIND: Record<BondLang, [string, string]> = {
+  en: ["computed from price,", "published yield,"],
+  it: ["calcolato dal prezzo,", "rendimento pubblicato,"],
+  fr: ["calculé sur le prix,", "rendement publié,"],
+  de: ["aus Kurs berechnet,", "veröffentlichte Rendite,"],
+};
 const SAMPLE: CardBond = {
   isin: "XS0000000000", issuer: "Issuer name", name: "Issuer name", currency: "EUR", country: "DE", industry: "Industrials", coupon: 3.25, couponType: "fixed", seniority: "Senior preferred", maturity: "2031-03-15", issueDate: null, callable: false,
   minInvestment: 1000, price: 99.1, priceDate: "2026-10-27", risk: 4, lrScore: null, ret: 3.8, duration: 4.6, lifeYears: 4.7, defaultChance: 1.2, lossGivenDefault: 0.6, expectedLoss: 0.15, afterLoss: 3.65, benchmark: "bund", spreadBp: 120, efficiency: 62, peerRank: 100, peers: 260,
@@ -96,7 +103,7 @@ export default function BondCard({ lang, allowed, initialIsin = "" }: { lang: Bo
     [t.coupon, c.coupon === null ? "–" : `${fmtPct(lang, c.coupon, 3)}%`],
     [t.maturity, c.maturity ? fmtDay(lang, c.maturity) : "–"],
     [t.duration, c.duration === null ? "–" : `${fmtPct(lang, c.duration, 1)} ${t.toMaturity}`],
-    [t.price, c.price === null ? "–" : `${fmtPct(lang, c.price, 2)}${c.priceDate ? ` · ${fmtDay(lang, c.priceDate.slice(0, 10))}` : ""}`],
+    [t.price, c.price === null ? "–" : `${fmtPct(lang, c.price, 2)}${c.priceDate ? ` · ${DATE_KIND[lang][c.priceDateKind === "price" ? 0 : 1]} ${fmtDay(lang, c.priceDate.slice(0, 10))}` : ""}`],
     [t.seniority, seniorityLabel(lang, c.seniority)],
     [t.couponType, couponTypeLabel(lang, c.couponType)],
     [t.callable, callableLabel(lang, c.callable)],

@@ -2,7 +2,7 @@ import type { PublicBond, RankedBond, Tier } from "./types";
 import { averages, RESULT_COUNT, UNRATED_NOTCH } from "./ranking";
 import { averageRisk, bondNotch, bondRisk } from "./ratings";
 import { bondLossChance, listLifeLoss, listLossChance, lossAdjustedYield, LOSS_GIVEN_DEFAULT } from "./expectedLoss";
-import { lgdOf, rankOf, RANK_LABEL, type Rank } from "./seniority";
+import { lgdOf, rankOf, type Rank } from "./seniority";
 import { lifeYears } from "./lifeYears";
 import { sectorOf } from "./sectors";
 import { defaultMatrix, featuresOf, type FeatureKey } from "./features";

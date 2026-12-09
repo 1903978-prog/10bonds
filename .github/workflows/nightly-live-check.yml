@@ -1,7 +1,7 @@
 name: Nightly live check
 # The ONLY production check that reports a failure by e-mail (one summary, via the site, to the owner). It also reports
-# last night's backup + restore test and link check, which no longer e-mail by themselves (10B-0008).
-# Runs once per night and once after a successful manual "Deploy to Fly". Never on push, never on a branch.
+# last night's backup + restore test, which no longer e-mails by itself (10B-0008).
+# Manual (workflow_dispatch) only since the 02 Dec 2026 schedule rule. Never on push, never on a branch.
 on:
   workflow_dispatch:
 permissions:
@@ -13,7 +13,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -38,8 +37,8 @@ jobs:
         run: |
           set -o pipefail
           node scripts/release-audit.mjs 2>&1 | tee -a live.log
-      # 10B-0008: backup (02:15) and link check (02:10) no longer e-mail; their failure is reported here, in the same one e-mail.
-      - name: Last night's backup and link check passed
+      # 10B-0008: the backup no longer e-mails; its failure is reported here, in the same one e-mail.
+      - name: Last night's backup passed
         if: success() || failure()
         env:
           GH_TOKEN: ${{ github.token }}

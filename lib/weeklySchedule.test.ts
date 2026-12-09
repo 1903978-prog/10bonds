@@ -17,6 +17,21 @@ describe("weekly schedule and night window (Bangkok = UTC+7)", () => {
   it("the Stripe webhook is never behind the night guard", () => {
     expect(readFileSync("app/api/stripe/webhook/route.ts", "utf8")).not.toMatch(/nightGuard/);
   });
+  it("the credit worker may hand in a finished result or a failure at night (complete and fail are not behind the guard)", () => {
+    for (const r of ["complete", "fail"]) expect(readFileSync(`app/api/credit-worker/${r}/route.ts`, "utf8"), r).not.toMatch(/nightGuard/);
+    for (const r of ["claim", "heartbeat", "status"]) expect(readFileSync(`app/api/credit-worker/${r}/route.ts`, "utf8"), r).toMatch(/nightGuard/);
+  });
+  it("the Monday newsletter job runs even if an earlier weekly job failed, and a stuck \"sending\" row is retried", () => {
+    expect(readFileSync(".github/workflows/weekly-monday.yml", "utf8")).toMatch(/newsletter:[\s\S]*?if: \$\{\{ !cancelled\(\) \}\}/);
+    const send = readFileSync("lib/weeklySend.ts", "utf8");
+    expect(send).toMatch(/status = 'sending' and at < now\(\) - \$\{STUCK_MINUTES\}/);
+    expect(send).toMatch(/!claimed\.length && !retaken\.length/);
+  });
+  it("the live check only looks for scheduled runs of workflows that still have a schedule; data-watch calls the real domain", () => {
+    expect(readFileSync("scripts/nightly-runs-check.mjs", "utf8")).not.toMatch(/file: "link-crawl\.yml"/);
+    expect(readFileSync(".github/workflows/nightly-live-check.yml", "utf8")).not.toMatch(/workflow_run/);
+    expect(readFileSync(".github/workflows/data-watch.yml", "utf8")).not.toMatch(/fly\.dev/);
+  });
   it("guard answers 503 with Retry-After at night and lets the daytime through", () => {
     const r = nightGuard(new Date("2026-12-01T20:00:00Z"))!; // 03:00 Bangkok
     expect(r.status).toBe(503);

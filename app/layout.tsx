@@ -18,7 +18,6 @@ import MobileMenu from "@/components/MobileMenu";
 import DropsNavLink from "@/components/DropsNavLink";
 import { currentUser } from "@/lib/currentUser";
 import LangSwitch from "@/components/LangSwitch";
-import NavLink from "@/components/NavLink";
 import UsageStats from "@/components/UsageStats";
 import CopyGuard from "@/components/CopyGuard";
 import GptCalcPopup from "@/components/GptCalcPopup";
