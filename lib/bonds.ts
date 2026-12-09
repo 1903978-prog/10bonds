@@ -86,7 +86,18 @@ function startReload(): Promise<void> {
   loading ??= reload().finally(() => { loading = null; });
   return loading;
 }
-onWindowRefresh(async () => { if (cache && Date.now() - cache.at >= RENEW_MS) await startReload(); });
+// 09 Dec 2026 (Neon cost order): the whole table (select *, about 9 MB) was re-read in every 6-hour window although prices only change when a push arrives.
+// Now the window first asks the small freshness report for the newest push; if it is the one the copy was built from (and the copy is under 24 h old, because the
+// stale-price rule moves with the calendar), the copy is kept and only its age is renewed. Any doubt (no value, a failed read) reloads as before.
+const SKIP_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+let builtFromPush: { push: string; builtAt: number } | null = null;
+onWindowRefresh(async () => {
+  if (!cache || Date.now() - cache.at < RENEW_MS) return;
+  const push = await readLastPush().catch(() => null);
+  if (push && builtFromPush && builtFromPush.push === push && Date.now() - builtFromPush.builtAt < SKIP_MAX_AGE_MS) { cache.at = Date.now(); return; }
+  await startReload();
+  if (push) builtFromPush = { push, builtAt: Date.now() };
+});
 async function ensureLoaded(): Promise<void> {
   if (!cache) return startReload();
   if (Date.now() - cache.at >= CACHE_MS) startReload().catch((e) => console.error("[bonds] refresh failed:", (e as Error).message));
