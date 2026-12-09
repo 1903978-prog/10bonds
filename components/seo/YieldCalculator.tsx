@@ -56,6 +56,8 @@ export default function YieldCalculator({ locale, text }: { locale: string; text
   const fieldError = error as keyof typeof ui.errors | null;
   const cls = (k: keyof typeof ui.errors) => `${field}${fieldError === k ? ` ${bad}` : ""}`;
   const inv = (k: keyof typeof ui.errors) => (fieldError === k ? { "aria-invalid": true as const, "aria-describedby": "calc-error" } : {});
+  // `input` is built from exactly these values on every render, so they are the real dependencies.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const r = useMemo(() => (error ? null : bondYield(input)), [error, price, coupon, frequency, maturity, settlement, rate]);
   const f = (x: number, d = 2) => x.toLocaleString(NUM[locale], { minimumFractionDigits: d, maximumFractionDigits: d });
 

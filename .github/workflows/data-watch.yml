@@ -13,9 +13,9 @@ jobs:
     steps:
       - name: Bond data is fresh and complete
         run: |
-          body=$(curl -sS --max-time 60 -w '\nHTTP %{http_code}' https://10bonds.fly.dev/api/health/data); echo "$body"
+          body=$(curl -sS --max-time 60 -w '\nHTTP %{http_code}' https://10bonds.com/api/health/data); echo "$body"
           echo "$body" | grep -q '"ok":true'
       - name: Ranking self-check passes
         run: |
-          body=$(curl -sS --max-time 60 -w '\nHTTP %{http_code}' https://10bonds.fly.dev/api/health/ranking); echo "$body"
+          body=$(curl -sS --max-time 60 -w '\nHTTP %{http_code}' https://10bonds.com/api/health/ranking); echo "$body"
           echo "$body" | grep -q '"ok":true'

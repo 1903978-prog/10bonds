@@ -33,6 +33,8 @@ jobs:
     uses: ./.github/workflows/portfolio-efficiency.yml
     secrets: inherit
   newsletter:
+    # Runs even when an earlier job failed (09 Dec 2026): the e-mail uses the live ranking, not the weekly jobs' output. The site sends nothing while it is switched off or has no live data.
     needs: portfolio
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/weekly-email.yml
     secrets: inherit

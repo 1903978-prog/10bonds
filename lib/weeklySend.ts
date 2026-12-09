@@ -13,6 +13,8 @@ export const WEEKLY_ON_KEY = "weekly_email_on";
 export const WEEKLY_TESTED_KEY = "weekly_email_tested_at";
 // Resend allows a few sends per second.
 const GAP_MS = 600;
+/** A "sending" row older than this was never finished. */
+export const STUCK_MINUTES = 30;
 
 let ready: Promise<void> | null = null;
 async function db() {
@@ -106,7 +108,9 @@ export async function sendWeekly(): Promise<{ status: "off" | "no-data" | "done"
     const id = Number(u.id);
     // Claim the row first: a second run in the same week skips everyone already done.
     const claimed = await sql`insert into app.weekly_email_sends (week, user_id, status) values (${week}, ${id}, 'sending') on conflict do nothing returning user_id`;
-    if (!claimed.length) { skipped++; continue; }
+    // A row left in "sending" (the site restarted between the claim and the send) is taken again after 30 minutes, the same week. "sent" and failed rows are never repeated.
+    const retaken = claimed.length ? [] : await sql`update app.weekly_email_sends set at = now() where week = ${week} and user_id = ${id} and status = 'sending' and at < now() - ${STUCK_MINUTES} * interval '1 minute' returning user_id`;
+    if (!claimed.length && !retaken.length) { skipped++; continue; }
     const unsub = unsubscribeUrl(siteUrl(), id);
     // Never send marketing mail without a working unsubscribe link.
     if (!unsub) { await sql`update app.weekly_email_sends set status = 'no-unsubscribe', at = now() where week = ${week} and user_id = ${id}`; failed++; continue; }

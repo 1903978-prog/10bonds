@@ -156,6 +156,7 @@ function rowToBond(r: Record<string, any>, importedSeniority: Map<string, string
     grossYtm: num(r.gross_ytm),
     modifiedDuration: num(r.modified_duration),
     ytmAsOf: r.ytm_as_of ? new Date(r.ytm_as_of).toISOString() : null,
+    priceAsOf: r.price_as_of ? new Date(r.price_as_of).toISOString() : null,
     minInvestment: correctedMin(r.isin, r.issuer, r.currency, minInvestmentOf(num(r.min_denomination), num(r.min_lot), r.currency)),
     cleanPrice: num(r.clean_price),
     high52w: num(r.high_52w),

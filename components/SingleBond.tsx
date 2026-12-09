@@ -73,6 +73,7 @@ export default function SingleBond({ duration, preview, currency = "EUR", size =
       clearTimeout(retry);
       ctrl.abort();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- errText is only read when an error happens; it must not restart the request
   }, [duration, preview, currency, size, attempt]);
 
   const nDots = dropDominated(data?.points ?? []).filter((p) => p.ytm !== null).length;

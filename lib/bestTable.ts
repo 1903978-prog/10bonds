@@ -156,7 +156,11 @@ async function load(src: BondSource, sig: string): Promise<BestTable> {
       grid[key(d)] = {};
       for (let l = 1; l <= 10; l++) grid[key(d)][l] = [];
     }
-    for (const r of rows) (grid[key(Number(r.duration))] ??= {})[r.level] ??= [], grid[key(Number(r.duration))][r.level].push(r.bond as RankedBond);
+    for (const r of rows) {
+      // The line before was one comma expression (create the level's list, then add the bond); written out it does exactly the same.
+      const byLevel = (grid[key(Number(r.duration))] ??= {});
+      (byLevel[r.level] ??= []).push(r.bond as RankedBond);
+    }
     return (memo = { signature: sig, grid, caps: caps ? JSON.parse(caps.value) : computeBestTable(src).caps });
   } catch (e) {
     console.error("[best-bonds] stored table unavailable, computing in memory:", (e as Error).message);

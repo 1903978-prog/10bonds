@@ -23,7 +23,7 @@ import { landingFor, splitLead } from "@/lib/seo/landingOwner";
 import { curveAlternates, curvePath, CURVE_TEXT } from "@/lib/seo/yieldCurves";
 import { insightsAlternates, insightsPath, INSIGHTS_TEXT } from "@/lib/seo/insights";
 import { faqFromHtml, sanitizeHtml } from "@/lib/seo/sanitize";
-import { alternates, comparisonAlternates, comparisonPages, fmtDate, guideAlternates, indexable, publicPeople, publishedGuide, publishedGuides, shown } from "@/lib/seo/site";
+import { comparisonAlternates, comparisonPages, fmtDate, guideAlternates, indexable, publicPeople, publishedGuide, publishedGuides, shown } from "@/lib/seo/site";
 import { guideBySlug, type Guide } from "@/lib/seo/store";
 import BondIsinPage, { bondByIsin } from "@/components/seo/BondIsinPage";
 import { bondAlternates, bondDescription, bondTitle, isIsin } from "@/lib/seo/bondPages";

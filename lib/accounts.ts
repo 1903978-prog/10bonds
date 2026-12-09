@@ -923,6 +923,8 @@ export async function listRefreshRequests(limit = 5): Promise<RefreshRequest[]> 
 /** One open request at a time: a second click while one is pending or running returns the open one. */
 export async function requestRefresh(by: string): Promise<{ request: RefreshRequest; created: boolean }> {
   const sql = await accountsSql();
+  // A request nobody picked up for a day is closed as failed (09 Dec 2026): the one from 24 Oct 2026 stayed "pending" for 46 days and, because only one request may be open, blocked every new click.
+  await sql`update app.refresh_requests set status = 'failed', finished_at = now(), note = coalesce(note, 'closed automatically: not picked up within 24 hours') where status in ('pending','running') and requested_at < now() - interval '24 hours'`;
   const [open] = await sql`select * from app.refresh_requests where status in ('pending','running') order by id desc limit 1`;
   if (open) return { request: toReq(open), created: false };
   const [row] = await sql`insert into app.refresh_requests (requested_by) values (${by}) returning *`;

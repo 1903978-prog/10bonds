@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/currentUser";
 import type { ComparisonData, ComparisonRow } from "@/lib/seo/comparisons";
-import { pathOf, T, type Locale } from "@/lib/seo/locales";
+import { T, type Locale } from "@/lib/seo/locales";
 import { fmtDate, fmtNum } from "@/lib/seo/site";
 import { RiskBadge } from "@/components/RiskBadge";
 
