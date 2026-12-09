@@ -36,7 +36,7 @@ Standing delegation for routine releases (Livio's mandate of 21 Nov 2026). Rules
 
 | ID | Policy sha256 | Activated by / date | Status |
 | --- | --- | --- | --- |
-| DEL-0001 | f9d54bb7fa9c246312af93fb1a7c210035632ce93f2c32a5cb0a06d3887d7f88 | Livio, 21 Nov 2026 (one-click GO, card press cmsg_01K34RJUbirwQDuhsprEPmoK2jTHREtrGM1gAKV3169BNY) | ACTIVE |
+| DEL-0001 | 8a72553ab608bb4087ca983bf2d6661d1694bb45e2276d7de713a3b468fb59de | Awaiting the owner's GO for the policy change in PR 559; the earlier hash f9d54bb7fa9c246312af93fb1a7c210035632ce93f2c32a5cb0a06d3887d7f88 was active until this change | PENDING-GO |
 
 ## Release approvals
 
@@ -71,6 +71,7 @@ A 10bonds release (deploy.yml) or rollback (rollback.yml) runs only if a row bel
 | REL-0026 | 10bonds | deploy | 0f955b798a691681d1824d0efdfda47c0c38eaa4 | #579 audit fixes (same code as REL-0025, whose single use was consumed by deploy run 47753113025 that failed before Fly: flyctl download error): stale stored band shows current figures in slider and list (D1); no 402 'why' request for users without access (D2) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0027 | 10bonds | deploy | 0f955b798a691681d1824d0efdfda47c0c38eaa4 | #579 audit fixes (same code as REL-0025 and REL-0026, both used by deploy runs that failed in setup-flyctl before Fly: socket hang up): stale stored band shows current figures in slider and list (D1); no 402 'why' request for users without access (D2) | Livio, 07 Dec 2026 (one-click GO card) | APPROVED |
 | REL-0028 | 10bonds | deploy | 9406ba5144591dc74ed7531fa0211ed4d1c1297d | #582 live-audit fixes: phone menu fits 360 to 430 px; plain homepage button and sentence (EN/IT/FR/DE); pricing coming-soon box; sample date 15 Mar 2031; calculator names the wrong box; one cookie banner on every screen | Livio, 08 Dec 2026 (one-click GO card) | APPROVED |
+| REL-0029 | 10bonds | deploy | f3c447640eb048c24ad40e174d1c629179aa871f | #559 delegation policy: unlisted paths AMBER, legal wording leaves RED; money, e-mail, auth, workflows, release gate, policy, CLAUDE.md, livio-asks and check-config files stay RED; DEL-0001 becomes PENDING-GO | Livio, 09 Dec 2026 (one-click GO card) | APPROVED |
 
 ## Production change approvals
 

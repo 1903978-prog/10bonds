@@ -52,13 +52,16 @@ describe("classification", () => {
     expect(classifyPath("app/api/stripe/webhook/route.ts", policy)).toBe("RED");
     expect(classifyPath("app/api/admin/users/route.ts", policy)).toBe("RED");
   });
-  it("RED work under lib/ and app/ is never GREEN (explicit allowlist only)", async () => {
+  it("work under lib/ and app/ outside the GREEN allowlist is never GREEN (RED stays for money, e-mail, auth/credentials, release authority)", async () => {
     const { classifyPath } = await lib();
-    for (const p of ["lib/weeklySend.ts", "lib/newsletter.ts", "lib/liveCheckAlert.ts", "lib/unconfirmedPurge.ts", "lib/totp.ts", "lib/twoFactor.ts", "lib/csp.ts", "lib/botCheck.ts", "lib/rationaleAccess.ts", "lib/currentUser.ts", "lib/plans.ts", "lib/tiers.ts", "lib/pro.ts", "lib/promoCode.ts", "lib/searchQuota.ts", "lib/terms.ts", "lib/disclaimer.ts", "lib/cookieText.ts", "lib/riskWarning.ts", "lib/someNewHelper.ts", "app/terms/page.tsx", "app/privacy/page.tsx", "app/disclaimer/page.tsx", "app/cookies/page.tsx", "app/login/page.tsx", "app/signup/page.tsx", "app/admin/page.tsx", "app/redeem/page.tsx", "app/pro/page.tsx", "app/page.tsx", "app/layout.tsx", "app/api/health/version/route.ts", "components/AuthForm.tsx", "components/ConsentGate.tsx", "components/NewsletterCta.tsx", "components/PlanButton.tsx", "public/x/terms.html"]) expect(classifyPath(p, policy), p).toBe("RED");
+    for (const p of ["lib/weeklySend.ts", "lib/newsletter.ts", "lib/liveCheckAlert.ts", "lib/unconfirmedPurge.ts", "lib/totp.ts", "lib/twoFactor.ts", "lib/csp.ts", "lib/botCheck.ts", "lib/rationaleAccess.ts", "lib/currentUser.ts", "lib/plans.ts", "lib/tiers.ts", "lib/pro.ts", "lib/promoCode.ts", "lib/searchQuota.ts", "lib/someNewHelper.ts", "app/terms/page.tsx", "app/privacy/page.tsx", "app/disclaimer/page.tsx", "app/cookies/page.tsx", "app/login/page.tsx", "app/signup/page.tsx", "app/admin/page.tsx", "app/redeem/page.tsx", "app/pro/page.tsx", "app/page.tsx", "app/layout.tsx", "app/api/health/version/route.ts", "components/AuthForm.tsx", "components/ConsentGate.tsx", "components/NewsletterCta.tsx", "components/PlanButton.tsx", "public/x/terms.html"]) expect(classifyPath(p, policy), p).not.toBe("GREEN");
+    for (const p of ["components/AuthForm.tsx", "components/PlanButton.tsx", "components/NewsletterCta.tsx", "components/AdminTwoFactor.tsx", "components/PasswordReset.tsx", "lib/confirm.ts", "lib/codes.ts", "lib/planFeatures.ts", "lib/newsletter2/send.ts", "lib/dbLinks.ts", "scripts/db-link-repair.ts", "scripts/link-accounts.ts", "scripts/credit-worker/worker.mjs", "scripts/stripe-mock.mjs", ".env.example", ".claude/hooks/x.py", "x.whl", "lib/linkCheckAccounts.ts", "lib/rateLimit.ts", "lib/features.ts", "lib/searchLimits.ts", "lib/pgUrl.ts", "lib/llmProvider.ts", "lib/dbFingerprint.ts", "components/FeatureAdmin.tsx", "components/AccountProfile.tsx", "scripts/dropbox-upload.mjs", ".gitignore", ".dockerignore", "lib/creditResearchDb.ts", "lib/secvalDbHealth.ts", "lib/secvalQuality.ts", "app/indexnow.txt/route.ts", "lib/seo/share.ts", "lib/seo/google.ts", "lib/seo/engines.ts", "components/seo/admin/Sharing.tsx", "scripts/ai-citations.mjs", "scripts/link-crawl.mjs", "scripts/lighthouse-seo.mjs", "lib/bonds.ts", "lib/blacklist.ts", "scripts/e2e-funnel.mjs"]) expect(classifyPath(p, policy), p).toBe("RED");
   });
-  it("RED beats GREEN and AMBER; an unlisted path is RED (fail closed)", async () => {
+  it("RED beats GREEN and AMBER; an unlisted path is AMBER (04 Dec 2026: legal wording and unlisted paths are not RED)", async () => {
     const { classifyPath, classifyChange } = await lib();
-    expect(classifyPath("some-new-top-level.txt", policy)).toBe("RED");
+    expect(classifyPath("some-new-top-level.txt", policy)).toBe("AMBER");
+    for (const p of ["app/terms/page.tsx", "lib/terms.ts", "lib/disclaimer.ts", "docs/legal/x.md"]) expect(classifyPath(p, policy), p).not.toBe("RED");
+    for (const p of ["app/api/stripe/x/route.ts", "app/api/billing/x/route.ts", "lib/email.ts", "lib/weeklySend.ts", "lib/secretBox.ts", ".github/workflows/deploy.yml", "docs/delegation/policy.json"]) expect(classifyPath(p, policy), p).toBe("RED");
     expect(classifyChange(["app/bonds/page.tsx", "package.json"], policy).klass).toBe("RED");
     expect(classifyChange(["db/x.sql", "app/bonds/page.tsx"], policy).klass).toBe("AMBER");
     expect(classifyChange([], policy).klass).toBe("RED");
@@ -69,7 +72,7 @@ describe("classification", () => {
   });
   it("the authority itself is RED: policy, gate, claim, audit, workflows, approvals, CLAUDE.md", async () => {
     const { classifyPath } = await lib();
-    for (const p of ["docs/delegation/policy.json", "docs/livio-asks.md", "CLAUDE.md", ".github/workflows/deploy.yml", ".github/CODEOWNERS", "scripts/release-gate.mjs", "scripts/release-claim.mjs", "scripts/release-approvals.mjs", "scripts/release-audit.mjs", "scripts/delegation.mjs", "scripts/delegation-run.mjs", "scripts/fly-rollback.sh", "scripts/prod-change-gate.mjs", "scripts/accounts-url.mjs", "fly.toml", "Dockerfile", "lib/legalRisk/x.ts"]) expect(classifyPath(p, policy), p).toBe("RED");
+    for (const p of ["docs/delegation/policy.json", "docs/livio-asks.md", "CLAUDE.md", ".github/workflows/deploy.yml", ".github/CODEOWNERS", "scripts/release-gate.mjs", "scripts/release-claim.mjs", "scripts/release-approvals.mjs", "scripts/release-audit.mjs", "scripts/delegation.mjs", "scripts/delegation-run.mjs", "scripts/fly-rollback.sh", "scripts/prod-change-gate.mjs", "scripts/accounts-url.mjs", "fly.toml", "Dockerfile"]) expect(classifyPath(p, policy), p).toBe("RED");
   });
   it("every tracked file gets a class, and every security-sensitive tracked path is RED", async () => {
     const { classifyPath } = await lib();
@@ -105,7 +108,7 @@ describe("automatic release checks (fail closed)", () => {
   });
   it("RED changes never pass, whatever the register says", async () => {
     const { checkDelegation } = await lib();
-    for (const f of ["package.json", ".github/workflows/deploy.yml", "docs/delegation/policy.json", "docs/livio-asks.md", "CLAUDE.md", "scripts/release-gate.mjs", "app/api/stripe/x.ts", "new-unknown-file"]) {
+    for (const f of ["package.json", ".github/workflows/deploy.yml", "docs/delegation/policy.json", "docs/livio-asks.md", "CLAUDE.md", "scripts/release-gate.mjs", "app/api/stripe/x.ts"]) {
       const r = checkDelegation(await ctx({ files: ["app/page.tsx", f], register: { releases: [entry({ class: "RED" })] } }));
       expect(r.errors.join(), f).toMatch(/RED change/);
     }
@@ -268,7 +271,7 @@ describe("wiring", () => {
   });
   it("enforcement routes and server routes are not GREEN or AMBER by accident", async () => {
     const { classifyPath } = await lib();
-    for (const p of ["app/api/bonds/loss-curve/route.ts", "app/api/bonds/curve/route.ts", "app/api/bonds/card/route.ts", "app/api/bonds/slider/route.ts", "public/x.svg", "app/embed/yields/route.ts", "app/bonds/sitemap.xml/route.ts"]) expect(classifyPath(p, policy), p).toBe("RED");
+    for (const p of ["app/api/bonds/loss-curve/route.ts", "app/api/bonds/curve/route.ts", "app/api/bonds/card/route.ts", "app/api/bonds/slider/route.ts", "public/x.svg"]) expect(classifyPath(p, policy), p).toBe("RED");
   });
   it("an entry without authority standing-delegation is refused", async () => {
     const { checkDelegation } = await lib();
