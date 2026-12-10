@@ -38,9 +38,9 @@ describe("weekly schedule and night window (Bangkok = UTC+7)", () => {
     expect(nightGuard(new Date("2026-12-01T05:00:00Z"))).toBeNull();
     expect(secondsUntilBangkokMorning(new Date("2026-12-01T00:59:59Z"))).toBe(60);
   });
-  it("the live check runs after a successful Deploy to Fly of main and weekly at the end of the Monday run, and skips the Bangkok night", () => {
+  it("the live check runs after a successful Deploy to Fly or rollback of main and weekly at the end of the Monday run, and skips the Bangkok night", () => {
     const lc = readFileSync(".github/workflows/nightly-live-check.yml", "utf8");
-    expect(lc).toMatch(/workflow_run:\s*\n\s+workflows: \["Deploy to Fly"\]\s*\n\s+types: \[completed\]/);
+    expect(lc).toMatch(/workflow_run:\s*\n\s+workflows: \["Deploy to Fly", "Roll back to the previous release"\]\s*\n\s+types: \[completed\]/);
     expect(lc).toMatch(/workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.head_branch == 'main'/);
     expect(lc).toMatch(/workflow_call:/);
     expect(lc).toMatch(/"\$h" -ge 17 \] \|\| \[ "\$h" -lt 1 \]/);

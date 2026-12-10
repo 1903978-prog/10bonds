@@ -1,14 +1,14 @@
 name: Nightly live check
 # The ONLY production check that reports a failure by e-mail (one summary, via the site, to the owner). It also reports
 # last night's backup + restore test, which no longer e-mails by itself (10B-0008).
-# Runs after every successful "Deploy to Fly" and once a week at the end of weekly-monday.yml (owner decision
+# Runs after every successful "Deploy to Fly" or rollback and once a week at the end of weekly-monday.yml (owner decision
 # 10 Dec 2026, one-click answer in chat), plus by hand. Never on push, never on a branch. In the Bangkok night window (00:00-08:00) it records a skip
 # instead of checking, so it never wakes the database at night and never e-mails a false alarm.
 on:
   workflow_dispatch:
   workflow_call:
   workflow_run:
-    workflows: ["Deploy to Fly"]
+    workflows: ["Deploy to Fly", "Roll back to the previous release"]
     types: [completed]
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
         id: window
         run: |
           h=$(date -u +%H); h=$((10#$h))
-          if [ "$h" -ge 17 ] || [ "$h" -lt 1 ]; then echo "Bangkok night: live check skipped (no database wake, no e-mail)."; echo "open=0" >> "$GITHUB_OUTPUT"; else echo "open=1" >> "$GITHUB_OUTPUT"; fi
+          if [ "$h" -ge 17 ] || [ "$h" -lt 1 ]; then echo "Bangkok night: live check skipped (no database wake, no e-mail)."; echo "::notice::Live check skipped: Bangkok night window (00:00-08:00). Run it by hand after 08:00 Bangkok."; echo "### Live check skipped: Bangkok night window (00:00-08:00 Bangkok)" >> "$GITHUB_STEP_SUMMARY"; echo "open=0" >> "$GITHUB_OUTPUT"; else echo "open=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.window.outputs.open == '1'
         with: { fetch-depth: 0 }
