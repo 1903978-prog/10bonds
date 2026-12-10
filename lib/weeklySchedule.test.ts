@@ -29,7 +29,6 @@ describe("weekly schedule and night window (Bangkok = UTC+7)", () => {
   });
   it("the live check only looks for scheduled runs of workflows that still have a schedule; data-watch calls the real domain", () => {
     expect(readFileSync("scripts/nightly-runs-check.mjs", "utf8")).not.toMatch(/file: "link-crawl\.yml"/);
-    expect(readFileSync(".github/workflows/nightly-live-check.yml", "utf8")).not.toMatch(/workflow_run/);
     expect(readFileSync(".github/workflows/data-watch.yml", "utf8")).not.toMatch(/fly\.dev/);
   });
   it("guard answers 503 with Retry-After at night and lets the daytime through", () => {
@@ -39,14 +38,23 @@ describe("weekly schedule and night window (Bangkok = UTC+7)", () => {
     expect(nightGuard(new Date("2026-12-01T05:00:00Z"))).toBeNull();
     expect(secondsUntilBangkokMorning(new Date("2026-12-01T00:59:59Z"))).toBe(60);
   });
-  it("only weekly-monday, the daily backup and the daily data watch have a schedule; none has a workflow_run trigger; the server has no timer", () => {
+  it("the live check runs after a successful Deploy to Fly or rollback of main and weekly at the end of the Monday run, and skips the Bangkok night", () => {
+    const lc = readFileSync(".github/workflows/nightly-live-check.yml", "utf8");
+    expect(lc).toMatch(/workflow_run:\s*\n\s+workflows: \["Deploy to Fly", "Roll back to the previous release"\]\s*\n\s+types: \[completed\]/);
+    expect(lc).toMatch(/workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.head_branch == 'main'/);
+    expect(lc).toMatch(/workflow_call:/);
+    expect(lc).toMatch(/"\$h" -ge 17 \] \|\| \[ "\$h" -lt 1 \]/);
+    expect(lc).not.toMatch(/^\s+schedule:/m);
+    expect(readFileSync(".github/workflows/weekly-monday.yml", "utf8")).toMatch(/live-check:[\s\S]*?needs: newsletter[\s\S]*?if: \$\{\{ !cancelled\(\) \}\}[\s\S]*?uses: \.\/\.github\/workflows\/nightly-live-check\.yml/);
+  });
+  it("only weekly-monday, the daily backup and the daily data watch have a schedule; only the live check has a workflow_run trigger; the server has no timer", () => {
     const daily = ["backup.yml", "data-watch.yml"];
     for (const f of daily) expect(/^\s+schedule:/m.test(readFileSync(`.github/workflows/${f}`, "utf8")), `${f} daily schedule`).toBe(true);
     for (const f of readdirSync(".github/workflows")) {
       if (f === "weekly-monday.yml" || daily.includes(f)) continue;
       const s = readFileSync(`.github/workflows/${f}`, "utf8");
       expect(/^\s+schedule:/m.test(s), `${f} schedule`).toBe(false);
-      expect(/^\s+workflow_run:/m.test(s), `${f} workflow_run`).toBe(false);
+      if (f !== "nightly-live-check.yml") expect(/^\s+workflow_run:/m.test(s), `${f} workflow_run`).toBe(false);
     }
     expect(readFileSync("instrumentation-node.ts", "utf8")).not.toMatch(/setInterval/);
   });

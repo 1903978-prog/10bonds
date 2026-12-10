@@ -31,3 +31,9 @@ No decision is recorded yet that approves a table created before 04 Dec 2026. Th
 - Allowlist count: 45
 - Allowlist sha256: 4b3804f3180d9afe2ace2e7889e82e809ef9ea53e76182ad2cb118c29a2762ae
 - Text: the list is `FK_ALLOWLIST` in `lib/schemaGuard.test.ts`. No table, column or data was changed. The test fails when the list differs from the newest allowlist decision here. Making it shorter needs a new allowlist decision with the new count and hash. Making it longer needs a new allowlist decision with the line "Allowlist growth approved by: Livio, <date>, <how>".
+
+## DEC-0005: Drop the leftover table bond_prices_daily
+- Date: 10 Dec 2026
+- Kind: drop
+- Approved by: Livio, 10 Dec 2026, one-click answer in the project session ("Remove old table", approved in principle; the drop itself runs only through the production-change gate)
+- Text: `app.bond_prices_daily` exists only in the production database. It is empty, no code reads or writes it now or in the repository's history, and it has no register entry. Daily prices live in `app.bond_daily_prices`. SCHEMA-CHECKLIST: (d) it would be a second copy of daily prices, (f) it has no code and no planned use, so it fails the checklist and goes. The drop is a destructive production change: it runs only with an APPROVED CHG row in `docs/livio-asks.md`, a fresh backup and restore test, and the `production-change` environment click (`scripts/prod-change-gate.mjs`). Until then the table stays; nothing else changes.

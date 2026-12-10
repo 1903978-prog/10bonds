@@ -32,7 +32,7 @@ const CACHE_MS = 7 * 60 * 60 * 1000;       // 05 Dec 2026 (cost programme): long
 const RENEW_MS = 5 * 60 * 1000;
 // `rated` is every bond the site may show before the outlier rule; the rule's result is kept per number of standard
 // deviations (the admin can preview other values), and cleared with the hourly reload.
-let cache: { at: number; rated: PublicBond[]; source: "live" | "sample"; unrated: number; total: number; priceFlagged: FlaggedBond[]; bySd: Map<number, { bonds: PublicBond[]; outliers: Outlier[] }> } | null = null;
+let cache: { at: number; builtFrom?: string | null; rated: PublicBond[]; source: "live" | "sample"; unrated: number; total: number; priceFlagged: FlaggedBond[]; bySd: Map<number, { bonds: PublicBond[]; outliers: Outlier[] }> } | null = null;
 
 /** The number of standard deviations users get (admin setting), or the default when it cannot be read. */
 export async function currentOutlierSd(): Promise<number> {
@@ -86,7 +86,25 @@ function startReload(): Promise<void> {
   loading ??= reload().finally(() => { loading = null; });
   return loading;
 }
-onWindowRefresh(async () => { if (cache && Date.now() - cache.at >= RENEW_MS) await startReload(); });
+// 09 Dec 2026 (Neon cost order): the whole table (select *, about 9 MB) was re-read in every 6-hour window although it only changes when the data job writes.
+// Now each reload first reads a one-row fingerprint of the table (row count, newest yield date, newest price date, today's date) BEFORE its select, and keeps it
+// with the copy. The window reads a fresh fingerprint; if it equals the copy's and the copy is under 12 h old, the copy is kept and only its age is renewed.
+// The fingerprint is read raw (never a memoised report) and taken by the reload itself, so a reload that was already running cannot be credited with newer data.
+// Today's date is part of it, so the date rules (matured bonds, stale prices) are re-applied every day. Any doubt (no value, a failed read) reloads as before.
+const SKIP_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+let builtAt: number | null = null; // when the current live copy was read (a renewal by the window does not move it)
+async function tableFingerprint(): Promise<string | null> {
+  const client = db();
+  if (!client) return null;
+  const [r] = await client`select count(*)::text as c, max(ytm_as_of)::text as y, max(price_as_of)::text as p, current_date::text as d from public_bonds`;
+  return r ? `${r.c}|${r.y ?? ""}|${r.p ?? ""}|${r.d}` : null;
+}
+onWindowRefresh(async () => {
+  if (!cache || Date.now() - cache.at < RENEW_MS) return;
+  const fp = await tableFingerprint().catch(() => null);
+  if (fp && cache.builtFrom === fp && builtAt !== null && Date.now() - builtAt < SKIP_MAX_AGE_MS) { cache.at = Date.now(); return; }
+  await startReload();
+});
 async function ensureLoaded(): Promise<void> {
   if (!cache) return startReload();
   if (Date.now() - cache.at >= CACHE_MS) startReload().catch((e) => console.error("[bonds] refresh failed:", (e as Error).message));
@@ -103,6 +121,8 @@ async function reload() {
     return;
   }
 
+  // Taken before the select (see the window above): the copy is at least as new as this fingerprint.
+  const builtFrom = await tableFingerprint().catch(() => null);
   // Every column the copy has (min_denomination / min_lot arrive with a later export); filters are applied below.
   // Bonds whose cash flows the main app could not model (inflation-linked, step-up, floating) are left out.
   const rows = (await client`
@@ -129,7 +149,8 @@ async function reload() {
   const rated = current.filter(hasRealRating).map((b) => (credit[b.isin]?.effectiveGrade ? { ...b, creditGrade: credit[b.isin].effectiveGrade } : b));
   // Likely subordinated or hybrid bonds (by name, or a statistical yield outlier) are left out too, in outlierCut (the owner, 20/10/2026).
   const [{ total }] = await client`select count(*)::int total from public_bonds`;
-  cache = { at: Date.now(), rated, source: "live", unrated: current.length - rated.length, total: Number(total), priceFlagged: screened.flagged, bySd: new Map() };
+  builtAt = Date.now();
+  cache = { at: builtAt, builtFrom, rated, source: "live", unrated: current.length - rated.length, total: Number(total), priceFlagged: screened.flagged, bySd: new Map() };
 }
 
 /** One `public_bonds` row as the site's bond (flaggedDormant = the copy's own dormant flag, applied by the caller). */
