@@ -4,7 +4,7 @@ import RedeemForm from "@/components/RedeemForm";
 import { PlanButton } from "@/components/PlanButton";
 import { currentUser } from "@/lib/currentUser";
 import { stripeConfigured } from "@/lib/stripe";
-import { euro, priceCents, YEARLY_DISCOUNT, type Interval, type PaidPlan } from "@/lib/plans";
+import { euro, priceCents, type Interval, type PaidPlan } from "@/lib/plans";
 import { proStatus } from "@/lib/pro";
 import { cookies } from "next/headers";
 import { LANG_COOKIE } from "@/lib/seo/locales";
@@ -67,14 +67,7 @@ export default async function Pricing({ searchParams }: { searchParams: Promise<
           <p className="mt-4 text-sm text-mute">{t.endsOn(formatDate(sub.renewsAt))}</p>
         )}
       </div>
-      <div className="mt-3 flex justify-center">
-        <div className="inline-flex rounded-full bg-canvas p-1 text-sm" data-testid="billing-toggle">
-          <Link href="/pricing" scroll={false} className={`rounded-full px-4 py-1 font-medium ${interval === "month" ? "bg-soft text-accent ring-1 ring-accent" : "text-mute"}`} data-testid="billing-month">{t.monthly}</Link>
-          <span className="cursor-default select-none rounded-full px-4 py-1 font-medium text-mute opacity-60" aria-disabled="true" data-testid="billing-year">
-            {t.yearly} <span className="text-accent">−{Math.round(YEARLY_DISCOUNT * 100)}%</span>
-          </span>
-        </div>
-      </div>
+      {/* The Monthly/Yearly toggle is hidden until yearly prices exist: a "Yearly" option nobody could pick is not shown (10 Dec 2026). */}
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {PLANS.map((p) => (
           <div
