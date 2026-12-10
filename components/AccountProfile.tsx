@@ -120,8 +120,8 @@ export default function AccountProfile(p: Props) {
         ) : (
           <>
             <div className="mt-4 inline-flex rounded-full bg-canvas p-1 text-sm">
-              {/* Yearly is hidden until yearly prices exist: a discount nobody can pick is not shown (10 Dec 2026). */}
-              {(["month"] as Interval[]).map((i) => (
+              {/* Yearly is hidden until yearly prices exist (10 Dec 2026); an existing yearly subscriber still sees it selected. */}
+              {((interval === "year" ? ["month", "year"] : ["month"]) as Interval[]).map((i) => (
                 <button key={i} onClick={() => setInterval(i)} data-testid={`profile-${i}`} className={`rounded-full px-4 py-1.5 ${interval === i ? "bg-white font-medium shadow-sm" : "text-mute"}`}>
                   {i === "month" ? "Monthly" : <>Yearly <span className="text-accent">−20%</span></>}
                 </button>

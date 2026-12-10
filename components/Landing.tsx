@@ -47,8 +47,8 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
     const load = (tries: number) =>
       fetch("/api/benchmark").then((r) => (r.ok ? r.json() : null)).then((b: Bench | null) => {
         if (stop || !b) return;
-        // The live list (published weekly snapshot) replaces the stored one once it arrives (10 Dec 2026); two short retries at most.
-        if (b.portfolio?.bonds?.length) setLive({ bonds: b.portfolio.bonds, asOf: b.portfolio.asOf ?? null, position: b.portfolio.position });
+        // The live list (published weekly snapshot) replaces the stored one once it arrives (10 Dec 2026); two short retries at most. Only a full list of 10 replaces it.
+        if (b.portfolio?.bonds && b.portfolio.bonds.length >= 10) setLive({ bonds: b.portfolio.bonds, asOf: b.portfolio.asOf ?? null, position: b.portfolio.position });
         else if (tries < 2) timer = setTimeout(() => load(tries + 1), 5000);
       }).catch(() => {});
     timer = setTimeout(() => load(0), 2500);

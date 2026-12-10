@@ -20,7 +20,7 @@ jobs:
         run: |
           if [ -z "$ACCOUNTS_DATABASE_URL" ]; then echo "No ACCOUNTS_DATABASE_URL: nothing to refresh."; exit 0; fi
           token=$(printf 'seo-weekly' | openssl dgst -sha256 -hmac "$ACCOUNTS_DATABASE_URL" -hex | awk '{print $NF}')
-          code=$(curl -sS --retry 3 --max-time 60 -o body.txt -w '%{http_code}' -X POST -H "Authorization: Bearer $token" https://10bonds.com/api/seo/weekly || echo 000)
+          code=$(curl -sS --max-time 60 -o body.txt -w '%{http_code}' -X POST -H "Authorization: Bearer $token" https://10bonds.com/api/seo/weekly || echo 000)
           cat body.txt 2>/dev/null; echo
           if [ "$code" = 503 ]; then echo "::notice::Bangkok night window: SEO refresh skipped this week (start it by hand after 08:00 Bangkok)."; exit 0; fi
           case "$code" in 200|202) ;; *) echo "SEO refresh answered HTTP $code"; exit 1;; esac
