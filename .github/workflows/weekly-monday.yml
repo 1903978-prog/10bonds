@@ -19,6 +19,12 @@ jobs:
   seo-snapshot:
     uses: ./.github/workflows/seo-daily.yml
     secrets: inherit
+  seo-refresh:
+    # The weekly SEO & GEO refresh and IndexNow push (10 Dec 2026): its own job, a failure here stops nothing else.
+    needs: seo-snapshot
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/seo-weekly.yml
+    secrets: inherit
   curves:
     uses: ./.github/workflows/bund-curve.yml
     secrets: inherit

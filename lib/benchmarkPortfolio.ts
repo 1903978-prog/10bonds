@@ -2,7 +2,7 @@ import { DEFAULT_FILTER } from "./bondFilter";
 import { loadBondsFor } from "./bonds";
 import { TERMS } from "./limits";
 import type { SliderPosition } from "./sliderPortfolios";
-import { sliderFor } from "./sliderCache";
+import { activeSnapshot, holdingsOf } from "./sliderSnapshot";
 import { bondRisk } from "./ratings";
 import { cleanIssuer } from "./issuer";
 
@@ -27,8 +27,20 @@ async function describe(p: SliderPosition): Promise<BenchmarkPortfolio | null> {
   return { ytm: p.ytm, avgRisk: p.avgRisk, duration, asOf: src.asOf ?? null, bonds, position: p.position };
 }
 
+// The published efficient-portfolio snapshot's lists for one term, with their ISINs (10 Dec 2026). Read-only: the home page
+// card never starts a solver build (the live slider path built all three terms on every visit and answered null meanwhile).
+let held: { id: number; h: Map<string, string[]> } | null = null;
+const HZ = { short: "SHORT", mid: "MEDIUM", long: "LONG" } as const;
+async function termPositions(term: (typeof TERMS)[number]["key"]): Promise<SliderPosition[] | null> {
+  const snap = await activeSnapshot(DEFAULT_FILTER);
+  if (!snap) return null;
+  if (held?.id !== snap.id) held = { id: snap.id, h: await holdingsOf(snap.id) };
+  const h = held.h;
+  return snap.horizons[term].map((p) => ({ ...p, isins: h.get(`${HZ[term]}:${p.position}`) ?? [] }));
+}
+
 export async function benchmarkPortfolio(position: number): Promise<BenchmarkPortfolio | null> {
-  const { positions } = await sliderFor(DEFAULT_FILTER, TERMS[1].duration);
+  const positions = await termPositions(TERMS[1].key);
   if (!positions) return null;
   // Fewer positions when the frontier has fewer distinct lists: the nearest one.
   let p = positions[Math.min(position, positions.length) - 1];
@@ -46,8 +58,7 @@ const RISK_SLACK = 0.2;
 export async function benchmarkMatch(etf: { risk: number; duration: number }): Promise<BenchmarkPortfolio | null> {
   const cands: { p: SliderPosition; term: string; gap: number }[] = [];
   for (const t of TERMS) {
-    const { positions } = await sliderFor(DEFAULT_FILTER, t.duration);
-    for (const p of positions ?? []) if (!p.unavailable && !p.sameAs && p.ytm != null && p.avgRisk != null) cands.push({ p, term: t.key, gap: Math.abs(p.avgRisk - etf.risk) });
+    for (const p of (await termPositions(t.key)) ?? []) if (!p.unavailable && !p.sameAs && p.ytm != null && p.avgRisk != null) cands.push({ p, term: t.key, gap: Math.abs(p.avgRisk - etf.risk) });
   }
   if (!cands.length) return null;
   const best = Math.min(...cands.map((c) => c.gap));
@@ -55,7 +66,7 @@ export async function benchmarkMatch(etf: { risk: number; duration: number }): P
   let outGap = Infinity;
   for (const c of cands.filter((c) => c.gap <= best + RISK_SLACK)) {
     const d = await describe(c.p);
-    if (!d || d.duration == null) continue;
+    if (!d || d.duration == null || !d.bonds.length) continue;
     const dg = Math.abs(d.duration - etf.duration);
     if (dg < outGap) { out = { ...d, term: c.term }; outGap = dg; }
   }

@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: "30 7 * * *"   # daily, 14:30 Bangkok
   workflow_dispatch:
+concurrency:
+  group: data-watch
+  cancel-in-progress: true
 jobs:
   watch:
     runs-on: ubuntu-24.04

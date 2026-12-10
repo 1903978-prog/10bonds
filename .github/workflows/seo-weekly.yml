@@ -1,8 +1,14 @@
 name: SEO & GEO refresh (weekly)
-# Every Monday, after the phone speed check: asks the site to re-crawl itself and refresh the SEO and GEO scores
-# shown at /admin/seo. Uses the ACCOUNTS_DATABASE_URL secret only to sign the request (never sent).
+# Every Monday, called by weekly-monday.yml (10 Dec 2026; before that nothing ran it): asks the site to re-crawl itself, refresh
+# the SEO and GEO scores shown at /admin/seo and push the bond pages to IndexNow. Also startable by hand.
+# Uses the ACCOUNTS_DATABASE_URL secret only to sign the request (never sent). During the Bangkok night the site answers 503
+# (no database activity 00:00-08:00 Bangkok): that is reported as skipped, not as a failure.
 on:
   workflow_dispatch:
+  workflow_call:
+concurrency:
+  group: seo-weekly
+  cancel-in-progress: true
 jobs:
   refresh:
     runs-on: ubuntu-24.04
@@ -14,4 +20,7 @@ jobs:
         run: |
           if [ -z "$ACCOUNTS_DATABASE_URL" ]; then echo "No ACCOUNTS_DATABASE_URL: nothing to refresh."; exit 0; fi
           token=$(printf 'seo-weekly' | openssl dgst -sha256 -hmac "$ACCOUNTS_DATABASE_URL" -hex | awk '{print $NF}')
-          curl -fsS --retry 3 --max-time 60 -X POST -H "Authorization: Bearer $token" https://10bonds.com/api/seo/weekly
+          code=$(curl -sS --retry 3 --max-time 60 -o body.txt -w '%{http_code}' -X POST -H "Authorization: Bearer $token" https://10bonds.com/api/seo/weekly || echo 000)
+          cat body.txt 2>/dev/null; echo
+          if [ "$code" = 503 ]; then echo "::notice::Bangkok night window: SEO refresh skipped this week (start it by hand after 08:00 Bangkok)."; exit 0; fi
+          case "$code" in 200|202) ;; *) echo "SEO refresh answered HTTP $code"; exit 1;; esac

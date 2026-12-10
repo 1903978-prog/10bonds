@@ -52,7 +52,7 @@ export default function BesAdmin() {
         <button onClick={recalc} className="rounded-lg bg-ink px-4 py-2 text-sm text-white" data-testid="bes-recalc">Recalculate Bond Efficiency</button>
         <span className="text-sm text-mute">{msg}</span>
       </div>
-      {!d.run ? <p className="rounded-lg border border-line p-4 text-sm">No run published yet. The “Bond Efficiency” job on GitHub runs nightly (06:00 Bangkok) and every 3 hours; press the button to ask for one.</p> : (
+      {!d.run ? <p className="rounded-lg border border-line p-4 text-sm">No run published yet. The “Bond Efficiency” job on GitHub runs every Monday (or by hand on GitHub); press the button to ask for one.</p> : (
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {stat("Total bonds", String(st.total ?? "–"))}{stat("Valid BES", String(st.valid ?? "–"))}{stat("Limited BES", String(st.limited ?? "–"))}{stat("No BES", String(st.unavailable ?? "–"))}

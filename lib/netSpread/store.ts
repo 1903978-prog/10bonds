@@ -216,5 +216,5 @@ export async function requestRecalc(by: string) {
   const [open] = await s`select id from app.pe_runs where status in ('requested','running') limit 1`;
   if (open) return { ok: false as const, message: "A recalculation is already requested or running." };
   await s`insert into app.pe_runs (batch_id, status, trigger, method, filter_key) values ('requested', 'requested', ${`admin:${by}`}, ${NS_METHOD}, ${FILTER})`;
-  return { ok: true as const, message: "Recalculation requested. It runs within about 3 hours (next scheduled job)." };
+  return { ok: true as const, message: "Recalculation requested. It runs with the weekly Monday job, or when the workflow is started by hand." };
 }

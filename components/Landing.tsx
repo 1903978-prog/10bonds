@@ -23,7 +23,7 @@ const MUTE = "#52666F";
 // The comparison (the owner, 24/10/2026): the admin's provisional bond ETF benchmark (no provider named in public) against
 // one 10bonds slider list, both stored in lib/landingSnapshot.ts (no request on load). Not equal risk or duration. No disclaimer text on the page (the owner, 24/10/2026):
 // the caveats, fee wording and "illustrative" live in the Disclaimer page (lib/disclaimer.ts), linked from the footer.
-type Bench = { ret: number; risk: number; duration: number; portfolio: { ytm: number; avgRisk: number; duration: number | null; bonds?: BenchmarkBond[] } | null };
+type Bench = { ret: number; risk: number; duration: number; portfolio: { ytm: number; avgRisk: number; duration: number | null; bonds?: BenchmarkBond[]; asOf?: string | null; position?: number } | null };
 
 /** First-visit landing page, kept minimal (the owner, 24/10/2026): the headline, a 2-portfolio comparison, the free test plus sign up / sign in. */
 export default function Landing({ lang, heading = true, onClose }: { lang: FinderLang; heading?: boolean; onClose: () => void }) {
@@ -38,7 +38,7 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
   const showBench = LANDING_SNAPSHOT.verified || admin;
   // The first slide comes from the stored snapshot, so it is there on the first paint and nothing is calculated or fetched
   // for it (the owner, 25/10/2026). Only the top 10 slide's bond names are fetched, once the page is idle.
-  const [bonds, setBonds] = useState<BenchmarkBond[] | undefined>(undefined);
+  const [live, setLive] = useState<{ bonds: BenchmarkBond[]; asOf: string | null; position?: number } | undefined>(undefined);
   const snap = LANDING_BONDS as { asOf: string | null; position: number; bonds: BenchmarkBond[] };
   const bench: Bench = { ret: LANDING_SNAPSHOT.ret, risk: LANDING_SNAPSHOT.risk, duration: LANDING_SNAPSHOT.duration, portfolio: LANDING_SNAPSHOT.portfolio };
   useEffect(() => {
@@ -47,8 +47,9 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
     const load = (tries: number) =>
       fetch("/api/benchmark").then((r) => (r.ok ? r.json() : null)).then((b: Bench | null) => {
         if (stop || !b) return;
-        if (b.portfolio?.bonds?.length) setBonds(b.portfolio.bonds);
-        else if (tries < 10) timer = setTimeout(() => load(tries + 1), 3000);
+        // The live list (published weekly snapshot) replaces the stored one once it arrives (10 Dec 2026); two short retries at most.
+        if (b.portfolio?.bonds?.length) setLive({ bonds: b.portfolio.bonds, asOf: b.portfolio.asOf ?? null, position: b.portfolio.position });
+        else if (tries < 2) timer = setTimeout(() => load(tries + 1), 5000);
       }).catch(() => {});
     timer = setTimeout(() => load(0), 2500);
     return () => { stop = true; clearTimeout(timer); };
@@ -82,7 +83,7 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
             ) }] : []),
             { key: "multi", node: <ScreenSlide title={actionTitle(t.carousel.multi.title)}><MultiYearScreen sub={t.carousel.multi.sub} subShort={t.carousel.multi.subShort} insightShort={t.carousel.multi.insightShort} yLabel={t.carousel.multi.y} xLabel={t.carousel.multi.x} insightK={t.carousel.multi.insightK} insight={t.carousel.multi.insight} /></ScreenSlide> },
             { key: "heat", node: <ScreenSlide title={actionTitle(t.carousel.heat.title)}><HeatMapScreen sub={t.carousel.heat.sub} subShort={t.carousel.heat.subShort} insightShort={t.carousel.heat.insightShort} insightK={t.carousel.multi.insightK} insight={t.carousel.heat.insight} retLabel={t.carousel.multi.y} yrs={t.carousel.yrs} /></ScreenSlide> },
-            { key: "list", node: <ScreenSlide title={t.carousel.act.list[1]}><ListScreen lang={lang} bonds={snap.bonds.length ? snap.bonds : bonds} mix={snap.position} asOf={snap.asOf ? formatDate(snap.asOf.slice(0, 10) + "T12:00:00Z", "UTC") : undefined} /></ScreenSlide> },
+            { key: "list", node: <ScreenSlide title={t.carousel.act.list[1]}><ListScreen lang={lang} bonds={live?.bonds ?? (snap.bonds.length ? snap.bonds : undefined)} mix={live?.position ?? snap.position} asOf={(live ? live.asOf : snap.asOf) ? formatDate((live ? live.asOf! : snap.asOf!).slice(0, 10) + "T12:00:00Z", "UTC") : undefined} /></ScreenSlide> },
             { key: "one", node: <ScreenSlide title={actionTitle(t.carousel.act.curve)}><OneBondScreen lang={lang} data={ONE_BOND} locale={LANDING_NUM[lang]} asOf={formatDate(ONE_BOND.asOf.slice(0, 10) + "T12:00:00Z", "UTC")} /></ScreenSlide> },
           ]} />
         </div>

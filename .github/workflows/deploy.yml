@@ -124,6 +124,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Pinned: the same tool version every run, changed on purpose only. Installed BEFORE the claim (10 Dec 2026): a download
+      # error ("socket hang up", REL-0025 and REL-0026) used to burn the single-use approval. One retry after a short pause.
+      - id: fly1
+        continue-on-error: true
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1
+        with:
+          version: 0.4.118
+      - name: Pause before retrying the flyctl download
+        if: steps.fly1.outcome == 'failure'
+        run: sleep 20
+      - if: steps.fly1.outcome == 'failure'
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1
+        with:
+          version: 0.4.118
       # Checked before the claim, so a missing token never uses up an approval; and the run is red, not green.
       - name: Stop if the Fly token is not set
         run: |
@@ -156,10 +170,6 @@ jobs:
             AUTO-*) live_scripts; node .livegate/scripts/release-claim.mjs ;;
             *) node scripts/release-claim.mjs ;;
           esac
-      # Pinned: the same tool version every run, changed on purpose only.
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1
-        with:
-          version: 0.4.118
       - name: Create the app if it does not exist
         if: env.ok == '1'
         run: flyctl status -a 10bonds >/dev/null 2>&1 || flyctl apps create 10bonds

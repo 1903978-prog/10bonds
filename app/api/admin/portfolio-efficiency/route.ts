@@ -21,7 +21,7 @@ export async function GET() {
   return NextResponse.json({ run, runs, positions, policy: REFERENCE_POLICY }, { headers: NO_STORE });
 }
 
-/** Admin only: asks for a recalculation of all 90 (the background job picks it up within about 3 hours). */
+/** Admin only: asks for a recalculation of all 90 (the background job picks it up on the weekly Monday run, or when started by hand). */
 export async function POST() {
   const u = await admin();
   if (!u) return NextResponse.json({ error: "Not found" }, { status: 404 });
