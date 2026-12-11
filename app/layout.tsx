@@ -18,6 +18,7 @@ import MobileMenu from "@/components/MobileMenu";
 import DropsNavLink from "@/components/DropsNavLink";
 import { currentUser } from "@/lib/currentUser";
 import LangSwitch from "@/components/LangSwitch";
+import ThemeToggle from "@/components/ThemeToggle";
 import UsageStats from "@/components/UsageStats";
 import CopyGuard from "@/components/CopyGuard";
 import GptCalcPopup from "@/components/GptCalcPopup";
@@ -26,6 +27,8 @@ import { HYDRATION_REPORT } from "@/lib/hydrationReport";
 
 // Before the first paint: a visitor who has not answered the cookie bar yet gets its room at the bottom at once (globals.css), so the bar appearing
 // a moment later does not move the page (layout shift). The bar then sets the exact value.
+// Before the first paint: a visitor who chose dark mode gets it at once (no white flash). Default is light.
+const THEME_INIT = `try{if(localStorage.getItem("tb_theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
 const COOKIE_BAR_SPACE = `try{if(!localStorage.getItem("tb_cookie_consent")&&!localStorage.getItem("tb_consent"))document.documentElement.setAttribute("data-cookie","1")}catch(e){document.documentElement.setAttribute("data-cookie","1")}`;
 
 const SITE_URL = process.env.SITE_URL ?? "https://10bonds.fly.dev";
@@ -65,6 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} suppressHydrationWarning>
       <body className="font-sans" suppressHydrationWarning>
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: COOKIE_BAR_SPACE }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: HYDRATION_REPORT }} />
         <header className="sticky top-0 z-20 border-b border-line bg-white">
@@ -83,8 +87,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <PlansNavLink />
               <MobileMenu />
               {/* Fixed-width slot for the links that load after the page (Retail/Pro switch, Admin, Sign in, profile), so the menu never shifts. */}
-              <div className="flex min-w-[128px] items-center justify-end gap-1.5 sm:min-w-[232px] sm:gap-5">
+              <div className="flex min-w-[156px] items-center justify-end gap-1.5 sm:min-w-[260px] sm:gap-5">
                 {/* Language sits right before the account links (profile icon), as the owner asked. */}
+                <ThemeToggle />
                 <LangSwitch />
                 <AccountNav hasSession={hasSession} />
               </div>

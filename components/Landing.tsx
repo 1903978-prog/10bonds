@@ -17,8 +17,8 @@ import LandingCarousel, { actionTitle, ListScreen, MultiYearScreen, HeatMapScree
 // The owner's landing design (23/10/2026): navy, emerald and a soft green-grey, on white cards.
 const NAVY = "#112D3B";
 // Darkened a touch from the spec's #168264 and #667F8B so small text passes the WCAG AA contrast check (4.5:1).
-const GREEN = "#127052";
-const MUTE = "#52666F";
+const GREEN = "var(--land-green, #127052)"; // text colours are variables so dark mode can lighten them (globals.css)
+const MUTE = "var(--land-mute, #52666F)";
 
 // The comparison (the owner, 24/10/2026): the admin's provisional bond ETF benchmark (no provider named in public) against
 // one 10bonds slider list, both stored in lib/landingSnapshot.ts (no request on load). Not equal risk or duration. No disclaimer text on the page (the owner, 24/10/2026):
@@ -67,7 +67,7 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
       <section className="grid items-center gap-5 pt-2 [@media(max-width:639px)]:flex [@media(max-width:639px)]:min-h-0 [@media(max-width:639px)]:flex-1 [@media(max-width:639px)]:flex-col [@media(max-width:639px)]:items-stretch [@media(max-width:639px)]:gap-3 lg:grid-cols-[0.9fr_1.1fr] lg:gap-x-12 lg:w-full lg:gap-y-8">
         <div className="min-w-0 break-words lg:col-start-1 lg:row-start-1 lg:self-end">
         <Title className={`text-[clamp(26px,8vw,40px)] font-bold leading-[1.02] tracking-[-0.035em] sm:text-[48px] ${Math.max(t.h1a.length, t.h1b.length) <= 17 ? "lg:text-[58px]" : Math.max(t.h1a.length, t.h1b.length) <= 26 ? "lg:text-[42px]" : "lg:text-[34px]"}`}>
-          <span className="block" style={{ color: NAVY }}>{t.h1a}</span>
+          <span className="block" style={{ color: "var(--land-navy, #112D3B)" }}>{t.h1a}</span>
           <span className="block" style={{ color: GREEN }}>{t.h1b}</span>
         </Title>
         <p className="mt-1 text-[12px] leading-[1.25] text-mute sm:mt-2 sm:text-[16px] sm:leading-snug lg:max-w-[34rem]" data-testid="landing-plain">{t.plain} <a href="/methodology/10bonds-quant-methodology.pdf" target="_blank" rel="noopener" className="whitespace-nowrap font-semibold underline underline-offset-2 sm:hidden" style={{ color: GREEN }}>{t.paperShort} ↓</a></p>
@@ -184,7 +184,7 @@ function Comparison({ t, lang, num, bench }: { t: LandingText; lang: FinderLang;
         {levels.map((l, i) => (
           <button key={l.position} type="button" onClick={() => setPick(i)} aria-pressed={i === at} data-testid={`compare-level-${i}`}
             className={`h-6 shrink-0 rounded-full border px-2.5 text-[12px] font-semibold ${i === at ? "border-transparent text-white" : "border-[#e3ebe7] bg-white"}`}
-            style={i === at ? { background: NAVY } : { color: NAVY }}>{num(l.avgRisk, 1)}</button>
+            style={i === at ? { background: NAVY } : { color: "var(--land-navy, #112D3B)" }}>{num(l.avgRisk, 1)}</button>
         ))}
       </div>
       <div className="mt-1.5 grid grid-cols-2 gap-2.5 lg:gap-3">
@@ -204,7 +204,7 @@ function Comparison({ t, lang, num, bench }: { t: LandingText; lang: FinderLang;
       <div className="mt-3 rounded-[14px] border border-[#cfe6da] bg-[#EDF6F1] px-4 py-2.5 text-center">
         <p className="text-[24px] font-bold tracking-tight lg:text-[30px]" style={{ color: p && bench && p.ytm < bench.ret ? MUTE : GREEN }}>{p && bench ? `${p.ytm >= bench.ret ? "+" : "−"}${num(Math.abs(p.ytm - bench.ret))}` : "–"}<span className="text-[0.7em]"> pp</span></p>
         {copy && <p className="text-[11.5px] leading-snug lg:text-[12.5px]" style={{ color: MUTE }} data-testid="compare-gross">{copy.gross}</p>}
-        {copy && <p className="mt-1 text-[12px] font-semibold leading-snug lg:text-[13px]" style={{ color: NAVY }} data-testid="compare-net">{copy.net}</p>}
+        {copy && <p className="mt-1 text-[12px] font-semibold leading-snug lg:text-[13px]" style={{ color: "var(--land-navy, #112D3B)" }} data-testid="compare-net">{copy.net}</p>}
       </div>
       {copy && <p className="mt-2 text-[9.5px] leading-snug lg:text-[10px]" style={{ color: MUTE }} data-testid="compare-fine">{copy.fine}</p>}
       </div>

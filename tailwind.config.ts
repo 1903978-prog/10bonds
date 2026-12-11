@@ -10,14 +10,15 @@ export default {
         sans: ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
       },
       colors: {
-        ink: "#1d1d1f",
-        mute: "#636368",
-        line: "#e5e5ea",
-        canvas: "#f5f5f7",
+        // Colours are variables so the dark theme (html.dark, globals.css) swaps them; the light values are unchanged.
+        ink: "rgb(var(--c-ink) / <alpha-value>)",
+        mute: "rgb(var(--c-mute) / <alpha-value>)",
+        line: "rgb(var(--c-line) / <alpha-value>)",
+        canvas: "rgb(var(--c-canvas) / <alpha-value>)",
         // #0066cc: Apple's link blue, readable on white and on the grey canvas (contrast 4.5:1 or more, WCAG AA).
-        accent: "#0066cc",
+        accent: "rgb(var(--c-accent) / <alpha-value>)",
         // Selected pill / tab fill (Schwab-style look, Oct 2026).
-        soft: "#e8f1fb",
+        soft: "rgb(var(--c-soft) / <alpha-value>)",
       },
     },
   },
