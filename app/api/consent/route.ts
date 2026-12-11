@@ -23,6 +23,8 @@ export async function POST(req: Request) {
   const lang: ConsentLang = b?.lang === "it" || b?.lang === "fr" || b?.lang === "de" ? b.lang : "en";
   const vid = typeof b?.visitorId === "string" && /^[\w-]{8,64}$/.test(b.visitorId) ? b.visitorId : null;
   const user = await currentUser();
+  // A blank or anonymous request without a visitor id is refused: it would store an agreement nobody gave (found in the 11 Dec 2026 audit).
+  if (!user && !vid) return NextResponse.json({ ok: false, error: "visitorId required" }, { status: 400, headers: NO_STORE });
   const t = CONSENT_TEXT[lang];
   const text = [t.title, ...t.points, t.agree].join(" | ");
   try {
