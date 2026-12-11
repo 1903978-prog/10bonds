@@ -39,6 +39,11 @@ describe("plan features", () => {
     const free = planLines(m, "free", "en", t, { daily: 10 });
     expect(free).toContain("Full top 10 with ISIN, coupon, maturity");
     expect(free).toContain("10 searches a day");
+    // Free has portfolio figures but blurred charts: it must not claim "charts and heat map" (10 Dec 2026).
+    if (!m.loss_chart.free && m.portfolio_sim.free) {
+      expect(free).toContain("Portfolio figures");
+      expect(free).not.toContain("Portfolio figures, charts and heat map");
+    }
     const plus = planLines(m, "plus", "en", t, { daily: 10 });
     expect(plus[0]).toBe("Everything in the free account");
     expect(plus).toContain("Excel download, bond swap and blacklist");
