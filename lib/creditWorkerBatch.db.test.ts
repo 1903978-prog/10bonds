@@ -49,7 +49,7 @@ describe.skipIf(!url)("credit worker batch statements (real Postgres)", () => {
     expect((await s<{ stage: string }[]>`select stage from app.credit_research_workers where worker_id = 'w-batch'`)[0].stage).toBe("newer");
 
     await db.kbPut({ "domain:batch-test": { site: "x.example" } });
-    expect((await db.kbAll())["domain:batch-test"]).toEqual(JSON.stringify({ site: "x.example" }));   // existing behaviour: stored and read back as JSON text (the batcher matches it)
+    expect((await db.kbAll())["domain:batch-test"]).toEqual({ site: "x.example" });   // stored and read back as the object (#589)
     expect(db.kbEntryValid("domain:ok", { a: 1 })).toBe(true);
     expect(db.kbEntryValid("domain:ok", "text")).toBe(false);
     await s`delete from app.credit_worker_kb where key = 'domain:batch-test'`;

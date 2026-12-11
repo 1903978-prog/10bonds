@@ -162,7 +162,7 @@ describe("credit worker batches", () => {
   it("shared memory refuses bad keys and non-objects exactly as before", async () => {
     const t = setup();
     expect(await t.b.kbPut({ "bad key": { a: 1 }, "domain:x": "text", "domain:ok": { site: "ok.example" } })).toEqual({ saved: 1, rejected: ["bad key", "domain:x"] });
-    expect(await t.b.kbGet(["domain:ok", "nope"])).toEqual({ "domain:ok": JSON.stringify({ site: "ok.example" }) });   // what a database read returns today (JSON text)
+    expect(await t.b.kbGet(["domain:ok", "nope"])).toEqual({ "domain:ok": { site: "ok.example" } });   // an object, as the database now returns it
     expect(t.kbRows["domain:ok"]).toBeUndefined();               // not yet in the database
     await t.b.flush();
     expect(t.kbRows["domain:ok"]).toEqual({ site: "ok.example" });

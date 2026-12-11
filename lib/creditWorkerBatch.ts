@@ -114,8 +114,8 @@ export function createBatcher(deps: Deps) {
     if (dirty.size && kb) {
       const keys = [...dirty];
       for (let i = 0; i < keys.length; i += 60) {
-        const chunk = keys.slice(i, i + 60).filter((k) => typeof kb!.get(k) === "string");
-        if (chunk.length) await deps.kbPut(Object.fromEntries(chunk.map((k) => [k, JSON.parse(kb!.get(k) as string)])));   // the same object the worker sent
+        const chunk = keys.slice(i, i + 60).filter((k) => kb!.get(k) !== undefined);
+        if (chunk.length) await deps.kbPut(Object.fromEntries(chunk.map((k) => [k, kb!.get(k)])));   // the same object the worker sent
         for (const k of keys.slice(i, i + 60)) dirty.delete(k);
       }
     }
@@ -234,9 +234,7 @@ export function createBatcher(deps: Deps) {
       let saved = 0; const rejected: string[] = [];
       for (const [k, v] of Object.entries(entries).slice(0, 60)) {
         if (!db.kbEntryValid(k, v)) { rejected.push(k.slice(0, 60)); continue; }
-        // Held exactly as a database read would return it afterwards. kbPut stores ${JSON text}::jsonb, so the database has always held (and returned) a JSON string,
-        // not an object (230 of 230 rows on 11 Dec 2026). That existing behaviour is kept here unchanged; it is reported separately.
-        m.set(k, JSON.stringify(v)); dirty.add(k); saved++;
+        m.set(k, v); dirty.add(k); saved++;                // held as the object, as the database now stores and returns it (#589)
       }
       return { saved, rejected };
     },
