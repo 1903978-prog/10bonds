@@ -46,6 +46,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Pinned: the same tool version every run. Installed before the claim with one retry, so a download error never uses up the approval (10 Dec 2026).
+      - id: fly1
+        continue-on-error: true
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1
+        with:
+          version: 0.4.118
+      - name: Pause before retrying the flyctl download
+        if: steps.fly1.outcome == 'failure'
+        run: sleep 20
+      - if: steps.fly1.outcome == 'failure'
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1
+        with:
+          version: 0.4.118
       # Checked before the claim, so a missing token never uses up an approval (re-review 13 Nov).
       - name: Stop if the Fly token is not set
         run: |
@@ -60,10 +73,6 @@ jobs:
         run: |
           npm ci --no-audit --no-fund >/dev/null
           node scripts/release-claim.mjs
-      # Pinned: the same tool version every run, changed on purpose only.
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1
-        with:
-          version: 0.4.118
       - name: Put the previous image back
         env:
           RELEASE_ID: ${{ inputs.approval_id || 'EMERGENCY' }}

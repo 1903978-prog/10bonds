@@ -63,7 +63,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ run, runs, byRisk, byBucket, reasons, top, bottom, highYtmPoor, modYtmStrong, filters: filters[0], portfolios, label: besLabel(50) }, { headers: NO_STORE });
 }
 
-/** Asks for a recalculation. Nothing is calculated here: the next "Bond Efficiency" runner job (at most 3 hours, or start it by hand) picks the request up. */
+/** Asks for a recalculation. Nothing is calculated here: the next "Bond Efficiency" runner job (the weekly Monday run, or start it by hand) picks the request up. */
 export async function POST() {
   const u = await admin();
   if (!u) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -72,5 +72,5 @@ export async function POST() {
   const [open] = await s`select id from app.bes_runs where status = 'requested' limit 1`;
   if (open) return NextResponse.json({ message: `A recalculation is already requested (#${open.id}).` }, { headers: NO_STORE });
   const [r] = await s`insert into app.bes_runs (batch_id, status, trigger, requested_by) values ('', 'requested', 'admin', ${u.email ?? "admin"}) returning id`;
-  return NextResponse.json({ message: `Requested (#${r.id}). The background job picks it up within 3 hours.` }, { headers: NO_STORE });
+  return NextResponse.json({ message: `Requested (#${r.id}). It runs with the weekly Monday job, or start “Bond Efficiency” by hand on GitHub.` }, { headers: NO_STORE });
 }

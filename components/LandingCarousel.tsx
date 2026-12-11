@@ -5,7 +5,6 @@ import Link from "next/link";
 import { FrontierScreen, OneBondScreen, ListScreen, MultiYearScreen, HeatMapScreen } from "@/components/LandingScreens";
 import type { LandingText } from "@/lib/landingText";
 
-const ACMA = "DE000ACMA031";
 
 const NAVY = "#112D3B";
 const EVERY = 3000; // ms per slide (the owner, 24/10/2026)
@@ -100,37 +99,6 @@ export default function LandingCarousel({ t, slides }: { t: LandingText; slides:
 }
 
 // The slides' pictures are fixed drawings of the finder's screens (no live data), so they load at once and never shift.
-
-/** Countries: a picture of the Brazil page in Risk assessment (the owner, 24/10/2026), a fixed image so it never shifts. */
-export function CountrySlide({ t }: { t: LandingText }) {
-  const c = t.carousel;
-  return (
-    <SlideCard title={actionTitle(c.act.country)} href="/risk-assessment/countries/brazil">
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[12px] border border-[#e3ebe7] bg-[#F5F5F7]">
-        {/* Desktop shows the whole page top; phones the narrow layout. Aligned to the top left, cropped at the bottom. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/carousel-brazil-phone.png" alt={c.countryAlt} className="absolute inset-0 h-full w-full object-cover object-top sm:hidden" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/carousel-brazil.png" alt={c.countryAlt} className="absolute inset-0 hidden h-full w-full object-cover object-left-top sm:block" />
-      </div>
-    </SlideCard>
-  );
-}
-
-/** One company: the ACMA 2031 key data (rating, score, return, credit factors), a fixed image so it never shifts. */
-export function CompanySlide({ t }: { t: LandingText }) {
-  const c = t.carousel;
-  return (
-    <SlideCard title={actionTitle(c.act.company)} href={`/risk-assessment/${ACMA}`}>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[12px] border border-[#e3ebe7] bg-[#F5F5F7]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/carousel-company-phone.png" alt={c.companyAlt} className="absolute inset-0 h-full w-full object-cover object-top sm:hidden" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/carousel-company.png" alt={c.companyAlt} className="absolute inset-0 hidden h-full w-full object-cover object-left-top sm:block" />
-      </div>
-    </SlideCard>
-  );
-}
 
 /** A slide made of a "real screen" (components/LandingScreens.tsx) under its action title, in the same white card. */
 export function ScreenSlide({ title, children, long }: { title: ReactNode; children: ReactNode; long?: boolean }) {

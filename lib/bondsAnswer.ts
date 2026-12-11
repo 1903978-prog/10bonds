@@ -62,7 +62,7 @@ const isEnd = (pts: { end?: string; isins: string[] }[], rows: RankedBond[]) => 
   return pts.some((p) => p.end && p.isins.join() === k);
 };
 
-/** A step of the progressive band search (app/api/bonds/band-live): the list and figures to answer with instead of looking one up. */
+/** A step of a band search: the list and figures to answer with instead of looking one up. */
 export type BandStep = { results: RankedBond[]; meta: BandMeta | null; /** No list exists for this band. */ none?: RiskBand; /** Steps after the first do not use up another search. */ skipQuota?: boolean };
 
 export async function answer(req: Request, step?: BandStep): Promise<Response> {

@@ -2,7 +2,7 @@
 
 Diagnostic only. It does not change the optimizer, the 30-band matrix or any portfolio selection.
 
-- Code: `lib/bes/` (math, calc, store, S&P reference), job `scripts/bes-run.ts`, workflow `.github/workflows/bes.yml` (nightly 23:30 UTC after the Efficient Database job, plus every 3 h to pick up an admin request), admin `/admin/bond-efficiency`, read API `GET /api/bonds/efficiency?code=EUR00001` (score + label + status + peers only).
+- Code: `lib/bes/` (math, calc, store, S&P reference), job `scripts/bes-run.ts`, workflow `.github/workflows/bes.yml` (run from the weekly Monday workflow or by hand; it picks up admin requests then), admin `/admin/bond-efficiency`; the bond card reads BES through `GET /api/bonds/card`.
 - Universe: bonds the site shows (rated, current price, no outliers/subordinated).
 - PD used: the site's own combined table (lib/seo/defaultRates.ts; governments lib/sovereign.ts), interpolated linearly on survival, from survival 1 at t = 0, null beyond 15 years (no extrapolation). Annual equivalent PD = 1 - (1 - PD)^(1/T).
 - S&P Table 24 (2024 corporate study) is stored as a versioned INTERNAL reference (app.historical_default_probabilities, `lib/bes/spReference.ts`), shown on the admin page and as a comparison column. Not used for scoring and never shown to customers (usage rights unresolved).

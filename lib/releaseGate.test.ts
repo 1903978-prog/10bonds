@@ -118,6 +118,8 @@ describe("release gate", () => {
     expect(deploy).toMatch(/needs: \[gate, test\]/);
     expect(deploy).toMatch(/release-claim\.mjs/);
     expect(deploy.indexOf("release-claim.mjs")).toBeLessThan(deploy.indexOf("flyctl deploy"));
+    // Tools are installed before the single-use claim, so a download error never burns an approval (REL-0025/0026, 10 Dec 2026).
+    for (const wf of [deploy, rollback]) expect(wf.indexOf("setup-flyctl")).toBeLessThan(wf.indexOf("release-claim.mjs"));
     expect(deploy).toMatch(/environment: production/);
     expect(deploy).toMatch(/RELEASE_SHA="\$APPROVED_SHA"/);
     expect(deploy).toMatch(/approved_sha \}\}/);
