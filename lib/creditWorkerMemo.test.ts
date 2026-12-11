@@ -51,10 +51,13 @@ describe("token", () => {
     tokenRows = 0;                        // the database now answers 'revoked'
     expect(await db.tokenValid(TOKEN)).toBe(false);
   });
-  it("a remembered token expires after 10 minutes", async () => {
+  it("a remembered token expires after 6 hours (11 Dec 2026; was 10 minutes, which woke Neon every 10 minutes while the worker was busy)", async () => {
     vi.useFakeTimers();
     expect(await db.tokenValid(TOKEN)).toBe(true);
-    vi.advanceTimersByTime(10 * 60_000 + 1000);
+    vi.advanceTimersByTime(6 * 60 * 60_000 - 60_000);
+    tokenRows = 0;
+    expect(await db.tokenValid(TOKEN)).toBe(true);              // still remembered a minute before the end
+    vi.advanceTimersByTime(60_000 + 1000);
     tokenRows = 0;
     expect(await db.tokenValid(TOKEN)).toBe(false);
   });
@@ -82,10 +85,13 @@ describe("pause switch", () => {
     await slow;
     expect(await db.isPaused()).toBe(true);
   });
-  it("is read again after 30 minutes", async () => {
+  it("is read again after 6 hours (11 Dec 2026; was 30 minutes)", async () => {
     vi.useFakeTimers();
     await db.isPaused();
-    vi.advanceTimersByTime(30 * 60_000 + 1000);
+    vi.advanceTimersByTime(6 * 60 * 60_000 - 60_000);
+    await db.isPaused();
+    expect(count(/key = 'paused'/)).toBe(1);
+    vi.advanceTimersByTime(60_000 + 1000);
     await db.isPaused();
     expect(count(/key = 'paused'/)).toBe(2);
   });
