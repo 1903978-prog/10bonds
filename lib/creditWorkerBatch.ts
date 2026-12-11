@@ -28,14 +28,15 @@ export const BATCH_LEASE_MINUTES = 6 * 60;            // a batch held by a serve
 export const HAND_OUT_MARGIN_MS = 30 * 60_000;        // a job is only handed out while its database lease has at least 30 minutes left
 export const MAX_PENDING_MS = 3 * 60 * 60_000;        // a finished result is written at the latest 3 hours after it arrived
 export const MAX_PENDING_ITEMS = 2 * BATCH_SIZE;
+export const MAX_WRITE_TRIES = 5;                     // a held result whose write keeps failing is dropped after 5 bursts (its job is researched again after the lease)
 
 export type Usage = { model: string; ms: number; tokensIn: number; tokensOut: number };
 export type Extra = { known: unknown; hints: unknown; bond: PublicBond | null };
 export type Handout = Claimed & Omit<Extra, "bond">;
 type Waiting = Claimed & Extra;
 type Pending =
-  | { kind: "complete"; at: number; workerId: string; isin: string; facts: ResearchFacts; usage: Usage; bond: PublicBond | null }
-  | { kind: "fail"; at: number; workerId: string; isin: string; error: string; usage: { model?: string; ms?: number } };
+  | { kind: "complete"; at: number; tries?: number; workerId: string; isin: string; facts: ResearchFacts; usage: Usage; bond: PublicBond | null }
+  | { kind: "fail"; at: number; tries?: number; workerId: string; isin: string; error: string; usage: { model?: string; ms?: number } };
 
 export type Deps = {
   claimJobs: (workerId: string, n: number, leaseMinutes: number) => Promise<Claimed[]>;
@@ -93,21 +94,29 @@ export function createBatcher(deps: Deps) {
   async function writePending(): Promise<void> {
     while (pending.length) {
       const p = pending[0];
-      if (p.kind === "complete") {
-        const r = await deps.completeJob(p.workerId, await deps.enrich(p.facts, p.bond), p.usage);
-        if (!r.ok) console.error(`[credit-batch] result for ${p.isin} not published: ${r.error}`);
-      } else {
-        const ok = await deps.failJob(p.workerId, p.isin, p.error, p.usage);
-        if (!ok) console.error(`[credit-batch] failure for ${p.isin} not recorded (job no longer held by ${p.workerId})`);
+      try {
+        if (p.kind === "complete") {
+          const r = await deps.completeJob(p.workerId, await deps.enrich(p.facts, p.bond), p.usage);
+          if (!r.ok) console.error(`[credit-batch] result for ${p.isin} not published: ${r.error}`);
+        } else {
+          const ok = await deps.failJob(p.workerId, p.isin, p.error, p.usage);
+          if (!ok) console.error(`[credit-batch] failure for ${p.isin} not recorded (job no longer held by ${p.workerId})`);
+        }
+      } catch (e) {
+        // A database error keeps the item for the next burst. One that keeps failing (a bad payload) is dropped after MAX_WRITE_TRIES, so it never blocks the
+        // items behind it or the next claim for good; its job stays leased and is researched again when the lease runs out.
+        p.tries = (p.tries ?? 0) + 1;
+        if (p.tries < MAX_WRITE_TRIES) throw e;
+        console.error(`[credit-batch] ${p.kind} for ${p.isin} dropped after ${p.tries} failed writes: ${(e as Error).message}`);
       }
-      pending.shift();                                   // only after its write: a database error keeps it for the next burst
+      pending.shift();
     }
     if (dirty.size && kb) {
       const keys = [...dirty];
       for (let i = 0; i < keys.length; i += 60) {
-        const chunk = keys.slice(i, i + 60);
-        await deps.kbPut(Object.fromEntries(chunk.map((k) => [k, JSON.parse(String(kb!.get(k)))])));   // the same object the worker sent
-        for (const k of chunk) dirty.delete(k);
+        const chunk = keys.slice(i, i + 60).filter((k) => typeof kb!.get(k) === "string");
+        if (chunk.length) await deps.kbPut(Object.fromEntries(chunk.map((k) => [k, JSON.parse(kb!.get(k) as string)])));   // the same object the worker sent
+        for (const k of keys.slice(i, i + 60)) dirty.delete(k);
       }
     }
     await deps.writeWorkers();
@@ -118,9 +127,12 @@ export function createBatcher(deps: Deps) {
     return serial(writePending);
   }
 
-  async function ensureKb(): Promise<Map<string, unknown>> {
-    if (!kb) kb = new Map(Object.entries(await deps.kbAll()));
-    return kb;
+  // One read even when two requests ask at once (a second read would replace the map and drop a write held in it).
+  let kbLoading: Promise<Map<string, unknown>> | null = null;
+  function ensureKb(): Promise<Map<string, unknown>> {
+    if (kb) return Promise.resolve(kb);
+    kbLoading ??= deps.kbAll().then((rows) => (kb = new Map(Object.entries(rows)))).finally(() => { kbLoading = null; });
+    return kbLoading;
   }
 
   function staleBatch(workerId: string): string[] {
@@ -167,7 +179,8 @@ export function createBatcher(deps: Deps) {
         if (closing) return null;
         const again = waiting.get(workerId);              // another ask of the same worker may have claimed meanwhile
         if (again?.jobs.length) return handOut(workerId, again);
-        await writePending();
+        // A write that fails here never stops the claim: research goes on and the held items are tried again in the next burst.
+        await writePending().catch((e) => console.error("[credit-batch] write failed:", (e as Error).message));
         if (stale.length) await deps.releaseJobs(workerId, stale);
         const claimed = await deps.claimJobs(workerId, BATCH_SIZE, BATCH_LEASE_MINUTES);
         if (!claimed.length) return null;
@@ -193,7 +206,7 @@ export function createBatcher(deps: Deps) {
     /** A finished result for a job held here: kept for the next burst (null = not held here, the caller publishes it directly as before). */
     complete(workerId: string, isin: string, facts: ResearchFacts, usage: Usage): { ok: true; queued: true } | null {
       const a = active.get(isin);
-      if (!a || a.workerId !== workerId) return null;
+      if (closing || !a || a.workerId !== workerId) return null;    // while stopping, results go straight to the database (the old path)
       active.delete(isin);
       pending.push({ kind: "complete", at: deps.now(), workerId, isin, facts, usage, bond: a.bond });
       if (oldPending()) void flush().catch((e) => console.error("[credit-batch] write failed:", (e as Error).message));
@@ -203,7 +216,7 @@ export function createBatcher(deps: Deps) {
     /** A job given back with a reason, for a job held here (false = not held here). */
     fail(workerId: string, isin: string, error: string, usage: { model?: string; ms?: number }): boolean {
       const a = active.get(isin);
-      if (!a || a.workerId !== workerId) return false;
+      if (closing || !a || a.workerId !== workerId) return false;
       active.delete(isin);
       pending.push({ kind: "fail", at: deps.now(), workerId, isin, error, usage });
       if (oldPending()) void flush().catch((e) => console.error("[credit-batch] write failed:", (e as Error).message));
@@ -234,8 +247,11 @@ export function createBatcher(deps: Deps) {
     /** Normal stop (SIGTERM): no new hand-outs, everything held is written, unstarted jobs go back to the queue. */
     async shutdown(): Promise<void> {
       closing = true;
+      // Unstarted jobs go back first and without waiting for a burst already queued (the 12-second stop may not leave time for both).
+      const now = [...waiting].map(([w, x]) => { waiting.delete(w); return deps.releaseJobs(w, x.jobs.map((j) => j.isin)); });
+      await Promise.all(now);
       await flush();
-      await releaseWaiting();
+      await releaseWaiting();                            // a batch claimed by a burst that was already running
     },
 
     flush,

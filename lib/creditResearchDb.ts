@@ -341,8 +341,9 @@ export async function writeRememberedWorkers(): Promise<void> {
       insert into app.credit_research_workers (worker_id, model, host, current_isin, stage, last_seen, version, diag)
       values (${workerId}, ${a.model}, ${a.host}, ${a.isin}, ${a.stage}, to_timestamp(${a.at / 1000}), ${a.version}, ${a.diag})
       on conflict (worker_id) do update set model = excluded.model, host = excluded.host, current_isin = excluded.current_isin, stage = excluded.stage,
-        last_seen = greatest(app.credit_research_workers.last_seen, excluded.last_seen),
-        version = coalesce(excluded.version, app.credit_research_workers.version), diag = coalesce(excluded.diag, app.credit_research_workers.diag)`;
+        last_seen = excluded.last_seen,
+        version = coalesce(excluded.version, app.credit_research_workers.version), diag = coalesce(excluded.diag, app.credit_research_workers.diag)
+      where app.credit_research_workers.last_seen is null or app.credit_research_workers.last_seen <= excluded.last_seen`;   // an older memory (e.g. the old machine's stop) never overwrites a newer row
   }
 }
 

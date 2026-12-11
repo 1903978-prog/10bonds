@@ -16,6 +16,7 @@ describe.skipIf(!url)("credit worker batch statements (real Postgres)", () => {
     const s = await accountsSql();
     await db.enqueueIsins([L[0]], false, 0);
     await s`delete from app.credit_research_jobs`;
+    await s`delete from app.credit_research_workers where worker_id in ('w-batch', 'w-other')`;
     await db.enqueueIsins(L.slice(0, 3), false, 2);
     await db.enqueueIsins(L.slice(3), false, 0);                 // two urgent jobs (P0): they come first
 
@@ -42,6 +43,10 @@ describe.skipIf(!url)("credit worker batch statements (real Postgres)", () => {
     await db.writeRememberedWorkers();
     const [w] = await s<{ current_isin: string; stage: string; version: string }[]>`select current_isin, stage, version from app.credit_research_workers where worker_id = 'w-batch'`;
     expect(w).toMatchObject({ current_isin: got[0].isin, stage: "extracting", version: "9" });
+    // (review) an older memory (the old machine's stop flush) never overwrites a newer row written by the new machine
+    await s`update app.credit_research_workers set stage = 'newer', last_seen = now() + interval '1 hour' where worker_id = 'w-batch'`;
+    await db.writeRememberedWorkers();
+    expect((await s<{ stage: string }[]>`select stage from app.credit_research_workers where worker_id = 'w-batch'`)[0].stage).toBe("newer");
 
     await db.kbPut({ "domain:batch-test": { site: "x.example" } });
     expect((await db.kbAll())["domain:batch-test"]).toEqual(JSON.stringify({ site: "x.example" }));   // existing behaviour: stored and read back as JSON text (the batcher matches it)
@@ -49,5 +54,6 @@ describe.skipIf(!url)("credit worker batch statements (real Postgres)", () => {
     expect(db.kbEntryValid("domain:ok", "text")).toBe(false);
     await s`delete from app.credit_worker_kb where key = 'domain:batch-test'`;
     await s`delete from app.credit_research_jobs`;
+    await s`delete from app.credit_research_workers where worker_id in ('w-batch', 'w-other')`;   // a future last_seen left here would win the other tests' "newest worker"
   });
 });

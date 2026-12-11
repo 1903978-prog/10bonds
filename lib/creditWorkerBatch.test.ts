@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./accounts", () => ({ accountsSql: async () => { throw new Error("no database in this test"); } }));
 vi.mock("./creditAnalysisDb", () => ({ loadCreditAnalysis: async () => null }));
 vi.mock("./bonds", () => ({ allBondIsinsForResearch: async () => [], loadBondsByIsin: async () => [] }));
-import { createBatcher, BATCH_SIZE, BATCH_LEASE_MINUTES, MAX_PENDING_MS, type Deps } from "./creditWorkerBatch";
+import { createBatcher, BATCH_SIZE, BATCH_LEASE_MINUTES, MAX_PENDING_MS, MAX_WRITE_TRIES, type Deps } from "./creditWorkerBatch";
 import type { ResearchFacts } from "./creditScoring";
 
 const isin = (i: number) => `XS${String(i).padStart(10, "0")}`;
@@ -20,12 +20,13 @@ function setup(queue = 1000) {
   const failed: string[] = [];
   const kbRows: Record<string, unknown> = { "domain:acme": { site: "acme.example" } };
   let breakWrites = false;
+  const poison = new Set<string>();                               // results whose write always fails (a bad payload)
   const rec = (fn: string, arg?: unknown) => calls.push({ fn, at: clock, arg });
   const deps: Deps = {
     claimJobs: async (w, n, lease) => { rec("claimJobs", { n, lease }); const out = []; for (let k = 0; k < n && next < queue; k++, next++) { held.set(isin(next), w); out.push({ isin: isin(next), priority: 0, attempts: 1, leaseMinutes: 15 }); } return out; },
     releaseJobs: async (w, list) => { rec("releaseJobs", list); let n = 0; for (const i of list) if (held.get(i) === w) { held.delete(i); n++; } return n; },
     heartbeat: async (w, i) => { rec("heartbeat", i); return held.get(i) === w; },
-    completeJob: async (w, f) => { rec("completeJob", f.isin); if (breakWrites) throw new Error("db down"); if (held.get(f.isin) !== w) return { ok: false, error: "job is not claimed by this worker", code: 409 }; held.delete(f.isin); published.push(f.isin); return { ok: true, duplicate: false, ir: [1, 2], br: [1, 2], status: "provisional" }; },
+    completeJob: async (w, f) => { rec("completeJob", f.isin); if (breakWrites) throw new Error("db down"); if (poison.has(f.isin)) throw new Error("constraint"); if (held.get(f.isin) !== w) return { ok: false, error: "job is not claimed by this worker", code: 409 }; held.delete(f.isin); published.push(f.isin); return { ok: true, duplicate: false, ir: [1, 2], br: [1, 2], status: "provisional" }; },
     failJob: async (w, i) => { rec("failJob", i); if (breakWrites) throw new Error("db down"); if (held.get(i) !== w) return false; held.delete(i); failed.push(i); return true; },
     kbAll: async () => { rec("kbAll"); return { ...kbRows }; },
     kbPut: async (e) => { rec("kbPut", Object.keys(e)); Object.assign(kbRows, e); return { saved: Object.keys(e).length, rejected: [] }; },
@@ -34,7 +35,7 @@ function setup(queue = 1000) {
     enrich: async (f) => f,
     now: () => clock,
   };
-  return { b: createBatcher(deps), calls, held, published, failed, kbRows, tick: (ms: number) => { clock += ms; }, now: () => clock, breakDb: (v: boolean) => { breakWrites = v; } };
+  return { poison, b: createBatcher(deps), calls, held, published, failed, kbRows, tick: (ms: number) => { clock += ms; }, now: () => clock, breakDb: (v: boolean) => { breakWrites = v; } };
 }
 
 /** Minutes (since start) in which the database was touched: a proxy for how often Neon is woken. */
@@ -165,5 +166,45 @@ describe("credit worker batches", () => {
     expect(t.kbRows["domain:ok"]).toBeUndefined();               // not yet in the database
     await t.b.flush();
     expect(t.kbRows["domain:ok"]).toEqual({ site: "ok.example" });
+  });
+
+  it("(review) one result that can never be written does not stop research: the next claim still works and the result is dropped after a few tries", async () => {
+    const t = setup();
+    const bad = (await t.b.next("w1"))!, good = (await t.b.next("w1"))!;
+    t.poison.add(bad.isin);
+    t.b.complete("w1", bad.isin, facts(bad.isin), usage);
+    t.b.complete("w1", good.isin, facts(good.isin), usage);
+    for (let k = 0; k < MAX_WRITE_TRIES - 1; k++) await expect(t.b.flush()).rejects.toThrow("constraint");
+    expect(t.published).toEqual([]);
+    await t.b.flush();                                             // the last try drops it and writes the one behind it
+    expect(t.published).toEqual([good.isin]);
+    expect(t.b.state().pending).toBe(0);
+    const u = setup();
+    const b2 = (await u.b.next("w1"))!;
+    u.poison.add(b2.isin);
+    u.b.complete("w1", b2.isin, facts(b2.isin), usage);
+    for (let k = 1; k < BATCH_SIZE; k++) await u.b.next("w1");     // use up the batch
+    expect(await u.b.next("w1")).not.toBeNull();                   // the burst's failed write did not block the claim
+    expect(u.calls.filter((c) => c.fn === "claimJobs")).toHaveLength(2);
+  });
+
+  it("(review) while stopping, results go straight to the database path, and unstarted jobs are released before anything is written", async () => {
+    const t = setup();
+    const a = (await t.b.next("w1"))!;
+    t.b.complete("w1", (await t.b.next("w1"))!.isin, facts(isin(1)), usage);
+    await t.b.shutdown();
+    const order = t.calls.filter((c) => c.fn === "releaseJobs" || c.fn === "completeJob").map((c) => c.fn);
+    expect(order[0]).toBe("releaseJobs");
+    expect(t.b.complete("w1", a.isin, facts(a.isin), usage)).toBeNull();
+    expect(t.b.fail("w1", a.isin, "x", {})).toBe(false);
+  });
+
+  it("(review) two first reads of the shared memory at once read it once and keep a write made meanwhile", async () => {
+    const t = setup();
+    const [r1] = await Promise.all([t.b.kbGet(["domain:acme"]), t.b.kbPut({ "domain:new": { site: "n.example" } }), t.b.kbGet(["domain:acme"])]);
+    expect(r1).toEqual({ "domain:acme": { site: "acme.example" } });
+    expect(t.calls.filter((c) => c.fn === "kbAll")).toHaveLength(1);
+    await t.b.flush();
+    expect(t.kbRows["domain:new"]).toEqual({ site: "n.example" });
   });
 });
