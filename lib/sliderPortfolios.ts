@@ -55,9 +55,15 @@ export function tileFigures(p: Pick<SliderPosition, "ytm" | "expectedLoss" | "un
   return { ret: `${p.ytm.toFixed(2)}%`, loss: `${p.expectedLoss.toFixed(2)}%` };
 }
 
-/** The tiles follow the stored position, except while a list worked out on the spot for this very position is on screen; an answer left over from another position never decides them. */
+/**
+ * The tiles follow the stored position (they move with the thumb at once) until the answer for this very position is on screen;
+ * from then on they show that answer's own figures, like the list, the Chart and Multi-year views and the phone results sheet.
+ * An answer left over from another position never decides them.
+ * Why (10 Dec 2026): the preloaded weekly snapshot (07 Dec prices) said 5.18% / 0.88% for Medium while the list under it, the same
+ * stored bonds on today's prices and risk scores, said 5.19% / 0.99%: one screen showed two figures under one label.
+ */
 export function tilesFromPosition(answer: { band?: { k: number; source?: string } } | null | undefined, mix: number): boolean {
-  return !(answer?.band?.source === "live" && answer.band.k === mix);
+  return answer?.band?.k !== mix;
 }
 
 const avg = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;

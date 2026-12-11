@@ -597,7 +597,8 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
   }, [canHeat, currency, size, heatMethod, heatBl]);
   const summary = list ? listSummary(list) : data?.summary;
   // Return and loss of every slider position come with the preloaded positions: the two boxes follow the thumb at once.
-  // A list worked out on the spot (blacklist, cold start) shows its own figures as they improve; a stored one shows the preloaded exact figures.
+  // Once the answer for this position is on screen (worked out on the spot, or a stored list served on today's prices), the tiles show
+  // that list's own figures, the same as the list, the Chart and Multi-year views and the phone sheet: one figure per label on one screen.
   const bandPos = simple && mode === "portfolio" ? positions?.[mix - 1] : undefined;
   const num1 = (x: number) => x.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const bandCaption: ReactNode | undefined = bandPos?.band
@@ -616,7 +617,7 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
         return bandPos.adjusted ? <>{text} · <span title={t.adjustedTip} className="border-b border-dotted border-mute" data-testid="adjusted-badge">{t.adjusted}</span></> : text;
       })()
     : undefined;
-  // The worked-out list's own figures only count while that answer is for this position; an answer still on screen from another position never decides the tiles.
+  // The list's own figures only count while that answer is for this position; an answer still on screen from another position never decides the tiles.
   const live = simple && paid && mode === "portfolio" && tilesFromPosition(data, mix) ? tileFigures(positions?.[mix - 1]) : null;
   // Production engine: the position's Portfolio Efficiency figures (stored with the list); shown to paid plans and the admin like the two boxes above.
   const effNode: ReactNode = bandPos?.eff && (paid || isAdmin) ? <PortfolioEfficiency eff={bandPos.eff} lang={lang} /> : undefined;
