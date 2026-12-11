@@ -9,7 +9,7 @@ type PlanText = { name: string; tagline: string; extra: string[]; soon: string[]
 const en = {
   title: "Simple plans",
   lead: "Start with a free account. Upgrade for more tools. Cancel anytime.",
-  visitor: "Without an account you can try the search and see the 10 bonds' return, term and risk; the names show with a free account.",
+  visitor: "Without an account you can try the search and see the 10 bonds' return, duration and risk; the names show with a free account.",
   paid: "Thank you. Your payment went through; your plan is active within a minute (refresh if it still shows the old plan).",
   cancelled: "Payment cancelled. Nothing was charged.",
   pastDue: ["Your last payment failed. Please update your card on your ", "profile page", "."],
@@ -40,7 +40,7 @@ export type PricingText = typeof en;
 const it: PricingText = {
   title: "Piani semplici",
   lead: "Inizia con un account gratuito. Passa al piano superiore per più strumenti. Disdici quando vuoi.",
-  visitor: "Senza account puoi provare la ricerca e vedere rendimento, durata e rischio dei 10 bond; i nomi compaiono con un account gratuito.",
+  visitor: "Senza account puoi provare la ricerca e vedere rendimento, duration e rischio dei 10 bond; i nomi compaiono con un account gratuito.",
   paid: "Grazie. Il pagamento è andato a buon fine; il piano è attivo entro un minuto (ricarica la pagina se vedi ancora il piano precedente).",
   cancelled: "Pagamento annullato. Non è stato addebitato nulla.",
   pastDue: ["L'ultimo pagamento non è andato a buon fine. Aggiorna la carta nella ", "pagina profilo", "."],
@@ -70,7 +70,7 @@ const it: PricingText = {
 const fr: PricingText = {
   title: "Des offres simples",
   lead: "Commencez avec un compte gratuit. Passez à une offre payante pour plus d'outils. Résiliable à tout moment.",
-  visitor: "Sans compte, vous pouvez essayer la recherche et voir le rendement, la durée et le risque des 10 obligations ; les noms s'affichent avec un compte gratuit.",
+  visitor: "Sans compte, vous pouvez essayer la recherche et voir le rendement, la duration et le risque des 10 obligations ; les noms s'affichent avec un compte gratuit.",
   paid: "Merci. Votre paiement est passé ; votre offre est active en moins d'une minute (actualisez si l'ancienne offre s'affiche encore).",
   cancelled: "Paiement annulé. Rien n'a été débité.",
   pastDue: ["Votre dernier paiement a échoué. Mettez à jour votre carte sur votre ", "page profil", "."],
@@ -100,7 +100,7 @@ const fr: PricingText = {
 const de: PricingText = {
   title: "Einfache Tarife",
   lead: "Starten Sie mit einem kostenlosen Konto. Upgraden Sie für mehr Werkzeuge. Jederzeit kündbar.",
-  visitor: "Ohne Konto können Sie die Suche testen und Rendite, Laufzeit und Risiko der 10 Anleihen sehen; die Namen erscheinen mit einem kostenlosen Konto.",
+  visitor: "Ohne Konto können Sie die Suche testen und Rendite, Duration und Risiko der 10 Anleihen sehen; die Namen erscheinen mit einem kostenlosen Konto.",
   paid: "Danke. Ihre Zahlung ist eingegangen; Ihr Tarif ist innerhalb einer Minute aktiv (neu laden, falls noch der alte angezeigt wird).",
   cancelled: "Zahlung abgebrochen. Es wurde nichts abgebucht.",
   pastDue: ["Ihre letzte Zahlung ist fehlgeschlagen. Bitte aktualisieren Sie Ihre Karte auf Ihrer ", "Profilseite", "."],
