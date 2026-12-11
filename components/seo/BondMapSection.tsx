@@ -14,11 +14,14 @@ export default async function BondMapSection({ locale, text }: { locale: string;
   const loc = NUM[locale];
   const n = (v: number) => v.toLocaleString(loc);
   const all = bondMap(data.bonds);
-  const tabs = [{ key: "all", label: text.all, map: all }];
+  // One currency first (11 Dec 2026): "All" mixes EUR and USD yields, so a cell's median can make a higher risk look cheaper
+  // than a lower one. EUR opens by default; "All" stays as the last tab.
+  const tabs: { key: string; label: string; map: typeof all }[] = [];
   for (const c of ["EUR", "USD"]) {
     const m = bondMap(data.bonds.filter((b) => b.currency === c));
     if (m.bonds >= MIN_TAB) tabs.push({ key: c, label: c, map: m });
   }
+  tabs.push({ key: "all", label: text.all, map: all });
   const asOf = data.asOf ? formatDate(data.asOf) : null;
   const shown = all.bonds;
   // Everything else in the copy: no current yield, matured, stale price or a structure the main app cannot model.
