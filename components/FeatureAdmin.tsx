@@ -110,7 +110,7 @@ export default function FeatureAdmin() {
           {state === "saving" ? "Saving…" : state === "saved" ? "Saved ✓" : state === "error" ? <span className="text-red-700">Could not save</span> : state === "load" ? <span className="text-red-700">Could not load</span> : ""}
         </span>
       </div>
-      <p className="text-sm text-mute">The Plans page lists the ticked features of each plan. Visitors without an account always see the top 3 only. Pro also needs your approval at <Link href="/admin/pro" className="text-accent">Professional access</Link>.</p>
+      <p className="text-sm text-mute">The Plans page lists the ticked features of each plan. Visitors without an account see the 10 rows without names. Pro also needs your approval at <Link href="/admin/pro" className="text-accent">Professional access</Link>.</p>
       {numbers}
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {table(true)}

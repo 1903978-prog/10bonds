@@ -67,7 +67,9 @@ export async function benchmarkMatch(etf: { risk: number; duration: number }): P
   for (const c of cands.filter((c) => c.gap <= best + RISK_SLACK)) {
     const d = await describe(c.p);
     if (!d || d.duration == null || !d.bonds.length) continue;
-    const dg = Math.abs(d.duration - etf.duration);
+    // A list whose bonds all still trade beats one that lost some since the weekly snapshot when their durations are within a year (11 Dec 2026: the closest
+    // match had 8 of its 10 bonds left, so the home page kept its old stored list).
+    const dg = Math.abs(d.duration - etf.duration) + (d.bonds.length < c.p.isins.length ? 1 : 0);
     if (dg < outGap) { out = { ...d, term: c.term }; outGap = dg; }
   }
   return out;

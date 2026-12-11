@@ -18,7 +18,7 @@ export type Feature = {
 const t = (free: boolean, plus: boolean, premium: boolean, pro: boolean): Ticks => ({ free, plus, premium, pro });
 
 export const FEATURES = [
-  { key: "full_top10", admin: "Full top 10 (visitors without an account see 3)", built: true, ticks: t(true, true, true, true) },
+  { key: "full_top10", admin: "Full top 10 with names (visitors without an account see the 10 rows without names)", built: true, ticks: t(true, true, true, true) },
   { key: "isin", admin: "ISIN codes, bond name, coupon, maturity", built: true, ticks: t(true, true, true, true) },
   { key: "portfolio_sim", admin: "Portfolio figures (averages, expected loss)", built: true, ticks: t(true, true, true, true) },
   { key: "bond_page_full", admin: "Return and rank on each bond page", built: true, ticks: t(true, true, true, true) },
@@ -72,10 +72,11 @@ export const ALL_FEATURES: FeatureKey[] = FEATURES.filter((f) => f.built).map((f
  * joins a group here and the page keeps its size. A built feature in no group falls into "And more".
  */
 export const MAX_PLAN_LINES = 7;
-type Group = { keys: FeatureKey[]; label: Record<Lang, string> };
+// `partial`: the line shown when the plan has only the group's first key and none of the others (10 Dec 2026: Free listed "charts and heat map" while its charts are blurred).
+type Group = { keys: FeatureKey[]; label: Record<Lang, string>; partial?: Record<Lang, string> };
 const GROUPS: Group[] = [
   { keys: ["full_top10", "isin", "bond_page_full"], label: { en: "Full top 10 with ISIN, coupon, maturity", it: "Top 10 completa con ISIN, cedola, scadenza", fr: "Top 10 complet avec ISIN, coupon, échéance", de: "Volle Top 10 mit ISIN, Kupon, Fälligkeit" } },
-  { keys: ["portfolio_sim", "loss_chart", "multi_chart", "heat_map"], label: { en: "Portfolio figures, charts and heat map", it: "Cifre del portafoglio, grafici e mappa di calore", fr: "Chiffres du portefeuille, graphiques et carte thermique", de: "Portfolio-Kennzahlen, Diagramme und Heatmap" } },
+  { keys: ["portfolio_sim", "loss_chart", "multi_chart", "heat_map"], label: { en: "Portfolio figures, charts and heat map", it: "Cifre del portafoglio, grafici e mappa di calore", fr: "Chiffres du portefeuille, graphiques et carte thermique", de: "Portfolio-Kennzahlen, Diagramme und Heatmap" }, partial: { en: "Portfolio figures", it: "Cifre del portafoglio", fr: "Chiffres du portefeuille", de: "Portfolio-Kennzahlen" } },
   { keys: ["unlimited_single", "unlimited_portfolio"], label: { en: "Unlimited searches", it: "Ricerche illimitate", fr: "Recherches illimitées", de: "Unbegrenzte Suchen" } },
   { keys: ["exact_year"], label: { en: "Pick an exact year (1 to 15) as the horizon", it: "Scegli un anno preciso (1-15) come orizzonte", fr: "Choisissez une année précise (1 à 15) comme horizon", de: "Genaues Jahr (1 bis 15) als Horizont wählen" } },
   { keys: ["isin_search"], label: { en: "Search any bond by ISIN", it: "Cerca qualsiasi bond per ISIN", fr: "Recherche de toute obligation par ISIN", de: "Jede Anleihe per ISIN suchen" } },
@@ -101,7 +102,7 @@ export function planLines(
   const prev = new Set(i > 0 ? featuresOf(m, FEATURE_PLANS[i - 1]) : []);
   const fresh = (k: FeatureKey) => mine.has(k) && !prev.has(k);
   const lines: string[] = plan === "free" ? [] : [words.everything[plan]];
-  for (const g of GROUPS) if (g.keys.some(fresh)) lines.push(g.label[lang]);
+  for (const g of GROUPS) if (g.keys.some(fresh)) lines.push(g.partial && mine.has(g.keys[0]) && g.keys.slice(1).every((k) => !mine.has(k)) ? g.partial[lang] : g.label[lang]);
   const grouped = new Set(GROUPS.flatMap((g) => g.keys));
   if (FEATURES.some((f) => f.built && !grouped.has(f.key) && fresh(f.key))) lines.push(MORE[lang]);
   if (plan === "free" && !mine.has("loss_chart")) lines.push(BLURRED[lang]);
