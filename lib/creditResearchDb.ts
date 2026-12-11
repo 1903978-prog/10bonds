@@ -231,9 +231,12 @@ const hash = (t: string) => createHash("sha256").update(t).digest("hex");
  * job (enqueue, retry after a failure) clears what must be fresh, so a switch or a job takes effect on the next ask. The memory is per process: it is NOT shared between machines. Normally one machine serves the site; during a Fly blue-green release the new machine starts with an empty memory and
  * the old one is destroyed after the switch, so nothing stale survives it. If a second machine ever serves at the same time, an admin action on one machine reaches the other only when its entries expire
  * (token 10 min, no-job-waiting 10 min, pause switch 30 min); the database always holds the truth.
- * Limit: a token revoked directly in the database (not through the admin route) keeps working for up to 10 minutes.
+ * Limit: a token revoked directly in the database (not through the admin route) keeps working for up to 6 hours (11 Dec 2026; was 10 minutes). Revoke through Admin > Credit Research.
  */
-const TOKEN_OK_MS = 10 * 60_000, PAUSE_MS = 30 * 60_000, IDLE_MS = 10 * 60_000, TOUCH_MS = 30 * 60_000;
+// 11 Dec 2026 (Neon cost, Livio's fix 1): the token and the pause switch are remembered 6 hours (were 10 and 30 minutes). A 10-minute token re-check alone woke Neon
+// every 10 minutes while the worker was busy. Pausing, resuming and revoking through the admin routes still take effect on the next ask (they clear this memory).
+export const TOKEN_OK_MS = 6 * 60 * 60_000, PAUSE_MS = 6 * 60 * 60_000;
+const IDLE_MS = 10 * 60_000, TOUCH_MS = 30 * 60_000;
 type Ask = { at: number; model: string; host: string; stage: string | null; version: string | null; diag: string | null; isin: string | null };
 const memo = { tokens: new Map<string, number>(), paused: null as { v: boolean; at: number } | null, idleUntil: 0, idleGen: 0, touched: new Map<string, { key: string; at: number }>(), lastAsk: new Map<string, Ask>(), gen: 0 };
 export function forgetWorkerMemo(): void { memo.gen++; memo.idleGen++; memo.tokens.clear(); memo.paused = null; memo.idleUntil = 0; memo.touched.clear(); }
@@ -285,12 +288,22 @@ export async function kbGet(keys: string[]): Promise<Record<string, unknown>> {
   const rows = await s<{ key: string; value: unknown }[]>`select key, value from app.credit_worker_kb where key in ${s(ok)}`;
   return Object.fromEntries(rows.map((r) => [r.key, r.value]));
 }
+/** True when a shared-memory entry may be stored (key pattern, a JSON object, at most 200 kB). */
+export function kbEntryValid(k: string, v: unknown): boolean {
+  return KB_KEY.test(k) && v !== null && typeof v === "object" && JSON.stringify(v).length <= KB_MAX_BYTES;
+}
+/** The whole shared memory (about 45 kB, 11 Dec 2026): read once per burst so the worker's per-job reads are answered from memory. */
+export async function kbAll(): Promise<Record<string, unknown>> {
+  const s = await sql();
+  const rows = await s<{ key: string; value: unknown }[]>`select key, value from app.credit_worker_kb`;
+  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+}
 export async function kbPut(entries: Record<string, unknown>): Promise<{ saved: number; rejected: string[] }> {
   const s = await sql();
   let saved = 0; const rejected: string[] = [];
   for (const [k, v] of Object.entries(entries).slice(0, 60)) {
     const json = JSON.stringify(v ?? null);
-    if (!KB_KEY.test(k) || v === null || typeof v !== "object" || json.length > KB_MAX_BYTES) { rejected.push(k.slice(0, 60)); continue; }
+    if (!kbEntryValid(k, v)) { rejected.push(k.slice(0, 60)); continue; }
     await s`insert into app.credit_worker_kb (key, value, updated_at) values (${k}, ${json}::jsonb, now()) on conflict (key) do update set value = excluded.value, updated_at = now()`;
     saved++;
   }
@@ -313,6 +326,26 @@ export async function setPaused(p: boolean): Promise<void> {
 }
 
 const clean = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
+
+/** Remembers a worker's ask in memory only (the monitoring reads it); the database row is written with the next burst (lib/creditWorkerBatch.ts). */
+export function noteWorker(workerId: string, info: { model?: unknown; host?: unknown; isin?: string | null; stage?: unknown; version?: unknown; diag?: unknown }): void {
+  const prev = memo.lastAsk.get(clean(workerId, 60));
+  memo.lastAsk.set(clean(workerId, 60), { at: Date.now(), model: clean(info.model, 80) || prev?.model || "", host: clean(info.host, 80) || prev?.host || "", stage: clean(info.stage, 40) || null, version: clean(info.version, 30) || prev?.version || null, diag: clean(info.diag, 600) || prev?.diag || null, isin: info.isin ?? null });
+  if (info.isin) memo.touched.delete(workerId);                      // after a job the next idle write records the idle state again
+}
+/** Writes the newest remembered ask of every worker to its row (one statement per worker), during a burst. */
+export async function writeRememberedWorkers(): Promise<void> {
+  const s = await sql();
+  for (const [workerId, a] of memo.lastAsk) {
+    await s`
+      insert into app.credit_research_workers (worker_id, model, host, current_isin, stage, last_seen, version, diag)
+      values (${workerId}, ${a.model}, ${a.host}, ${a.isin}, ${a.stage}, to_timestamp(${a.at / 1000}), ${a.version}, ${a.diag})
+      on conflict (worker_id) do update set model = excluded.model, host = excluded.host, current_isin = excluded.current_isin, stage = excluded.stage,
+        last_seen = excluded.last_seen,
+        version = coalesce(excluded.version, app.credit_research_workers.version), diag = coalesce(excluded.diag, app.credit_research_workers.diag)
+      where app.credit_research_workers.last_seen is null or app.credit_research_workers.last_seen <= excluded.last_seen`;   // an older memory (e.g. the old machine's stop) never overwrites a newer row
+  }
+}
 
 export async function touchWorker(workerId: string, info: { model?: unknown; host?: unknown; isin?: string | null; stage?: unknown; version?: unknown; diag?: unknown }) {
   memo.lastAsk.set(clean(workerId, 60), { at: Date.now(), model: clean(info.model, 80), host: clean(info.host, 80), stage: clean(info.stage, 40) || null, version: clean(info.version, 30) || null, diag: clean(info.diag, 600) || null, isin: info.isin ?? null });
@@ -350,6 +383,38 @@ export async function claimJob(workerId: string): Promise<Claimed | null> {
       attempts = j.attempts + 1, stage = 'claimed', updated_at = now()
     from pick where j.isin = pick.isin returning j.isin, j.priority, j.attempts`;
   return j ? { isin: j.isin, priority: j.priority, attempts: j.attempts, leaseMinutes: LEASE_MINUTES } : null;
+}
+
+/**
+ * Batch claim (11 Dec 2026, Neon cost): up to `n` jobs in one statement, all leased for `leaseMinutes`. The site then hands them out one by one from memory
+ * (lib/creditWorkerBatch.ts), so a busy worker no longer writes to the database for every job and every 2-minute heartbeat. Same order and aging as claimJob.
+ */
+export async function claimJobs(workerId: string, n: number, leaseMinutes: number): Promise<Claimed[]> {
+  const s = await sql();
+  await s`insert into app.credit_research_workers (worker_id) values (${workerId}) on conflict (worker_id) do nothing`;
+  // FOR UPDATE does not allow a window function, so the order keys come back with each row and the batch is put in order here.
+  const rows = await s<{ isin: string; priority: number; attempts: number; score: number; ax: boolean; lx: Date | null }[]>`
+    with pick as (
+      select isin, extract(epoch from now() - created_at) / 3600.0 - ${AGING_HOURS_PER_PRIORITY} * priority as score, account_exposed as ax, last_exposed_at as lx
+      from app.credit_research_jobs
+      where (status = 'queued' and next_attempt_at <= now() and attempts < ${MAX_ATTEMPTS}) or (status = 'processing' and lease_until < now() and attempts < ${MAX_ATTEMPTS})
+      order by (extract(epoch from now() - created_at) / 3600.0 - ${AGING_HOURS_PER_PRIORITY} * priority) desc, account_exposed desc, last_exposed_at desc
+      limit ${n} for update skip locked)
+    update app.credit_research_jobs j set status = 'processing', claimed_by = ${workerId}, claimed_at = now(), lease_until = now() + ${leaseMinutes} * interval '1 minute',
+      attempts = j.attempts + 1, stage = 'claimed', updated_at = now()
+    from pick where j.isin = pick.isin returning j.isin, j.priority, j.attempts, pick.score, pick.ax, pick.lx`;
+  const t = (d: Date | null) => (d ? new Date(d).getTime() : Infinity); // Postgres puts nulls first in a descending order
+  return [...rows].sort((a, b) => Number(b.score) - Number(a.score) || Number(b.ax) - Number(a.ax) || t(b.lx) - t(a.lx))
+    .map((j) => ({ isin: j.isin, priority: j.priority, attempts: j.attempts, leaseMinutes: LEASE_MINUTES }));
+}
+/** Gives batch jobs that were never handed to the worker back to the queue, without counting the attempt (a release or a stale batch). */
+export async function releaseJobs(workerId: string, isins: string[]): Promise<number> {
+  if (!isins.length) return 0;
+  const s = await sql();
+  const r = await s`update app.credit_research_jobs set status = 'queued', attempts = greatest(0, attempts - 1), claimed_by = null, lease_until = null, stage = null, updated_at = now()
+    where isin in ${s(isins)} and status = 'processing' and claimed_by = ${workerId} returning 1`;
+  if (r.length) wakeIdleWorker();
+  return r.length;
 }
 
 export async function heartbeat(workerId: string, isin: string, stage: string): Promise<boolean> {

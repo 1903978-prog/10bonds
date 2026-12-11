@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { failJob } from "@/lib/creditResearchDb";
 import { workerGate } from "@/lib/creditWorkerAuth";
 import { isIsin } from "@/lib/creditResearchSchema";
+import { creditBatch } from "@/lib/creditWorkerBatch";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,9 @@ export async function POST(req: Request) {
   if (g instanceof NextResponse) return g;
   const { workerId, body } = g;
   if (!isIsin(body.isin)) return NextResponse.json({ error: "isin" }, { status: 400 });
-  const ok = await failJob(workerId, body.isin, String(body.error ?? "unknown error"), { model: typeof body.model === "string" ? body.model : undefined, ms: typeof body.ms === "number" ? body.ms : undefined });
+  const usage = { model: typeof body.model === "string" ? body.model : undefined, ms: typeof body.ms === "number" ? body.ms : undefined };
+  // 11 Dec 2026 (Neon cost): a job held in this server's batch is given back with the next burst.
+  if (creditBatch().fail(workerId, body.isin, String(body.error ?? "unknown error"), usage)) return NextResponse.json({ ok: true });
+  const ok = await failJob(workerId, body.isin, String(body.error ?? "unknown error"), usage);
   return NextResponse.json({ ok }, { status: ok ? 200 : 409 });
 }
