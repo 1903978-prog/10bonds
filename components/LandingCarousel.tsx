@@ -27,7 +27,7 @@ function inner(title: ReactNode, children: ReactNode, long?: boolean) {
     <>
       {/* The action title, headline size (the owner, 25/10/2026), one line. */}
       {/* A long title wraps to two smaller lines inside the same fixed-height slot, so no slide shifts. */}
-      <h2 className={`flex h-[30px] items-center font-bold leading-tight tracking-[-0.02em] sm:h-[34px] lg:h-[38px] ${long ? "text-[12px] leading-[1.15] min-[400px]:text-[13px] sm:text-[14px] lg:text-[16px]" : "truncate text-[19px] min-[400px]:text-[21px] sm:text-[24px] lg:text-[26px]"}`} style={{ color: NAVY }}>{long ? <span className="line-clamp-2">{title}</span> : title}</h2>
+      <h2 className={`flex h-[30px] items-center font-bold leading-tight tracking-[-0.02em] sm:h-[34px] lg:h-[38px] ${long ? "text-[12px] leading-[1.15] min-[400px]:text-[13px] sm:text-[14px] lg:text-[16px]" : "truncate text-[19px] min-[400px]:text-[21px] sm:text-[24px] lg:text-[26px]"}`} style={{ color: "var(--land-navy, #112D3B)" }}>{long ? <span className="line-clamp-2">{title}</span> : title}</h2>
       <div className="mt-3 flex min-h-0 flex-1 flex-col">{children}</div>
     </>
   );
@@ -82,7 +82,7 @@ export default function LandingCarousel({ t, slides }: { t: LandingText; slides:
       {([-1, 1] as const).map((d) => (
         <button key={d} type="button" onClick={() => go(at + d)} aria-label={d < 0 ? t.carousel.prev : t.carousel.next} data-testid={d < 0 ? "carousel-prev" : "carousel-next"}
           className={`absolute top-[calc(50%-12px)] grid h-7 w-7 lg:h-8 lg:w-8 -translate-y-1/2 place-items-center rounded-full border border-[#e3ebe7] bg-white text-[18px] leading-none shadow-[0_4px_14px_rgba(17,45,59,0.14)] transition hover:bg-[#F7F9F8] ${d < 0 ? "-left-3.5 lg:-left-4" : "-right-3.5 lg:-right-4"}`}
-          style={{ color: NAVY }}>
+          style={{ color: "var(--land-navy, #112D3B)" }}>
           <span aria-hidden className="-mt-0.5">{d < 0 ? "‹" : "›"}</span>
         </button>
       ))}

@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Colours as RGB triplets so Tailwind opacity (text-ink/60, border-line/70) keeps working. Light is the default; the toggle in the header adds html.dark. */
+:root { --c-ink: 29 29 31; --c-mute: 99 99 104; --c-line: 229 229 234; --c-canvas: 245 245 247; --c-accent: 0 102 204; --c-soft: 232 241 251; color-scheme: light; }
+html.dark { --c-ink: 245 245 247; --c-mute: 161 161 166; --c-line: 58 58 60; --c-canvas: 18 18 20; --c-accent: 77 163 255; --c-soft: 28 44 66; color-scheme: dark; }
+/* Dark theme: the fixed colours that the variables do not reach (white cards, grey tints, dark buttons, pale status chips). */
+html.dark .bg-white { background-color: #1c1c1e; }
+html.dark .bg-ink { background-color: #3a3a3c; }
+html.dark .bg-black\/5, html.dark .bg-black\/\[0\.03\], html.dark .bg-black\/\[0\.04\] { background-color: rgb(255 255 255 / 0.08); }
+html.dark .hover\:bg-black\/5:hover { background-color: rgb(255 255 255 / 0.12); }
+html.dark .border-black\/10, html.dark .border-black\/5 { border-color: rgb(255 255 255 / 0.14); }
+html.dark input, html.dark select, html.dark textarea { background-color: #2c2c2e; color: #f5f5f7; border-color: #48484a; }
+html.dark input[type="range"].slider { background: linear-gradient(to right, #4da3ff 0%, #4da3ff var(--fill, 50%), #48484a var(--fill, 50%), #48484a 100%); }
 html { -webkit-font-smoothing: antialiased; }
 /* Phones: the page is fixed to the screen. A finger can scroll up and down but never drags the page sideways. */
 html { overflow-x: hidden; overscroll-behavior-x: none; touch-action: pan-y; max-width: 100%; }
@@ -157,3 +168,21 @@ html:has(.report) body { overflow-x: clip; }
 /* Room for the cookie bar from the first paint (see layout.tsx); the bar replaces it with its exact height. */
 html[data-cookie] body { padding-bottom: 96px; }
 @media (max-width: 639px) { html[data-cookie] body { padding-bottom: 112px; } }
+html.dark .logo-green { fill: #5fbf88; }
+/* Dark theme: fixed hex colours used in components (text, surfaces, borders). */
+html.dark .text-\[\#132D3B\] { color:#f5f5f7; }
+html.dark .text-\[\#1d1d1f\] { color:#f5f5f7; }
+html.dark .text-\[\#52666F\] { color:#a1a1a6; }
+html.dark .text-\[\#55555b\] { color:#a1a1a6; }
+html.dark .text-\[\#6b6b72\] { color:#a1a1a6; }
+html.dark .bg-\[\#f5f5f7\] { background-color:#2c2c2e; }
+html.dark .bg-\[\#F5F5F7\] { background-color:#2c2c2e; }
+html.dark .bg-\[\#f7f7f9\] { background-color:#2c2c2e; }
+html.dark .bg-\[\#F7F9F8\] { background-color:#2c2c2e; }
+html.dark .bg-\[\#EDF6F1\] { background-color:#2c2c2e; }
+html.dark .bg-\[\#e5e5ea\] { background-color:#2c2c2e; }
+html.dark .border-\[\#e3ebe7\] { border-color:#3a3a3c; }
+html.dark .border-\[\#e5e5ea\] { border-color:#3a3a3c; }
+html.dark .border-\[\#cfe6da\] { border-color:#3a3a3c; }
+html.dark { --land-navy: #f5f5f7; --land-mute: #a1a1a6; --land-green: #5fbf88; }
+html.dark [class*="bg-white/"] { background-color: rgb(28 28 30 / 0.9); }

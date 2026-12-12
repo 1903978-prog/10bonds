@@ -281,12 +281,21 @@ export async function tokenValid(authHeader: string | null): Promise<boolean> {
 /** Shared memory of the research workers (verified issuer websites, dead hosts, cited figures per issuer). Small JSON values under short keys; the worker keeps a local copy as a fallback. */
 export const KB_KEY = /^(domain|dead|fin|skill):[A-Za-z0-9._:-]{2,120}$/;
 const KB_MAX_BYTES = 200_000;
+/**
+ * 11 Dec 2026: until today every shared-memory value was stored as a JSON string (text that contains JSON), not as an object (230 of 230 rows),
+ * so the worker read `value.site` / `value.records` on a string and never got the shared memory back. New writes store the object; rows written
+ * before are read as the object they contain. No stored row is changed.
+ */
+export function kbValue(v: unknown): unknown {
+  if (typeof v !== "string") return v;
+  try { const o = JSON.parse(v); return o !== null && typeof o === "object" ? o : v; } catch { return v; }
+}
 export async function kbGet(keys: string[]): Promise<Record<string, unknown>> {
   const s = await sql();
   const ok = keys.filter((k) => KB_KEY.test(k)).slice(0, 60);
   if (!ok.length) return {};
   const rows = await s<{ key: string; value: unknown }[]>`select key, value from app.credit_worker_kb where key in ${s(ok)}`;
-  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  return Object.fromEntries(rows.map((r) => [r.key, kbValue(r.value)]));
 }
 /** True when a shared-memory entry may be stored (key pattern, a JSON object, at most 200 kB). */
 export function kbEntryValid(k: string, v: unknown): boolean {
@@ -296,15 +305,15 @@ export function kbEntryValid(k: string, v: unknown): boolean {
 export async function kbAll(): Promise<Record<string, unknown>> {
   const s = await sql();
   const rows = await s<{ key: string; value: unknown }[]>`select key, value from app.credit_worker_kb`;
-  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  return Object.fromEntries(rows.map((r) => [r.key, kbValue(r.value)]));
 }
 export async function kbPut(entries: Record<string, unknown>): Promise<{ saved: number; rejected: string[] }> {
   const s = await sql();
   let saved = 0; const rejected: string[] = [];
   for (const [k, v] of Object.entries(entries).slice(0, 60)) {
-    const json = JSON.stringify(v ?? null);
     if (!kbEntryValid(k, v)) { rejected.push(k.slice(0, 60)); continue; }
-    await s`insert into app.credit_worker_kb (key, value, updated_at) values (${k}, ${json}::jsonb, now()) on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    // The object itself (s.json), not JSON text cast to jsonb: postgres.js sends a jsonb parameter through JSON.stringify, so text came out as a JSON string (11 Dec 2026).
+    await s`insert into app.credit_worker_kb (key, value, updated_at) values (${k}, ${s.json(v as never)}, now()) on conflict (key) do update set value = excluded.value, updated_at = now()`;
     saved++;
   }
   return { saved, rejected };
