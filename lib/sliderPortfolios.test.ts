@@ -90,10 +90,16 @@ describe("slider positions (exact efficient frontier)", () => {
 });
 
 describe("tilesFromPosition", () => {
-  it("follows the stored position unless a live list for this position is on screen", () => {
+  it("follows the stored position until the answer for this position is on screen", () => {
     expect(tilesFromPosition(null, 14)).toBe(true);
+    expect(tilesFromPosition({}, 14)).toBe(true);
     expect(tilesFromPosition({ band: { k: 26, source: "live" } }, 14)).toBe(true);
-    expect(tilesFromPosition({ band: { k: 14, source: "stored" } }, 14)).toBe(true);
+    expect(tilesFromPosition({ band: { k: 26, source: "stored" } }, 14)).toBe(true);
     expect(tilesFromPosition({ band: { k: 14, source: "live" } }, 14)).toBe(false);
+  });
+  it("shows the list's own figures for a stored list on screen, so tiles and list never disagree (10 Dec 2026)", () => {
+    // Medium on 10 Dec 2026: snapshot 5.18% / 0.88% (07 Dec prices), the same stored bonds on today's data 5.19% / 0.99%.
+    expect(tilesFromPosition({ band: { k: 15, source: "stored" } }, 15)).toBe(false);
+    expect(tileFigures({ ytm: 5.17509, expectedLoss: 0.884565, unavailable: false })).toEqual({ ret: "5.18%", loss: "0.88%" });
   });
 });
