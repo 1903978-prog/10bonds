@@ -128,6 +128,7 @@ async function reload() {
   // 13 Dec 2026 (Livio: "load only the columns needed"): the copy has ~80 columns; the site uses SITE_COLUMNS. Only those that exist are read,
   // so a column the copy gains later (dormant, coupon_type ...) is picked up without a change here. Rows and filters are unchanged.
   const cols = await siteColumns(client);
+  if (!cols.length) throw new Error("Bond table columns could not be read (public.public_bonds not visible)");
   const rows = (await client`
     select ${client(cols)} from public_bonds
     where gross_ytm is not null and modified_duration is not null
