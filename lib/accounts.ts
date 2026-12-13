@@ -2,6 +2,7 @@ import { emailConfigured } from "./email";
 import { makeSettingsCache } from "./settingsCache";
 import { purgeUnconfirmed } from "./unconfirmedPurge";
 import postgres from "postgres";
+import { metered } from "./readMeter";
 import { accountsUrl } from "./pgUrl";
 import type { Tier } from "./types";
 import { ensureLinks } from "./dbLinks";
@@ -19,7 +20,7 @@ export function accountsConfigured(): boolean {
 function db() {
   const url = process.env.ACCOUNTS_DATABASE_URL;
   if (!url) throw new Error("Accounts are not connected yet.");
-  sql ??= postgres(accountsUrl(url, process.env.DATABASE_URL), { ssl: url.includes("localhost") ? false : "require", max: 8, idle_timeout: 20, prepare: false, onnotice: () => {} });
+  sql ??= metered(postgres(accountsUrl(url, process.env.DATABASE_URL), { ssl: url.includes("localhost") ? false : "require", max: 8, idle_timeout: 20, prepare: false, onnotice: () => {} }), "accounts");   // 13 Dec 2026: read meter (lib/readMeter.ts)
   ready ??= setupLocked(sql).catch((e) => {
     ready = null;
     throw e;
