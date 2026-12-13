@@ -2,8 +2,9 @@
 // (the dashboard and the checks read these flags, so an open question stays visible until someone closes it).
 
 export const FACTS = {
-  /** The owner expects a Wyoming LLC; every legal page names SQUARE ONE OÜ (Estonia). Not confirmed either way. */
-  operatingEntityConfirmed: false,
+  /** Operator confirmed by the owner on 13 Dec 2026: Square One OÜ, Estonia, registry code 14035002 (no Wyoming LLC). */
+  operatingEntityConfirmed: true,
+  operatingEntityConfirmedOn: "13 Dec 2026",
   /** Written confirmation that the licence behind the nightly bond copy allows public, paid display and derived scores. */
   dataLicenceConfirmed: false,
   /** Counsel has read the risk-score and report wording (criteria 1, 3, 5, 11). */

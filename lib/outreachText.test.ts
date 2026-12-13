@@ -19,5 +19,16 @@ describe("outreach drafts", () => {
   it("uses firm-level addresses only", () => {
     for (const f of FIRST_BATCH) expect(f.email).toMatch(/^(info|contact|fcp|segreteria)@/);
   });
-  it("blocks Germany by default", () => expect(BLOCKED_COUNTRIES).toContain("DE"));
+  it("blocks Germany and Italy by default", () => {
+    expect(BLOCKED_COUNTRIES).toContain("DE");
+    expect(BLOCKED_COUNTRIES).toContain("IT");
+  });
+  it("names the operator, its address and the privacy policy at the foot of every draft", () => {
+    for (const f of FIRST_BATCH) {
+      const b = draftFor(f).body;
+      expect(b).toContain("Square One OÜ");
+      expect(b).toContain("Pudisoo");
+      expect(b).toContain("https://10bonds.com/privacy");
+    }
+  });
 });

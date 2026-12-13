@@ -6,7 +6,7 @@ import { COMPANIES_IN_FOCUS } from "../companiesInFocus";
 import { DEFAULT_RATES } from "../seo/defaultRates";
 import { DISCLAIMER } from "../disclaimer";
 import { LANDING_TEXT } from "../landingText";
-import { COMPANY } from "../legal";
+import { COMPANY, isPlaceholder } from "../legal";
 import { TERMS_SECTIONS } from "../terms";
 import type { PublicBond } from "../types";
 import { evidenceProblems } from "./evidence";
@@ -26,6 +26,12 @@ export function strings(v: unknown, out: string[] = []): string[] {
 
 const customerCopy = () => [...strings(LANDING_TEXT), ...strings(DISCLAIMER), ...strings(TERMS_SECTIONS)];
 
+/** "AI-based", "AI-powered", "AI-optimized", "AI selected", "AI portfolio", "Pareto efficient": not what the method is (criterion 19). */
+export const AI_WORDING = /\bAI[- ]?(based|powered|optimi[sz]ed|selected|portfolio)\b|\bPareto[- ]efficient\b/i;
+
+/** The retired public label for the score (owner, 13 Dec 2026: customers see "risk score", never a "rating"). */
+export const RATING_LABEL = /\b10bonds\.com[- ]rating\b|\bRating 10bonds(\.com)?\b|\bNotation 10bonds(\.com)?\b/i;
+
 /** Phrases that overstate safety or returns, or promise performance. Each has a reason. */
 export const BANNED_CLAIMS: { re: RegExp; why: string }[] = [
   { re: /\brisk[- ]free\b/i, why: "implies no risk" },
@@ -34,7 +40,9 @@ export const BANNED_CLAIMS: { re: RegExp; why: string }[] = [
   { re: /\bbest bonds\b/i, why: "'best' reads as a recommendation" },
   { re: /\bbeats? the market\b|\boutperform(s|ed)? the market\b/i, why: "performance superiority claim" },
   { re: /\bsafe investment\b|\bcannot lose\b|\bcan't lose\b/i, why: "implies safety of capital" },
-  { re: /\bPareto-efficient\b|\bAI[- ](optimi[sz]ed|selected|portfolio)\b/i, why: "technique claim not supported by the method (use plain wording)" },
+  // Criterion 19 (13 Dec 2026): catches "AI-based", "AI-powered", "AI optimized/selected/portfolio" and "Pareto efficient" in any spelling.
+  { re: AI_WORDING, why: "technique claim not supported by the method (use plain wording)" },
+  { re: /\befficient[ei]? de Pareto\b|\befficiente di Pareto\b|\bPareto[- ]effizient\w*|\bbasat[io] sull'(AI|IA)\b|\bKI[- ]?(basiert|gestützt)\w*/i, why: "AI / Pareto technique claim in IT/FR/DE (use plain wording)" },
   { re: /\boptimal portfolio\b|\boptimi[sz]ed portfolio\b|\bone chance in 125 million\b|\bsame risk,? higher (return|yield)\b/i, why: "'optimal'/'same risk' claim not supported (say: bonds selected by the quantitative model for the parameters entered)" },
   { re: /\b(best|safest|ideal|perfect) (return[/ ]risk |return and maturity |portfolio)|\bbuild my portfolio\b|\b(highest )?risk (you )?accept(ed|s)?\b|\bsuitable for you\b|\byour (ideal |perfect )?portfolio\b/i, why: "advice-like wording (use: maximum risk level, bonds selected by the model for the parameters entered)" },
   { re: /\b(miglior\w* portafogli\w*|crea il mio portafoglio|rischio massimo accettato|il tuo portafoglio|meilleur\w* portefeuille|créer mon portefeuille|risque maximal accepté|votre portefeuille|beste\w* portfolio|mein portfolio erstellen|höchstes akzeptiertes risiko|ihr portfolio)\b/i, why: "advice-like wording in IT/FR/DE (screening wording only)" },
@@ -66,6 +74,11 @@ export const SOURCE_CHECKS: { id: string; title: string; criteria: number[] }[] 
   { id: "agency-names-baseline", title: "Rating-agency names stay out of customer-facing code", criteria: [14] },
   { id: "llm-separation", title: "LLM / GPT output is admin-only and not in customer routes", criteria: [19] },
   { id: "subscription-ui", title: "Checkout keeps the withdrawal acknowledgement", criteria: [17] },
+  { id: "ai-wording", title: "No 'AI-based / AI-powered / Pareto efficient' claims in customer copy, site metadata or the welcome e-mail", criteria: [16, 19] },
+  { id: "rating-label-source", title: "The retired '10bonds.com rating' label is not in customer-facing code", criteria: [1, 2] },
+  { id: "privacy-operator", title: "Privacy page renders the operator's name, address and registry code", criteria: [7, 18] },
+  { id: "credit-api-admin-only", title: "IR / BR from the research worker are served to admins only", criteria: [14, 19] },
+  { id: "stats-incentive-removed", title: "No reward is offered or granted for allowing statistics", criteria: [18] },
 ];
 
 export function benchmarkCheck(etf: { verified: boolean; asOf: string; on: boolean }, now = Date.now()): CheckResult {
@@ -165,14 +178,24 @@ export function contentChecks(): CheckResult[] {
     out.push(res("subscription-disclosures", "Terms keep price, renewal, cancellation, withdrawal and refund wording", [17], missing.length ? "fail" : "pass", missing.length ? `Missing: ${missing.join(", ")}` : "All 8 disclosures present."));
   }
 
-  // Legal entity named consistently; the real operator is still to be confirmed.
+  // The retired public label "10bonds.com rating" (and its IT/FR forms) is gone from customer copy.
   {
+    const bad = customerCopy().filter((t) => RATING_LABEL.test(t));
+    out.push(res("rating-label", "Customer copy says 'risk score', never '10bonds.com rating'", [1, 2], bad.length ? "fail" : "pass", bad.length ? `${bad.length} text(s) still use the label, e.g. "${bad[0].slice(0, 80)}"` : "No '10bonds.com rating' / 'Rating 10bonds' / 'Notation 10bonds' in landing, disclaimer or terms."));
+  }
+
+  // Legal entity: one operator, with real identity data in lib/legal.ts, named in the Terms (the privacy page is checked by rendering it in sourceChecks.test.ts).
+  {
+    const t = "Legal pages name one operating entity with its identity data";
     const all = strings(TERMS_SECTIONS).join(" ") + strings(DISCLAIMER).join(" ");
-    const wrong = /Wyoming|\bLLC\b/.test(all);
-    const named = all.includes(COMPANY.legalName);
-    if (wrong || !named) out.push(res("entity-consistency", "Legal pages name one operating entity", [7, 18], "fail", wrong ? "Terms or disclaimer mention a different entity type." : "Terms do not name the entity in lib/legal.ts."));
-    else if (!FACTS.operatingEntityConfirmed) out.push(res("entity-consistency", "Legal pages name one operating entity", [7, 18], "warn", `All legal pages name ${COMPANY.legalName} (Estonia). The owner expects a Wyoming LLC: operator not confirmed.`));
-    else out.push(res("entity-consistency", "Legal pages name one operating entity", [7, 18], "pass", `${COMPANY.legalName}, confirmed by the owner.`));
+    const problems: string[] = [];
+    if (/Wyoming|\bLLC\b/.test(all)) problems.push("Terms or disclaimer mention a different entity type");
+    if (!COMPANY.legalName.includes("OÜ")) problems.push(`COMPANY.legalName "${COMPANY.legalName}" does not contain "OÜ"`);
+    for (const k of ["address", "registration", "vat"] as const) if (!COMPANY[k]?.trim() || isPlaceholder(COMPANY[k])) problems.push(`COMPANY.${k} is empty`);
+    if (!all.includes(COMPANY.legalName)) problems.push("Terms do not name the entity in lib/legal.ts");
+    if (problems.length) out.push(res("entity-consistency", t, [7, 18], "fail", problems.join("; ")));
+    else if (!FACTS.operatingEntityConfirmed) out.push(res("entity-consistency", t, [7, 18], "warn", `${COMPANY.legalName} is named, but the operator is not marked as confirmed in lib/legalRisk/facts.ts.`));
+    else out.push(res("entity-consistency", t, [7, 18], "pass", `${COMPANY.legalName}, ${COMPANY.registration}, confirmed by the owner (${FACTS.operatingEntityConfirmedOn}).`));
   }
 
   // Data licences: every source has a documented licence status; unconfirmed ones are flagged.
