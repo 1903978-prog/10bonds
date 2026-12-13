@@ -54,7 +54,7 @@ const TEXT: Record<WelcomeLang, Text> = {
     noTrial: "Your free account already shows the full top 10 across thousands of bonds. When you want ISINs and unlimited searches, a paid plan unlocks them.",
     whatTitle: "Three places to start",
     links: {
-      finder: ["Bond finder", "Pick a duration, a target yield and the lowest rating you accept: you get the 10 best-matching bonds, one per issuer."],
+      finder: ["Bond finder", "Pick a duration, a target yield and the lowest rating you accept: you see the 10 bonds that fit these filters, one per issuer."],
       knowledge: ["Knowledge guides", "Plain-language guides on yield, duration, ratings and how to buy bonds."],
       calculator: ["Yield calculator", "Gross yield of any bond, before you buy."],
     },
@@ -81,7 +81,7 @@ const TEXT: Record<WelcomeLang, Text> = {
     noTrial: "Il tuo account gratuito mostra già la top 10 completa tra migliaia di obbligazioni. Quando vuoi gli ISIN e ricerche illimitate, un piano a pagamento li sblocca.",
     whatTitle: "Tre punti da cui partire",
     links: {
-      finder: ["Cerca obbligazioni", "Scegli una durata, un rendimento obiettivo e il rating minimo che accetti: ottieni le 10 obbligazioni più adatte, una per emittente."],
+      finder: ["Cerca obbligazioni", "Scegli una durata, un rendimento obiettivo e il rating minimo che accetti: vedi le 10 obbligazioni che rientrano in questi filtri, una per emittente."],
       knowledge: ["Guide Sapere", "Guide semplici su rendimento, duration, rating e su come comprare obbligazioni."],
       calculator: ["Calcolatore di rendimento", "Rendimento lordo e netto di qualsiasi obbligazione, prima di comprarla."],
     },
@@ -108,7 +108,7 @@ const TEXT: Record<WelcomeLang, Text> = {
     noTrial: "Votre compte gratuit affiche déjà le top 10 complet parmi des milliers d'obligations. Pour les ISIN et des recherches illimitées, une offre payante les débloque.",
     whatTitle: "Trois points de départ",
     links: {
-      finder: ["Recherche d'obligations", "Choisissez une durée, un rendement cible et la note minimale acceptée : vous obtenez les 10 obligations les plus adaptées, une par émetteur."],
+      finder: ["Recherche d'obligations", "Choisissez une durée, un rendement cible et la note minimale acceptée : vous voyez les 10 obligations qui correspondent à ces filtres, une par émetteur."],
       knowledge: ["Guides Savoir", "Des guides simples sur le rendement, la duration, les notations et l'achat d'obligations."],
       calculator: ["Calculateur de rendement", "Rendement brut et net de n'importe quelle obligation, avant d'acheter."],
     },
@@ -135,7 +135,7 @@ const TEXT: Record<WelcomeLang, Text> = {
     noTrial: "Ihr kostenloses Konto zeigt bereits die vollständigen Top 10 unter Tausenden von Anleihen. Für ISIN und unbegrenzte Suchen schaltet ein bezahlter Plan sie frei.",
     whatTitle: "Drei Einstiegspunkte",
     links: {
-      finder: ["Anleihen-Finder", "Wählen Sie Laufzeit, Zielrendite und das niedrigste akzeptierte Rating: Sie erhalten die 10 passendsten Anleihen, eine pro Emittent."],
+      finder: ["Anleihen-Finder", "Wählen Sie Laufzeit, Zielrendite und das niedrigste akzeptierte Rating: Sie sehen die 10 Anleihen, die diesen Filtern entsprechen, eine pro Emittent."],
       knowledge: ["Wissen-Ratgeber", "Verständliche Ratgeber zu Rendite, Duration, Ratings und zum Kauf von Anleihen."],
       calculator: ["Renditerechner", "Brutto- und Nettorendite jeder Anleihe, bevor Sie kaufen."],
     },

@@ -10,7 +10,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = findCountry((await params).slug);
   if (!c) return {};
-  return { title: `${c.name} sovereign risk assessment · 10BONDS`, description: `${c.name}: 10bonds.com rating ${c.score}/100, key indicators, path to 2047, early warnings and risks.`, alternates: { canonical: `/risk-assessment/countries/${c.slug}` } };
+  return { title: `${c.name} sovereign risk assessment · 10BONDS`, description: `${c.name}: 10bonds risk score ${c.score}/100, key indicators, path to 2047, early warnings and risks.`, alternates: { canonical: `/risk-assessment/countries/${c.slug}` } };
 }
 export const dynamic = "force-dynamic";
 

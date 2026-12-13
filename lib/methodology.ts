@@ -80,7 +80,7 @@ type Text = {
 
 export const METHOD: Record<MethodLang, Text> = {
   en: {
-    title: "Rating methodology",
+    title: "Risk score methodology",
     intro: "How 10BONDS assesses a country: 16 parameters, each scored 0 to 100 (higher is safer), weighted and added up, minus a deduction for past defaults.",
     legend: "Indicative examples",
     countries: { DE: "Germany", IT: "Italy", RO: "Romania" },
@@ -112,7 +112,7 @@ export const METHOD: Record<MethodLang, Text> = {
     note: "Information only, not a credit rating or investment advice. Country values are rounded, indicative examples, not live data.",
   },
   it: {
-    title: "Metodologia del rating",
+    title: "Metodologia del punteggio di rischio",
     intro: "Come 10BONDS valuta un Paese: 16 parametri, ciascuno con un punteggio da 0 a 100 (più alto è più sicuro), pesati e sommati, meno una detrazione per i default passati.",
     legend: "Esempi indicativi",
     countries: { DE: "Germania", IT: "Italia", RO: "Romania" },
@@ -144,7 +144,7 @@ export const METHOD: Record<MethodLang, Text> = {
     note: "Solo informazione, non è un rating né una consulenza. I valori dei Paesi sono esempi indicativi e arrotondati, non dati in tempo reale.",
   },
   fr: {
-    title: "Méthodologie de notation",
+    title: "Méthodologie du score de risque",
     intro: "Comment 10BONDS évalue un pays : 16 paramètres notés de 0 à 100 (plus haut = plus sûr), pondérés et additionnés, moins une déduction pour les défauts passés.",
     legend: "Exemples indicatifs",
     countries: { DE: "Allemagne", IT: "Italie", RO: "Roumanie" },
@@ -176,7 +176,7 @@ export const METHOD: Record<MethodLang, Text> = {
     note: "Information uniquement, ni notation de crédit ni conseil. Les valeurs des pays sont des exemples indicatifs et arrondis, pas des données en direct.",
   },
   de: {
-    title: "Rating-Methodik",
+    title: "Methodik des Risikoscores",
     intro: "So bewertet 10BONDS ein Land: 16 Kennzahlen, jeweils 0 bis 100 Punkte (höher ist sicherer), gewichtet und addiert, abzüglich eines Abzugs für frühere Zahlungsausfälle.",
     legend: "Beispielwerte",
     countries: { DE: "Deutschland", IT: "Italien", RO: "Rumänien" },
@@ -236,7 +236,7 @@ export const CORP_WEIGHTS = [35, 20, 20, 10, 15];
 
 export const CORP: Record<MethodLang, CorpText> = {
   en: {
-    title: "Rating methodology",
+    title: "Risk score methodology",
     intro: "How 10BONDS assesses a company: can it repay today, will it stay competitive over the life of the bond, and can it survive plausible shocks?",
     base: "Base score · 100 points",
     pillars: [
@@ -260,7 +260,7 @@ export const CORP: Record<MethodLang, CorpText> = {
     note: "Information only, not a credit rating or investment advice. Weights are research hypotheses still to be validated; example scores are hypothetical.",
   },
   it: {
-    title: "Metodologia del rating",
+    title: "Metodologia del punteggio di rischio",
     intro: "Come 10BONDS valuta un'azienda: può rimborsare oggi, resterà competitiva per tutta la vita del bond, può superare shock plausibili?",
     base: "Base score · 100 punti",
     pillars: [
@@ -284,7 +284,7 @@ export const CORP: Record<MethodLang, CorpText> = {
     note: "Solo informazione, non è un rating né una consulenza. I pesi sono ipotesi di ricerca ancora da validare; i punteggi di esempio sono ipotetici.",
   },
   fr: {
-    title: "Méthodologie de notation",
+    title: "Méthodologie du score de risque",
     intro: "Comment 10BONDS évalue une entreprise : peut-elle rembourser aujourd'hui, restera-t-elle compétitive pendant la vie de l'obligation, peut-elle survivre à des chocs plausibles ?",
     base: "Base score · 100 points",
     pillars: [
@@ -308,7 +308,7 @@ export const CORP: Record<MethodLang, CorpText> = {
     note: "Information uniquement, ni notation de crédit ni conseil. Les pondérations sont des hypothèses de recherche à valider ; les scores d'exemple sont hypothétiques.",
   },
   de: {
-    title: "Rating-Methodik",
+    title: "Methodik des Risikoscores",
     intro: "So bewertet 10BONDS ein Unternehmen: Kann es heute zurückzahlen, bleibt es über die Laufzeit der Anleihe wettbewerbsfähig, übersteht es plausible Schocks?",
     base: "Base score · 100 Punkte",
     pillars: [

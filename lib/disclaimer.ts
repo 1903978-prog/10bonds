@@ -213,12 +213,16 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   },
 };
 
-/** "About our credit assessments": the owner's wording, published word for word (25/10/2026). English on every language version. */
+/**
+ * "About the 10bonds risk score" (was "About our credit assessments", the owner's wording of 25/10/2026; reworded on the
+ * owner's approval of 13 Dec 2026: the score is mapped from third-party agency ratings, so it is not called independent).
+ * English on every language version.
+ */
 export const ASSESSMENTS_ABOUT = {
-  title: "About our credit assessments",
+  title: "About the 10bonds risk score",
   paragraphs: [
-    "10bonds publishes independent, model-based assessments of bond issuers and securities using publicly available information and other appropriately licensed data.",
-    "Our proprietary scores are quantitative analytical outputs based on predefined methodologies. They are not issued by or endorsed by the companies assessed and should not be interpreted as official credit ratings issued by a registered credit rating agency.",
+    "The 10bonds risk score, from 1 (lowest risk) to 10 (highest risk), is derived from credit ratings published by third-party rating agencies. 10bonds maps those published ratings to its own 1-10 risk class; it is not an independent assessment of each issuer.",
+    "The risk score and the other scores on country and company pages are quantitative outputs of predefined methods. They are not issued by or endorsed by the companies assessed and should not be interpreted as official credit ratings issued by a registered credit rating agency.",
     "Scores reflect the information, assumptions and methodology applicable on the stated assessment date. They may change as new information becomes available and do not guarantee repayment or predict default with certainty.",
     "Investment-related commentary is general in nature and does not take account of any individual investor's financial circumstances or suitability requirements.",
     "We welcome documented requests to correct factual inaccuracies.",

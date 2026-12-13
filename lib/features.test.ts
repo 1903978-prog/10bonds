@@ -46,7 +46,7 @@ describe("plan features", () => {
     }
     const plus = planLines(m, "plus", "en", t, { daily: 10 });
     expect(plus[0]).toBe("Everything in the free account");
-    expect(plus).toContain("Excel download, bond swap and blacklist");
+    expect(plus).toContain("Excel download, bond comparison and blacklist");
     expect(plus).not.toContain("Full top 10 with ISIN, coupon, maturity");
     m.full_top10.free = false;
     expect(planLines(m, "plus", "en", t, { daily: 10 })).toContain("Full top 10 with ISIN, coupon, maturity");

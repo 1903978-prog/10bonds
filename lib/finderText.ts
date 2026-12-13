@@ -7,7 +7,7 @@ export type FinderLang = "en" | "it" | "fr" | "de";
 
 const en = {
   frontierTitle: "We find the efficient frontier for your investments", frontierDots: (n: number | null, c: string) => `${n === null ? "–" : n.toLocaleString("en-GB")} ${c} bonds, one grey dot each (all durations)`, frontierBlue: (a: number, b: number) => `${a}–${b} year bonds`, frontierLine: "Efficient frontier of the blue bonds, risk 1 to 8", frontierHow: "Your top 10 is chosen with Pareto rules.", frontierStart: "Choose a horizon, then press the button to see your bonds.",
-  h1: "Find bonds that match your goals",
+  h1: "Screen bonds by maturity and risk score",
   intro: "Choose short, medium or long term and set risk versus return on one slider. The result is a portfolio of 10 bonds.",
   etfSide: "Illustrative ETF benchmark", ourSide: "10bonds", etfRisk: "risk", etfVs: "vs", etfTip: (d: string, r: string) => `Illustrative EUR corporate bond ETF benchmark, gross, as of ${d}: provisional, not an average across ETFs; risk ${r} is estimated. 10bonds: the 10 bonds above. Illustrative comparison of different instruments (a fund versus single bonds): gross, not guaranteed, modeled risk. The bonds carry no fund management fee; broker costs apply.`,
   mode: "Mode", single: "1 bond", portfolio: "Portfolio",
@@ -28,7 +28,7 @@ const en = {
   error: "Something went wrong.", signUp: "Sign up", avgSignUp: "Sign up free to see the averages", namesSignUp: "Sign up free: bond names + weekly top 10 by email", avgPlus: "Get Plus to see the averages",
   issuer: "Issuer", bond: "Bond", yield: "Return", duration: "Duration", yrs: "yrs",
   isinPlus: "ISIN with Plus", freeAccount: "Free account", detailsFree: "Details with a free account",
-  plusPitch: "Unlimited searches, Excel, bond swaps and exclusions with Plus.", seePlans: "See plans", excel: "Download Excel", excelUpTitle: "Upgrade to download", excelUpBody: "Excel export is included in Plus.", upgrade: "Upgrade", yearPick: "Exact year", yearUpTitle: "Upgrade to pick a year", yearUpBody: "Choosing an exact year, from 1 to 15, is included in Plus.", yearOption: (n: number) => `Exact year: ${n}`,
+  plusPitch: "Unlimited searches, Excel, bond comparison and exclusions with Plus.", seePlans: "See plans", excel: "Download Excel", excelUpTitle: "Upgrade to download", excelUpBody: "Excel export is included in Plus.", upgrade: "Upgrade", yearPick: "Exact year", yearUpTitle: "Upgrade to pick a year", yearUpBody: "Choosing an exact year, from 1 to 15, is included in Plus.", yearOption: (n: number) => `Exact year: ${n}`,
   swap: "Replace with a similar bond", swapTitle: (who: string) => `Replace ${who}`, swapHint: "Similar duration and risk, issuers not already in your list.", swapPick: "Swap", swapNone: "No similar bond left to swap in.", neverShow: "Never show:", thisBond: "This bond", thisIssuer: "This issuer", myExclusions: "My exclusions", close: "Close", exclude: "Blacklist this issuer", excludePaid: "Blacklist: upgrade to unlock",
   resetList: "Back to the original list",
  
@@ -49,7 +49,7 @@ export type FinderText = typeof en;
 
 const it: FinderText = {
   frontierTitle: "Troviamo la frontiera efficiente per i tuoi investimenti", frontierDots: (n: number | null, c: string) => `${n === null ? "–" : n.toLocaleString("it-IT")} obbligazioni in ${c}, un punto grigio ciascuna (tutte le duration)`, frontierBlue: (a: number, b: number) => `Obbligazioni a ${a}–${b} anni`, frontierLine: "Frontiera efficiente dei punti blu, rischio da 1 a 8", frontierHow: "La tua top 10 è scelta con regole di Pareto.", frontierStart: "Scegli un orizzonte, poi premi il pulsante per vedere le tue obbligazioni.",
-  h1: "Trova le obbligazioni in linea con i tuoi criteri",
+  h1: "Filtra le obbligazioni per scadenza e punteggio di rischio",
   intro: "Scegli breve, medio o lungo termine e imposta rischio e rendimento con un solo cursore. Il risultato è un portafoglio di 10 obbligazioni.",
   etfSide: "Benchmark ETF illustrativo", ourSide: "10bonds", etfRisk: "rischio", etfVs: "vs", etfTip: (d: string, r: string) => `Benchmark illustrativo di ETF su obbligazioni societarie EUR, lordo, al ${d}: provvisorio, non una media tra ETF; rischio ${r} stimato. 10bonds: le 10 obbligazioni sotto. Confronto illustrativo tra strumenti diversi (un fondo e singole obbligazioni): lordo, non garantito, rischio modellato. Le obbligazioni non hanno commissioni di gestione di un fondo; si applicano i costi del broker.`,
   mode: "Modalità", single: "1 obbligazione", portfolio: "Portafoglio",
@@ -70,7 +70,7 @@ const it: FinderText = {
   error: "Qualcosa è andato storto.", signUp: "Registrati", avgSignUp: "Registrati gratis per vedere le medie", namesSignUp: "Registrati gratis: nomi + top 10 settimanale via email", avgPlus: "Passa a Plus per vedere le medie",
   issuer: "Emittente", bond: "Obbligazione", yield: "Rendimento", duration: "Duration", yrs: "anni",
   isinPlus: "ISIN con Plus", freeAccount: "Account gratuito", detailsFree: "Dettagli con un account gratuito",
-  plusPitch: "Con Plus: ricerche illimitate, Excel, sostituzioni ed esclusioni.", seePlans: "Vedi i piani", excel: "Scarica Excel", excelUpTitle: "Passa a un piano superiore per scaricare", excelUpBody: "L'export Excel è incluso in Plus.", upgrade: "Vedi i piani", yearPick: "Anno preciso", yearUpTitle: "Passa a un piano superiore per scegliere un anno", yearUpBody: "La scelta di un anno preciso, da 1 a 15, è inclusa in Plus.", yearOption: (n: number) => `Anno esatto: ${n}`,
+  plusPitch: "Con Plus: ricerche illimitate, Excel, confronto tra obbligazioni ed esclusioni.", seePlans: "Vedi i piani", excel: "Scarica Excel", excelUpTitle: "Passa a un piano superiore per scaricare", excelUpBody: "L'export Excel è incluso in Plus.", upgrade: "Vedi i piani", yearPick: "Anno preciso", yearUpTitle: "Passa a un piano superiore per scegliere un anno", yearUpBody: "La scelta di un anno preciso, da 1 a 15, è inclusa in Plus.", yearOption: (n: number) => `Anno esatto: ${n}`,
   swap: "Sostituisci con un bond simile", swapTitle: (who: string) => `Sostituisci ${who}`, swapHint: "Durata e rischio simili, emittenti non già in lista.", swapPick: "Sostituisci", swapNone: "Nessun bond simile da inserire.", neverShow: "Non mostrare più:", thisBond: "Questo bond", thisIssuer: "Questo emittente", myExclusions: "Le mie esclusioni", close: "Chiudi", exclude: "Blacklist: escludi questo emittente", excludePaid: "Blacklist: passa a un piano superiore",
   resetList: "Torna alla lista originale",
  
@@ -90,7 +90,7 @@ const it: FinderText = {
 
 const fr: FinderText = {
   frontierTitle: "Nous trouvons la frontière efficiente pour vos investissements", frontierDots: (n: number | null, c: string) => `${n === null ? "–" : n.toLocaleString("fr-FR")} obligations en ${c}, un point gris chacune (toutes durations)`, frontierBlue: (a: number, b: number) => `Obligations à ${a}–${b} ans`, frontierLine: "Frontière efficiente des points bleus, risque de 1 à 8", frontierHow: "Votre top 10 est choisi avec des règles de Pareto.", frontierStart: "Choisissez un horizon, puis appuyez sur le bouton pour voir vos obligations.",
-  h1: "Trouvez les obligations qui correspondent à vos critères",
+  h1: "Filtrez les obligations par échéance et score de risque",
   intro: "Choisissez court, moyen ou long terme et réglez risque et rendement avec un seul curseur. Le résultat est un portefeuille de 10 obligations.",
   etfSide: "Référence ETF illustrative", ourSide: "10bonds", etfRisk: "risque", etfVs: "vs", etfTip: (d: string, r: string) => `Référence illustrative d'ETF d'obligations d'entreprise EUR, brute, au ${d} : provisoire, pas une moyenne des ETF ; risque ${r} estimé. 10bonds : les 10 obligations ci-dessous. Comparaison illustrative d'instruments différents (un fonds et des obligations individuelles) : brut, non garanti, risque modélisé. Les obligations n'ont pas de frais de gestion de fonds ; les frais du courtier s'appliquent.`,
   mode: "Mode", single: "1 obligation", portfolio: "Portefeuille",
@@ -111,7 +111,7 @@ const fr: FinderText = {
   error: "Une erreur s'est produite.", signUp: "S'inscrire", avgSignUp: "Inscrivez-vous gratuitement pour voir les moyennes", namesSignUp: "Inscription gratuite : noms + top 10 hebdo par e-mail", avgPlus: "Passez à Plus pour voir les moyennes",
   issuer: "Émetteur", bond: "Obligation", yield: "Rendement", duration: "Duration", yrs: "ans",
   isinPlus: "ISIN avec Plus", freeAccount: "Compte gratuit", detailsFree: "Détails avec un compte gratuit",
-  plusPitch: "Avec Plus : recherches illimitées, Excel, remplacements et exclusions.", seePlans: "Voir les offres", excel: "Télécharger Excel", excelUpTitle: "Passez à une offre supérieure pour télécharger", excelUpBody: "L'export Excel est inclus dans Plus.", upgrade: "Voir les offres", yearPick: "Année précise", yearUpTitle: "Passez à une offre supérieure pour choisir une année", yearUpBody: "Le choix d'une année précise, de 1 à 15, est inclus dans Plus.", yearOption: (n: number) => `Année précise : ${n}`,
+  plusPitch: "Avec Plus : recherches illimitées, Excel, comparaison d'obligations et exclusions.", seePlans: "Voir les offres", excel: "Télécharger Excel", excelUpTitle: "Passez à une offre supérieure pour télécharger", excelUpBody: "L'export Excel est inclus dans Plus.", upgrade: "Voir les offres", yearPick: "Année précise", yearUpTitle: "Passez à une offre supérieure pour choisir une année", yearUpBody: "Le choix d'une année précise, de 1 à 15, est inclus dans Plus.", yearOption: (n: number) => `Année précise : ${n}`,
   swap: "Remplacer par une obligation similaire", swapTitle: (who: string) => `Remplacer ${who}`, swapHint: "Duration et risque proches, émetteurs absents de votre liste.", swapPick: "Remplacer", swapNone: "Aucune obligation similaire disponible.", neverShow: "Ne plus afficher :", thisBond: "Cette obligation", thisIssuer: "Cet émetteur", myExclusions: "Mes exclusions", close: "Fermer", exclude: "Liste noire : exclure cet émetteur", excludePaid: "Liste noire : passez à une offre supérieure",
   resetList: "Revenir à la liste d'origine",
  
@@ -131,7 +131,7 @@ const fr: FinderText = {
 
 const de: FinderText = {
   frontierTitle: "Wir finden die Effizienzkurve für Ihre Anlagen", frontierDots: (n: number | null, c: string) => `${n === null ? "–" : n.toLocaleString("de-DE")} ${c}-Anleihen, je ein grauer Punkt (alle Laufzeiten)`, frontierBlue: (a: number, b: number) => `Anleihen mit ${a}–${b} Jahren`, frontierLine: "Effizienzkurve der blauen Punkte, Risiko 1 bis 8", frontierHow: "Ihre Top 10 wird mit Pareto-Regeln ausgewählt.", frontierStart: "Wählen Sie einen Horizont und drücken Sie dann die Schaltfläche, um Ihre Anleihen zu sehen.",
-  h1: "Finden Sie Anleihen, die zu Ihren Kriterien passen",
+  h1: "Anleihen nach Laufzeit und Risikoscore filtern",
   intro: "Wählen Sie kurz-, mittel- oder langfristig und stellen Sie Risiko und Rendite mit einem Regler ein. Das Ergebnis ist ein Portfolio aus 10 Anleihen.",
   etfSide: "Illustrativer ETF-Benchmark", ourSide: "10bonds", etfRisk: "Risiko", etfVs: "vs", etfTip: (d: string, r: string) => `Illustrativer ETF-Benchmark für EUR-Unternehmensanleihen, brutto, Stand ${d}: vorläufig, kein Durchschnitt über ETFs; Risiko ${r} geschätzt. 10bonds: die 10 Anleihen unten. Illustrativer Vergleich verschiedener Instrumente (ein Fonds gegenüber Einzelanleihen): brutto, nicht garantiert, modelliertes Risiko. Die Anleihen haben keine Fondsverwaltungsgebühr; Brokerkosten fallen an.`,
   mode: "Modus", single: "1 Anleihe", portfolio: "Portfolio",
@@ -152,7 +152,7 @@ const de: FinderText = {
   error: "Etwas ist schiefgelaufen.", signUp: "Registrieren", avgSignUp: "Kostenlos registrieren, um die Durchschnitte zu sehen", namesSignUp: "Kostenlos: Namen + wöchentliche Top 10 per E-Mail", avgPlus: "Mit Plus die Durchschnitte sehen",
   issuer: "Emittent", bond: "Anleihe", yield: "Rendite", duration: "Duration", yrs: "J.",
   isinPlus: "ISIN mit Plus", freeAccount: "Kostenloses Konto", detailsFree: "Details mit kostenlosem Konto",
-  plusPitch: "Mit Plus: unbegrenzte Suchen, Excel, Tausch und Ausschlüsse.", seePlans: "Tarife ansehen", excel: "Excel herunterladen", excelUpTitle: "Upgrade zum Herunterladen", excelUpBody: "Der Excel-Export ist in Plus enthalten.", upgrade: "Tarife ansehen", yearPick: "Genaues Jahr", yearUpTitle: "Upgrade, um ein Jahr zu wählen", yearUpBody: "Die Wahl eines genauen Jahres, von 1 bis 15, ist in Plus enthalten.", yearOption: (n: number) => `Genaues Jahr: ${n}`,
+  plusPitch: "Mit Plus: unbegrenzte Suchen, Excel, Anleihenvergleich und Ausschlüsse.", seePlans: "Tarife ansehen", excel: "Excel herunterladen", excelUpTitle: "Upgrade zum Herunterladen", excelUpBody: "Der Excel-Export ist in Plus enthalten.", upgrade: "Tarife ansehen", yearPick: "Genaues Jahr", yearUpTitle: "Upgrade, um ein Jahr zu wählen", yearUpBody: "Die Wahl eines genauen Jahres, von 1 bis 15, ist in Plus enthalten.", yearOption: (n: number) => `Genaues Jahr: ${n}`,
   swap: "Durch eine ähnliche Anleihe ersetzen", swapTitle: (who: string) => `${who} ersetzen`, swapHint: "Ähnliche Duration und ähnliches Risiko, Emittenten noch nicht in Ihrer Liste.", swapPick: "Tauschen", swapNone: "Keine ähnliche Anleihe zum Tauschen übrig.", neverShow: "Nie mehr zeigen:", thisBond: "Diese Anleihe", thisIssuer: "Dieser Emittent", myExclusions: "Meine Ausschlüsse", close: "Schließen", exclude: "Sperrliste: diesen Emittenten ausschließen", excludePaid: "Sperrliste: auf einen höheren Tarif wechseln",
   resetList: "Zurück zur ursprünglichen Liste",
  

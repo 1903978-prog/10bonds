@@ -12,7 +12,7 @@ import { PRO_TRIAL_DAYS, proInfo } from "@/lib/pro";
 
 export const metadata: Metadata = {
   title: "For wealth managers · 10BONDS",
-  description: "Bond Replacement Engine for regulated wealth managers: screen a client bond portfolio for similar-duration alternatives. Free 14-day trial for verified professionals.",
+  description: "Bond Comparison Screen for regulated wealth managers: compare a client bond portfolio with similar-duration bonds. Free 14-day trial for verified professionals.",
   alternates: { canonical: "/pro" },
 };
 export const dynamic = "force-dynamic";

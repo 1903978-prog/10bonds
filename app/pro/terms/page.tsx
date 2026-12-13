@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const SECTIONS: [string, string][] = [
-  ["Who these terms are for", "These terms apply to the Pro plan and the Bond Replacement Engine. They are offered only to businesses and professionals acting for their firm: investment firms, wealth managers, family offices and similar. They are not offered to consumers, and the consumer right of withdrawal does not apply. They add to the general Terms of Use and Risk Disclosure, which also apply; if the two differ, these business terms win for Pro."],
+  ["Who these terms are for", "These terms apply to the Pro plan and the Bond Comparison Screen. They are offered only to businesses and professionals acting for their firm: investment firms, wealth managers, family offices and similar. They are not offered to consumers, and the consumer right of withdrawal does not apply. They add to the general Terms of Use and Risk Disclosure, which also apply; if the two differ, these business terms win for Pro."],
   ["Provider", "10BONDS (contact: privacy@10bonds.com)."],
   ["Verification", "To open Pro you give your firm name, regulator and registration number, and confirm that the firm is authorised to provide investment services. We check these against the public register of the regulator and may ask for more. We may refuse or withdraw access if details cannot be matched or are found to be wrong. You must keep the details true and tell us if the authorisation ends."],
   ["Free trial", `Once verified you get a free trial of ${PRO_TRIAL_DAYS} days, once per firm. No card is taken. The trial ends by itself; nothing is charged and nothing renews unless you choose to subscribe.`],

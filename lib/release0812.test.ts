@@ -6,10 +6,10 @@ import { formatDate } from "./formatDate";
 
 describe("08 Dec 2026 release texts", () => {
   it("landing: plain button and one plain sentence in every language", () => {
-    expect(LANDING_TEXT.en.cta).toBe("Find my 10 bonds");
-    expect(LANDING_TEXT.it.cta).toBe("Trova le mie 10 obbligazioni");
-    expect(LANDING_TEXT.fr.cta).toBe("Trouver mes 10 obligations");
-    expect(LANDING_TEXT.de.cta).toBe("Meine 10 Anleihen finden");
+    expect(LANDING_TEXT.en.cta).toBe("Show 10 bonds for these settings");
+    expect(LANDING_TEXT.it.cta).toBe("Mostra 10 obbligazioni per queste impostazioni");
+    expect(LANDING_TEXT.fr.cta).toBe("Afficher 10 obligations pour ces paramètres");
+    expect(LANDING_TEXT.de.cta).toBe("10 Anleihen für diese Einstellungen anzeigen");
     expect(LANDING_TEXT.en.plain).toBe("Pick how long you want to invest and the risk level you choose: we show the 10 euro bonds that pay the most for that risk.");
     for (const l of ["en", "it", "fr", "de"] as const) expect(LANDING_TEXT[l].plain.length).toBeGreaterThan(40);
   });

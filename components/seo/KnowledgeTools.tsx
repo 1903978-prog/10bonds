@@ -15,7 +15,7 @@ const TXT: Record<L, { tools: string; curve: string; fullCurve: string; def: str
   en: { tools: "Tools and data", curve: "Government bond yields by country", fullCurve: "Open the full chart", def: "Historical default probability by rating", defNote: "Average cumulative default rates, based on public historical default studies.", rating: "Rating", risk: "10BONDS risk", years: (n) => `${n} year${n === 1 ? "" : "s"}`, fullDef: "Full table and explanation" },
 };
 
-export const FINDER: Record<L, string> = { it: "Trova le tue 10 obbligazioni", fr: "Trouvez vos 10 obligations", de: "Ihre 10 passenden Anleihen finden", en: "Bond finder: your 10 best-matching bonds" };
+export const FINDER: Record<L, string> = { it: "Filtra le obbligazioni per scadenza e punteggio di rischio", fr: "Filtrez les obligations par échéance et score de risque", de: "Anleihen nach Laufzeit und Risikoscore filtern", en: "Bond screener: 10 bonds by maturity and risk score" };
 
 /** Ratings shown on the hub (the full 18 notches are on the default-probability page), and the horizons. */
 const ROWS = ["AAA", "AA", "A", "BBB", "BBB−", "BB", "B", "CCC / C"];
