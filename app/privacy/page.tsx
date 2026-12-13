@@ -127,7 +127,7 @@ export default function Privacy() {
       <p className="mt-3">No online service can guarantee absolute security. If a breach puts your data at risk, we tell the supervisory authority within 72 hours and you without undue delay.</p>
 
       <H>9. Cookies and technical information</H>
-      <p className="mt-2">We use strictly necessary cookies for sign-in sessions, security and remembering your cookie choice. Usage statistics run only if you accept them in the cookie banner, and you can change your choice at any time under &ldquo;Cookie settings&rdquo; at the bottom of every page. There are no advertising or third-party tracking cookies. Details: <Link href="/cookies" className="text-accent">cookie policy</Link>. Company details: <Link href="/legal-notice" className="text-accent">legal notice</Link>.</p>
+      <p className="mt-2">We use strictly necessary cookies for sign-in sessions, security, remembering your cookie choice and your language choice, plus (if you opt out) a marker that stops the page count. Usage statistics run only if you accept them in the cookie banner, and you can change your choice at any time under &ldquo;Cookie settings&rdquo; at the bottom of every page. There are no advertising or third-party tracking cookies. Details: <Link href="/cookies" className="text-accent">cookie policy</Link>. Company details: <Link href="/legal-notice" className="text-accent">legal notice</Link>.</p>
 
       <H>10. Your GDPR rights</H>
       <p className="mt-2">Subject to the legal conditions, you have the right to:</p>

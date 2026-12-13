@@ -55,7 +55,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    title: "6. Our ratings and data: not for investment decisions",
+    title: "6. Our scores and data: not for investment decisions",
     paragraphs: [
       "The 10BONDS risk score, rankings, lists and every other figure in the Service are purely the output of 10BONDS' own methodology. They are not credit ratings, not recommendations and not advice, and they must not be used to make, or as the basis of, any investment decision.",
       "Our data can be entirely wrong. Every figure in the Service is illustrative only and may be inaccurate, incomplete, out of date or misleading, including the ratings, risk scores, prices, yields, durations, issuer details and rankings.",

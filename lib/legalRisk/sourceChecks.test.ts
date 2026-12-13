@@ -158,7 +158,7 @@ describe("AI wording (criterion 19)", () => {
   // Site metadata (app/layout.tsx) and the welcome e-mail are customer copy too. The copy thread removes the last hits;
   // until that change is merged this test names the files that still use the words.
   it("no 'AI-based / AI-powered / AI-optimized / Pareto efficient' claim in customer code, site metadata or the welcome e-mail", () => {
-    const files = [...new Set([...customerFiles(), "app/layout.tsx", "lib/welcomeEmail.ts", "lib/landingText.ts"])];
+    const files = [...new Set([...customerFiles(), "app/layout.tsx", "lib/welcomeEmail.ts", "lib/landingText.ts", "lib/selectionMethod.ts", "lib/rankingMethod.ts", "lib/finderText.ts"])];
     expect(hits(AI_WORDING, files)).toEqual([]);
   });
 });

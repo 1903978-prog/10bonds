@@ -10,7 +10,7 @@ export const COMPANY = {
   registryCode: "14035002",
   vat: "EE102234240",
   shareCapital: "EUR 2,500",
-  register: "Estonian Business Register (e-Äriregister)",
+  register: "e-Äriregister",
   privacyEmail: "privacy@10bonds.com",
   dpo: "",
   authority: "Estonian Data Protection Inspectorate (Andmekaitse Inspektsioon, www.aki.ee)",
