@@ -63,7 +63,7 @@ export function reopenCookieBanner() {
   window.dispatchEvent(new Event("tb-cookie-open"));
 }
 
-/** The id of this browser, only while statistics are allowed (sent with the free-week claim so the server can check consent). */
+/** The id of this browser, only while statistics are allowed. */
 export function consentedVisitorId(): string | null {
   return getConsent() === "yes" ? visitorId() : null;
 }

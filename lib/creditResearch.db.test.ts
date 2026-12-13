@@ -158,7 +158,10 @@ describe.skipIf(!url)("credit research queue (real Postgres)", () => {
     const { GET: credit } = await import("../app/api/credit-ratings/route");
     const hidden = await (await irBr(new Request(`http://x/api/ir-br?isins=${P}`))).json();
     expect(hidden.ratings[P]).toBeUndefined();
-    const hidden2 = await (await credit(new Request(`http://x/api/credit-ratings?isins=${P}`))).json();
+    // /api/credit-ratings is admin only (13 Dec 2026): without an admin session it answers 403 with no data at all
+    const res2 = await credit(new Request(`http://x/api/credit-ratings?isins=${P}`));
+    expect(res2.status).toBe(403);
+    const hidden2 = await res2.json();
     expect(hidden2.ratings[P]).toBeUndefined();
     // a person validates it: now it is public
     expect(await db.validateRating(P, "test")).toBe(true);

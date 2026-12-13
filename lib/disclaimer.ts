@@ -14,7 +14,7 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   en: {
     title: "Disclaimer",
     intro:
-      "10BONDS, operated by 10BONDS, is a bond discovery and ranking tool. Everything it shows is general information, offered as it is, to help you research. It is not built for trading and is not financial, investment, tax, legal or accounting advice.",
+      "10BONDS, operated by Square One OÜ (Estonia), is a bond discovery and ranking tool. Everything it shows is general information, offered as it is, to help you research. It is not built for trading and is not financial, investment, tax, legal or accounting advice.",
     sections: [
       {
         title: "Not advice, not a broker",
@@ -64,7 +64,7 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   it: {
     title: "Avvertenze",
     intro:
-      "10BONDS, gestito da 10BONDS, è uno strumento per trovare e ordinare obbligazioni. Tutto ciò che mostra è informazione generale, fornita così com'è, per aiutarti nelle tue ricerche. Non è pensato per fare trading e non è consulenza finanziaria, di investimento, fiscale, legale o contabile.",
+      "10BONDS, gestito da Square One OÜ (Estonia), è uno strumento per trovare e ordinare obbligazioni. Tutto ciò che mostra è informazione generale, fornita così com'è, per aiutarti nelle tue ricerche. Non è pensato per fare trading e non è consulenza finanziaria, di investimento, fiscale, legale o contabile.",
     sections: [
       {
         title: "Non è consulenza, non è un broker",
@@ -114,7 +114,7 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   fr: {
     title: "Avertissement",
     intro:
-      "10BONDS, exploité par 10BONDS, est un outil de recherche et de classement d'obligations. Tout ce qu'il affiche est une information générale, fournie en l'état, pour vous aider dans vos recherches. Il n'est pas conçu pour le trading et ne constitue pas un conseil financier, d'investissement, fiscal, juridique ou comptable.",
+      "10BONDS, exploité par Square One OÜ (Estonie), est un outil de recherche et de classement d'obligations. Tout ce qu'il affiche est une information générale, fournie en l'état, pour vous aider dans vos recherches. Il n'est pas conçu pour le trading et ne constitue pas un conseil financier, d'investissement, fiscal, juridique ou comptable.",
     sections: [
       {
         title: "Ni conseil, ni courtier",
@@ -164,7 +164,7 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   de: {
     title: "Haftungsausschluss",
     intro:
-      "10BONDS, betrieben von 10BONDS, ist ein Werkzeug zum Finden und Sortieren von Anleihen. Alles, was es zeigt, ist allgemeine Information, so bereitgestellt, wie sie ist, als Hilfe bei Ihrer Recherche. Es ist nicht für den Handel gedacht und keine Finanz-, Anlage-, Steuer-, Rechts- oder Buchhaltungsberatung.",
+      "10BONDS, betrieben von Square One OÜ (Estland), ist ein Werkzeug zum Finden und Sortieren von Anleihen. Alles, was es zeigt, ist allgemeine Information, so bereitgestellt, wie sie ist, als Hilfe bei Ihrer Recherche. Es ist nicht für den Handel gedacht und keine Finanz-, Anlage-, Steuer-, Rechts- oder Buchhaltungsberatung.",
     sections: [
       {
         title: "Keine Beratung, kein Broker",

@@ -16,8 +16,9 @@ const td = "border-t border-line px-3 py-2 align-top";
 const ROWS: [string, string, string, string, string][] = [
   ["tb_session", "Cookie", "Necessary", "Keeps you signed in", "30 days or until you sign out"],
   ["tb_cookie_consent", "Local storage", "Necessary", "Remembers your cookie choice", "Until you clear it"],
-  ["tb_lang", "Cookie", "Preferences", "Remembers the language you chose", "1 year"],
-  ["tb_vid", "Local storage", "Statistics", "A random visitor id for usage statistics, only if you allow them", "Until you clear it or withdraw consent"],
+  ["tb_lang", "Cookie", "Necessary (technical)", "Remembers the language you picked in the language menu; set only when you pick one", "1 year"],
+  ["tb_no_count", "Local storage", "Necessary", "Remembers that you rejected or opposed the anonymous page count, so nothing is counted", "Until you clear it or allow the count again"],
+  ["tb_vid", "Local storage", "Statistics", "A random (pseudonymous) visitor id for usage statistics, linked to your account while you are signed in; only if you allow them", "Until you clear it or withdraw consent"],
 ];
 
 export default function Cookies() {
@@ -29,7 +30,7 @@ export default function Cookies() {
       <h2 className="mt-8 text-lg font-semibold">Categories</h2>
       <ul className="mt-2 list-disc space-y-1.5 pl-5">
         <li><strong>Necessary:</strong> needed for the site to work, such as signing in. Always on; no consent is needed (ePrivacy Directive art. 5(3)).</li>
-        <li><strong>Preferences:</strong> remember choices such as your language.</li>
+        <li><strong>Preferences:</strong> none are used today. The language cookie (tb_lang) is set only when you pick a language in the menu and only remembers that choice, so it is treated as necessary (technical).</li>
         <li><strong>Audience measurement:</strong> one anonymous count per day, page and country, with no identifier and nothing stored in your browser. It may be used without prior consent. You can oppose it at any time in Cookie settings, then nothing is counted.</li>
         <li><strong>Statistics:</strong> help us understand how the site is used. Only with your consent. Kept 13 months, without your IP address.</li>
         <li><strong>Marketing:</strong> none are used today.</li>
