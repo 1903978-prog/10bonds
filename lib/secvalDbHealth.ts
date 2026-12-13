@@ -93,8 +93,12 @@ export async function buildReport(d: DbHealthDeps, now = new Date()): Promise<Db
 let cached: { at: number; report: Promise<DbHealthReport> } | null = null;
 
 /** The report, worked out at most once a minute; callers arriving while it is being worked out share that one run. */
+// 13 Dec 2026 (Livio: what keeps the 10bonds database awake): Secval polls this report every hour, and a 60-second cache made each poll wake
+// the database (about 24 wake-ups a day). The report is counts and yes/no about the schema and the nightly backup, which change at most daily,
+// so it is now kept 6 hours (the same as lm-op-model's Secval report): at most 4 database reads a day.
+export const REPORT_CACHE_MS = 6 * 3_600_000;
 export function cachedReport(d: DbHealthDeps, now = Date.now()): Promise<DbHealthReport> {
-  if (cached && now - cached.at < 60_000) return cached.report;
+  if (cached && now - cached.at < REPORT_CACHE_MS) return cached.report;
   const report = buildReport(d, new Date(now));
   const entry = { at: now, report };
   cached = entry;
