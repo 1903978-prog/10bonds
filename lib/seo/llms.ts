@@ -28,7 +28,7 @@ export function buildLlmsTxt(base: string = SITE_URL): string {
     "",
     "## English",
     "",
-    `- [Home](${u("/")}): find the best-matching euro bonds by duration and target yield`,
+    `- [Home](${u("/")}): screen euro bonds by duration, target yield and risk score`,
     `- [Knowledge center](${u(enPath())}): guides on bond yields, duration and ratings`,
     `- [${CALCULATOR_EN.title.split(" · ")[0]}](${u(enPath(CALCULATOR_EN.slug))}): ${CALCULATOR_EN.description}`,
     `- [Government bond yield curves](${u(curvePath("en"))})`,

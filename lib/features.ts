@@ -80,7 +80,7 @@ const GROUPS: Group[] = [
   { keys: ["unlimited_single", "unlimited_portfolio"], label: { en: "Unlimited searches", it: "Ricerche illimitate", fr: "Recherches illimitées", de: "Unbegrenzte Suchen" } },
   { keys: ["exact_year"], label: { en: "Pick an exact year (1 to 15) as the horizon", it: "Scegli un anno preciso (1-15) come orizzonte", fr: "Choisissez une année précise (1 à 15) comme horizon", de: "Genaues Jahr (1 bis 15) als Horizont wählen" } },
   { keys: ["isin_search"], label: { en: "Search any bond by ISIN", it: "Cerca qualsiasi bond per ISIN", fr: "Recherche de toute obligation par ISIN", de: "Jede Anleihe per ISIN suchen" } },
-  { keys: ["excel", "swap", "blacklist"], label: { en: "Excel download, bond swap and blacklist", it: "Download Excel, sostituzione bond e blacklist", fr: "Export Excel, échange d'obligations et liste noire", de: "Excel-Download, Anleihetausch und Sperrliste" } },
+  { keys: ["excel", "swap", "blacklist"], label: { en: "Excel download, bond comparison and blacklist", it: "Download Excel, confronto bond e blacklist", fr: "Export Excel, comparaison d'obligations et liste noire", de: "Excel-Download, Anleihenvergleich und Sperrliste" } },
   { keys: ["why_table", "add_left_out"], label: { en: "Why bonds are in or out, add your own", it: "Perché i bond entrano o escono, aggiungi i tuoi", fr: "Pourquoi une obligation entre ou sort, ajoutez les vôtres", de: "Warum Anleihen drin oder draußen sind, eigene hinzufügen" } },
   { keys: ["risk_reports"], label: { en: "Risk reports by issuer", it: "Report di rischio per emittente", fr: "Rapports de risque par émetteur", de: "Risikoberichte je Emittent" } },
 ];

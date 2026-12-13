@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { scanClaims } from "./checks";
+import React, { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AI_WORDING, RATING_LABEL, scanClaims } from "./checks";
+import { COMPANY } from "../legal";
 
 // Source-tree regression checks for the legal-risk safeguards (see lib/legalRisk/register.ts). They look for known-bad
 // patterns in customer-facing code. A pass means "none found", never "legally compliant". Known existing hits are
@@ -148,5 +151,58 @@ describe("scores are admin-only", () => {
     expect(sitemap).not.toContain('"/methodology"');
     expect(read("components/Landing.tsx")).not.toContain("<CountrySlide");
     expect(read("components/FooterNote.tsx")).not.toContain('"/methodology"');
+  });
+});
+
+describe("AI wording (criterion 19)", () => {
+  // Site metadata (app/layout.tsx) and the welcome e-mail are customer copy too. The copy thread removes the last hits;
+  // until that change is merged this test names the files that still use the words.
+  it("no 'AI-based / AI-powered / AI-optimized / Pareto efficient' claim in customer code, site metadata or the welcome e-mail", () => {
+    const files = [...new Set([...customerFiles(), "app/layout.tsx", "lib/welcomeEmail.ts", "lib/landingText.ts", "lib/selectionMethod.ts", "lib/rankingMethod.ts", "lib/finderText.ts"])];
+    expect(hits(AI_WORDING, files)).toEqual([]);
+  });
+});
+
+describe("retired rating label", () => {
+  // Admin-gated pages (risk assessment, methodology) may keep the internal name; customers never see them.
+  const ADMIN_GATED = /^app\/risk-assessment\/|^app\/methodology\/|^components\/(RatingOval|CountryFocus|FocusShell)\.tsx$|^lib\/methodologyText\.ts$/;
+  it("'10bonds.com rating' / 'Rating 10bonds' / 'Notation 10bonds' no longer appears in customer-facing code", () => {
+    expect(hits(RATING_LABEL, customerFiles().filter((f) => !ADMIN_GATED.test(f)))).toEqual([]);
+  });
+});
+
+describe("operator identity", () => {
+  it("lib/legal.ts names Square One OÜ with address, registry code and VAT number", () => {
+    expect(COMPANY.legalName).toContain("OÜ");
+    for (const v of [COMPANY.address, COMPANY.registration, COMPANY.vat]) expect(v.trim().length).toBeGreaterThan(3);
+  });
+  it("the privacy page renders the operator's name, address and registry code", async () => {
+    (globalThis as { React?: unknown }).React = React; // the page uses the classic JSX transform under vitest
+    const Privacy = (await import("../../app/privacy/page")).default;
+    const html = renderToStaticMarkup(createElement(Privacy as React.FC));
+    for (const v of [COMPANY.legalName, COMPANY.address, COMPANY.registration]) expect(html).toContain(v.replace(/'/g, "&#x27;"));
+  });
+  it("the legal notice page exists and is linked in the footer and the sitemap", () => {
+    expect(read("app/legal-notice/page.tsx")).toContain("COMPANY.registryCode");
+    expect(read("components/FooterNote.tsx")).toContain("/legal-notice");
+    expect(read("app/sitemap.ts")).toContain('"/legal-notice"');
+  });
+});
+
+describe("credit API is admin only", () => {
+  it("/api/credit-ratings answers 403 to anyone but a two-factor admin", () => {
+    const src = read("app/api/credit-ratings/route.ts");
+    expect(src).toMatch(/u\?\.isAdmin && u\.adminState === "ok"/);
+    expect(src).toMatch(/if \(!\(await isAdmin\(\)\)\) return [^\n]*status: 403/);
+  });
+});
+
+describe("no reward for allowing statistics", () => {
+  it("the stats-bonus route grants nothing (410) and nothing calls it or offers the reward", () => {
+    expect(read("app/api/account/stats-bonus/route.ts")).toMatch(/status: 410/);
+    expect(read("app/api/account/stats-bonus/route.ts")).not.toMatch(/grantStatsBonus|premium_until/);
+    const callers = [...walk("components"), ...walk("app"), ...walk("lib")].filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f) && !f.startsWith("lib/legalRisk/") && f !== "app/api/account/stats-bonus/route.ts" && /stats-bonus|grantStatsBonus/.test(code(f)));
+    expect(callers).toEqual([]);
+    expect(hits(/free week|week of Premium|settimana Premium|semaine Premium|Woche Premium/i, customerFiles().filter((f) => !f.startsWith("lib/legalRisk/")))).toEqual([]);
   });
 });

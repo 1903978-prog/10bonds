@@ -79,10 +79,10 @@ export default function ReplacementEngine() {
     <div className="space-y-6">
       <section className={card}>
         <p className="text-sm font-medium text-accent">For professional wealth managers</p>
-        <h1 className="mt-1 text-[32px] font-semibold leading-[1.1] tracking-tight sm:text-[40px]">Bond Replacement Engine</h1>
+        <h1 className="mt-1 text-[32px] font-semibold leading-[1.1] tracking-tight sm:text-[40px]">Bond Comparison Screen</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-mute sm:text-base">
           Upload a client portfolio. We compare every bond with similar bonds in our data and show, one by one, any alternative with a higher yield or lower risk and how it differs. The decision stays with you.
-          A swap is only shown when the gain is clear after trading costs. Otherwise we show <strong className="text-ink">no alternative</strong>.
+          A comparable bond is only shown when the difference is clear after trading costs. Otherwise we show <strong className="text-ink">no alternative</strong>.
         </p>
 
         <form onSubmit={run} className="mt-6 space-y-4">

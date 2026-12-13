@@ -6,12 +6,12 @@ import { solveChallenge } from "@/lib/solveChallenge";
 import { flushNow, track, trackOnce } from "@/lib/track";
 import { NEWSLETTER_TEXT } from "@/lib/newsletterText";
 
-// Sign-up agreement line: [before link, link text, after link], in the visitor's chosen language.
+// Sign-up agreement line: [before link, terms link text, between, privacy link text, after], in the visitor's chosen language.
 const AGREE = {
-  en: ["By signing up I agree to the ", "Terms and Conditions", ""],
-  it: ["Registrandomi accetto i ", "Termini e Condizioni", ""],
-  fr: ["En m'inscrivant, j'accepte les ", "Conditions générales", ""],
-  de: ["Mit der Registrierung stimme ich den ", "Allgemeinen Geschäftsbedingungen", " zu"],
+  en: ["By signing up I agree to the ", "Terms and Conditions", " and have read the ", "Privacy Policy", ""],
+  it: ["Registrandomi accetto i ", "Termini e Condizioni", " e dichiaro di aver letto l'", "Informativa privacy", ""],
+  fr: ["En m'inscrivant, j'accepte les ", "Conditions générales", " et j'ai lu la ", "Politique de confidentialité", ""],
+  de: ["Mit der Registrierung stimme ich den ", "Allgemeinen Geschäftsbedingungen", " zu und habe die ", "Datenschutzerklärung", " gelesen"],
 } as const;
 type AgreeLang = keyof typeof AGREE;
 
@@ -226,6 +226,10 @@ export default function AuthForm({ mode }: { mode: "signup" | "login" }) {
                 {AGREE[lang][1]}
               </Link>
               {AGREE[lang][2]}
+              <Link href="/privacy" target="_blank" rel="noopener" className="text-accent" data-testid="signup-privacy-link">
+                {AGREE[lang][3]}
+              </Link>
+              {AGREE[lang][4]}
             </span>
           </label>
         )}

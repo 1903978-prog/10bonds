@@ -34,8 +34,10 @@ export default function Privacy() {
       <p className="mt-2">We do not require users to disclose their investment portfolios, financial circumstances or investment strategies.</p>
 
       <H>2. Data controller</H>
-      <p className="mt-2">
-        {COMPANY.legalName}
+      <p className="mt-2" data-testid="privacy-controller">
+        {COMPANY.legalName}, a private limited company (osaühing) registered in Estonia
+        <br />Registered office: {COMPANY.address}
+        <br />{COMPANY.registration} (Estonian Business Register) · VAT {COMPANY.vat}
         <br />Privacy contact: <a href={`mailto:${COMPANY.privacyEmail}`} className="text-accent">{COMPANY.privacyEmail}</a>
       </p>
 
@@ -46,11 +48,12 @@ export default function Privacy() {
         <li><strong>E-mail address:</strong> for registration, sign-in, essential service messages and password recovery.</li>
         <li><strong>Password:</strong> for sign-in. We store only a salted scrypt hash of it, an industry-standard one-way cryptographic method. The password itself is never stored, logged or readable by us.</li>
       </ul>
-      <p className="mt-3">We also hold, as part of your account: your plan, sign-up and last sign-in dates, the version and date of the Terms you accepted, whether you confirmed your e-mail, which trial code you used and when, whether you asked for the newsletter (with the date and place of that choice, and of any unsubscribe), and the time of each counted search so the weekly allowance of the free plan works.</p>
+      <p className="mt-3">We also hold, as part of your account: your plan, sign-up and last sign-in dates, the version and date of the Terms you accepted, whether you confirmed your e-mail, which trial code you used and when, whether you asked for the newsletter (with the date and place of that choice, and of any unsubscribe), and the time of each counted search so the weekly allowance of the free plan works. We also store the country of your account, worked out at sign-up from your connection (the country marker our hosting adds to the request, not your IP address) or, failing that, from your browser&apos;s time zone; it is used only for our internal statistics by country, and is marked as estimated when it comes from the time zone.</p>
       <p className="mt-3"><strong>Technical data.</strong> Your IP address is held briefly in the server&apos;s memory to limit repeated sign-in and sign-up attempts; it is not written to our database. Sign-in uses a session cookie (see section 9). Our hosting provider, Fly.io, receives your IP address with every request in order to deliver the website and may keep it in short-lived technical and security logs. We do not keep access logs of our own.</p>
       <p className="mt-3"><strong>Paid plans.</strong> If you buy Plus, Premium or Pro, payment is handled by Stripe. You enter your card and billing details (name, billing address, country, VAT number if you give one) on Stripe&apos;s own page; Stripe processes them and we never see your card details. We keep only the Stripe customer and subscription reference, the plan, its status, billing period and renewal date. Stripe keeps payment and invoice records as tax law requires.</p>
       <p className="mt-3"><strong>Professional access (Pro).</strong> If you apply for Pro, we hold the firm, role, country, regulator, licence number, website and the declaration you made, to check that you are a regulated professional.</p>
-      <p className="mt-3"><strong>Usage statistics, only with your consent.</strong> If you accept statistics in the cookie banner, we record pages visited, searches made and buttons clicked, linked to a random visitor id (and to your account while you are signed in), in our own database. No IP address is stored with them. We do not use Google Analytics, advertising pixels or any third-party tracking. If you decline, nothing is recorded.</p>
+      <p className="mt-3"><strong>Usage statistics, only with your consent.</strong> If you accept statistics in the cookie banner, we record pages visited, searches made and buttons clicked, linked to a random visitor id, in our own database. While you are signed in that id is linked to your account, so these statistics are pseudonymous personal data, not anonymous. No IP address is stored with them. We do not use Google Analytics, advertising pixels or any third-party tracking. If you decline statistics, no visitor id is created and nothing is linked to you; we only add one to an anonymous count per day, page and country (no identifier, nothing stored in your browser). You can oppose that count too, with &ldquo;Reject&rdquo; in the banner or in Cookie settings; your browser then keeps a small marker (tb_no_count) so that nothing is counted (details on the <Link href="/cookies" className="text-accent">cookie policy</Link>).</p>
+      <p className="mt-3"><strong>Correction requests.</strong> If you use the form on a report page to ask us to correct an error (for example as an issuer), we keep your name, e-mail address, the message and the bond it concerns, to handle the request and reply to you (legitimate interest in accurate information, art. 6(1)(f)). We keep them while the request is handled and as a record of it; you can ask us to delete them at any time.</p>
 
       <H>4. Financial information we do not request</H>
       <p className="mt-2">Our retail bond-comparison service does not ask you for:</p>
@@ -76,6 +79,8 @@ export default function Privacy() {
             <tr><td className={td}>Account security and fraud prevention</td><td className={td}>Legitimate interest in operating a secure service (6(1)(f))</td></tr>
             <tr><td className={td}>Essential messages: e-mail confirmation, password reset, payment issues</td><td className={td}>Contract (6(1)(b)) or legitimate interest (6(1)(f)), depending on the message</td></tr>
             <tr><td className={td}>Weekly newsletter, only if you tick the box at sign-up or switch it on in your profile</td><td className={td}>Consent (6(1)(a)), withdrawn at any time with the link in each e-mail or the switch in your profile</td></tr>
+            <tr><td className={td}>Handling a correction request sent through a report page</td><td className={td}>Legitimate interest in publishing accurate information (6(1)(f))</td></tr>
+            <tr><td className={td}>Anonymous daily page count (no identifier), unless you oppose it</td><td className={td}>Legitimate interest in basic audience measurement (6(1)(f)); you can object at any time under &ldquo;Cookie settings&rdquo;</td></tr>
             <tr><td className={td}>Usage statistics to improve the site</td><td className={td}>Your consent (6(1)(a)), which you can withdraw at any time under &ldquo;Cookie settings&rdquo;</td></tr>
           </tbody>
         </table>
@@ -86,6 +91,7 @@ export default function Privacy() {
       <ul className="mt-2 list-disc space-y-1.5 pl-5">
         <li>Account data and a Pro access request: while your account is active. When you delete your account they are deleted, unless the law requires us to keep something.</li>
         <li>Search allowance records: 30 days, then deleted automatically.</li>
+        <li>Correction requests: while the request is handled and as a record of it; deleted on request (there is no automatic deletion yet).</li>
         <li>Usage statistics: 13 months, then deleted automatically.</li>
         <li>IP addresses for sign-in protection: only in the server&apos;s memory, for minutes; hosting logs are kept by Fly.io for a short period for operation and security.</li>
         <li>Encrypted backups of the accounts database: 30 days, then deleted automatically.</li>
@@ -101,7 +107,7 @@ export default function Privacy() {
             <tr><td className={td}>Fly.io, Inc.</td><td className={td}>Hosting the website</td><td className={td}>Servers in Paris, France (EU); US company</td><td className={td}><a href="https://fly.io/compliance" className="text-accent" rel="noopener">Fly.io DPA (pre-signed, accepted in the Fly dashboard)</a></td></tr>
             <tr><td className={td}>Neon, Inc. (Databricks)</td><td className={td}>Database holding accounts and usage data</td><td className={td}>Cloud database; US company</td><td className={td}><a href="https://neon.com/dpa" className="text-accent" rel="noopener">Neon DPA</a></td></tr>
             <tr><td className={td}>Stripe Payments Europe, Ltd.</td><td className={td}>Payments, subscriptions, invoices</td><td className={td}>Ireland (EU), with transfers to Stripe, Inc. (US)</td><td className={td}><a href="https://stripe.com/legal/dpa" className="text-accent" rel="noopener">Stripe DPA</a></td></tr>
-            <tr><td className={td}>Resend (Plus Five Five, Inc.)</td><td className={td}>Sending account e-mails (confirmation, password reset)</td><td className={td}>US</td><td className={td}><a href="https://resend.com/legal/dpa" className="text-accent" rel="noopener">Resend DPA</a></td></tr>
+            <tr><td className={td}>Resend (Plus Five Five, Inc.)</td><td className={td}>Sending e-mails: account e-mails (confirmation, password reset), the welcome e-mail, and the weekly newsletter if you asked for it</td><td className={td}>US</td><td className={td}><a href="https://resend.com/legal/dpa" className="text-accent" rel="noopener">Resend DPA</a></td></tr>
             <tr><td className={td}>GitHub, Inc.</td><td className={td}>Keeping the encrypted nightly backup of the accounts database (30 days)</td><td className={td}>US</td><td className={td}><a href="https://github.com/customer-terms/github-data-protection-agreement" className="text-accent" rel="noopener">GitHub DPA</a></td></tr>
           </tbody>
         </table>
@@ -121,7 +127,7 @@ export default function Privacy() {
       <p className="mt-3">No online service can guarantee absolute security. If a breach puts your data at risk, we tell the supervisory authority within 72 hours and you without undue delay.</p>
 
       <H>9. Cookies and technical information</H>
-      <p className="mt-2">We use strictly necessary cookies for sign-in sessions, security and remembering your cookie choice. Usage statistics run only if you accept them in the cookie banner, and you can change your choice at any time under &ldquo;Cookie settings&rdquo; at the bottom of every page. There are no advertising or third-party tracking cookies. Details: <Link href="/cookies" className="text-accent">cookie policy</Link>.</p>
+      <p className="mt-2">We use strictly necessary cookies for sign-in sessions, security, remembering your cookie choice and your language choice, plus (if you opt out) a marker that stops the page count. Usage statistics run only if you accept them in the cookie banner, and you can change your choice at any time under &ldquo;Cookie settings&rdquo; at the bottom of every page. There are no advertising or third-party tracking cookies. Details: <Link href="/cookies" className="text-accent">cookie policy</Link>. Company details: <Link href="/legal-notice" className="text-accent">legal notice</Link>.</p>
 
       <H>10. Your GDPR rights</H>
       <p className="mt-2">Subject to the legal conditions, you have the right to:</p>
@@ -153,7 +159,8 @@ export default function Privacy() {
       <H>13. Contact</H>
       <p className="mt-2">
         For questions about this policy or the processing of your personal information:
-        <br />{COMPANY.legalName}
+        <br />{COMPANY.legalName}, {COMPANY.address}
+        <br />{COMPANY.registration}
         <br />E-mail: <a href={`mailto:${COMPANY.privacyEmail}`} className="text-accent">{COMPANY.privacyEmail}</a>
       </p>
     </article>

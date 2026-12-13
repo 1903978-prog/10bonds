@@ -1,5 +1,6 @@
 import { accountsSql } from "./accounts";
 import { sendEmail, esc } from "./email";
+import { COMPANY } from "./legal";
 import { BLOCKED_COUNTRIES, FIRST_BATCH, draftFor, type Firm } from "./outreachText";
 
 export type OutreachStatus = "draft" | "sent" | "failed" | "optout";
@@ -74,6 +75,8 @@ export async function sendOne(id: number): Promise<"sent" | "blocked" | "not-dra
   const r = toRow(rows[0]);
   if (r.status !== "draft" && r.status !== "failed") return "not-draft";
   if (r.blocked) return "blocked";
+  // Drafts saved before 13 Dec 2026 lack the sender identity and privacy link: never send those.
+  if (!r.body.includes(COMPANY.legalName)) return "blocked";
   // Replies (including "STOP") need a real inbox: set OUTREACH_REPLY_TO on the server first.
   const replyTo = process.env.OUTREACH_REPLY_TO;
   if (!replyTo) return "not-configured";

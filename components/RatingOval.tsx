@@ -1,6 +1,6 @@
 import { riskColor } from "@/components/RiskBadge";
 
-/** Highlight block at the top of a country or company page: tile, name, the 10bonds.com rating in an oval, and the 1-10 scale. */
+/** Highlight block at the top of a country or company page: tile, name, the 10bonds risk score in an oval, and the 1-10 scale. */
 export default function RatingHeader({ tile, name, sub, score, risk }: { tile: string; name: string; sub: string; score: number; risk: number }) {
   return (
     <section className="rounded-lg border border-line bg-white px-4 py-3" data-testid="rating-header">
@@ -12,8 +12,8 @@ export default function RatingHeader({ tile, name, sub, score, risk }: { tile: s
         </div>
       </div>
       <div className="mt-2.5 flex items-center justify-between">
-        <span className="text-[13px] text-mute">10bonds.com rating</span>
-        <span data-testid="rating-oval" aria-label={`10bonds.com rating ${score} out of 100`} className="flex h-9 min-w-[72px] items-center justify-center rounded-[999px] px-4 text-[22px] font-bold leading-none tabular-nums text-white" style={{ background: riskColor(risk) }}>{score}</span>
+        <span className="text-[13px] text-mute">10bonds risk score</span>
+        <span data-testid="rating-oval" aria-label={`10bonds risk score ${score} out of 100`} className="flex h-9 min-w-[72px] items-center justify-center rounded-[999px] px-4 text-[22px] font-bold leading-none tabular-nums text-white" style={{ background: riskColor(risk) }}>{score}</span>
       </div>
       <div className="mt-2 flex gap-1" aria-hidden>
         {Array.from({ length: 10 }, (_, i) => {

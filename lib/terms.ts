@@ -2,7 +2,9 @@
  * Terms of Use and Risk Disclosure that every user accepts before an account is created.
  * Changing the text means raising TERMS_VERSION, so each account records which version it accepted.
  */
-export const TERMS_VERSION = "2026-10-25.1";
+export const TERMS_VERSION = "2026-12-13.1";
+/** Date of the current version (ISO); shown with formatDate as "13 Dec 2026". */
+export const TERMS_UPDATED = "2026-12-13";
 
 export type TermsSection = { title: string; paragraphs: string[] };
 
@@ -10,8 +12,8 @@ export const TERMS_SECTIONS: TermsSection[] = [
   {
     title: "1. Who we are and what this agreement covers",
     paragraphs: [
-      "These Terms of Use and Risk Disclosure (the \"Terms\") form a binding agreement between you and 10BONDS, which operates the 10BONDS website and service (\"10BONDS\", \"we\", \"us\", \"our\"). They govern your access to and use of the website at 10bonds.com and any successor domain, every page, tool, list, ranking, figure, e-mail and feature offered under the 10BONDS name (together, the \"Service\").",
-      "By ticking the acceptance box, creating an account, or otherwise using the Service, you confirm that you have read, understood and agree to be bound by these Terms in full. If you do not agree, you must not create an account and must not use the Service.",
+      "These Terms of Use and Risk Disclosure (the \"Terms\") form a binding agreement between you and Square One OÜ, a private limited company registered in Estonia (registry code 14035002, Männimäe/1, Pudisoo küla, Kuusalu vald, 74626 Harju maakond, Estonia), which operates the 10BONDS website and service (\"10BONDS\", \"we\", \"us\", \"our\"). They govern your access to and use of the website at 10bonds.com and any successor domain, every page, tool, list, ranking, figure, e-mail and feature offered under the 10BONDS name (together, the \"Service\").",
+      "You accept these Terms by ticking the acceptance box when you create an account. By ticking it you confirm that you have read, understood and agree to be bound by these Terms in full. If you do not agree, do not create an account. Visitors who browse the public pages without an account do so on the information basis described in sections 2 to 7 and the Disclaimer.",
       "If you use the Service on behalf of a company or other organisation, you confirm that you have authority to bind it, and \"you\" includes that organisation.",
     ],
   },
@@ -53,9 +55,9 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    title: "6. Our ratings and data: not for investment decisions",
+    title: "6. Our scores and data: not for investment decisions",
     paragraphs: [
-      "The 10bonds.com rating, the risk score, rankings, lists and every other figure in the Service are purely the output of 10BONDS' own methodology. They are not credit ratings, not recommendations and not advice, and they must not be used to make, or as the basis of, any investment decision.",
+      "The 10BONDS risk score, rankings, lists and every other figure in the Service are purely the output of 10BONDS' own methodology. They are not credit ratings, not recommendations and not advice, and they must not be used to make, or as the basis of, any investment decision.",
       "Our data can be entirely wrong. Every figure in the Service is illustrative only and may be inaccurate, incomplete, out of date or misleading, including the ratings, risk scores, prices, yields, durations, issuer details and rankings.",
       "We give no warranty of any kind that any rating, score, ranking or data is accurate, complete or timely. To the fullest extent permitted by law, we accept no liability for any loss or damage arising from the use of, or reliance on, the Service, its ratings or its data. If you use them for an investment decision, you do so entirely at your own risk.",
     ],
@@ -73,7 +75,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     paragraphs: [
       "You must be at least 18 years old (or the age of legal majority where you live, if higher) and legally able to enter into this agreement. You must not use the Service if you are subject to sanctions administered by the United Nations, the European Union, the United Kingdom, the United States (including the Office of Foreign Assets Control) or any other relevant authority, or if you are located in a country or territory subject to comprehensive sanctions.",
       "You must give a true e-mail address and keep your password secret. You are responsible for all activity under your account. Tell us promptly if you believe your account has been used without your permission. One account per person.",
-      "We may suspend or close any account, or refuse service, at any time and for any reason, including suspected breach of these Terms, fraud, abuse or legal requirements.",
+      "We may suspend or close an account only for a valid reason: a breach of these Terms (including fraud or abuse), a legal or regulatory requirement, or a risk to the security of the Service or of other users. Where possible and lawful we tell you in advance by e-mail, with the reason, and give you a chance to respond. If we close an account with a paid plan without any fault on your part, we refund the prepaid fees for the unused part of the period, pro rata.",
     ],
   },
   {
@@ -112,19 +114,21 @@ export const TERMS_SECTIONS: TermsSection[] = [
   {
     title: "14. Indemnity",
     paragraphs: [
-      "To the extent permitted by law, you agree to indemnify and hold harmless 10BONDS and its owners, operators and contractors from any claim, liability, loss, cost or expense (including reasonable legal fees) arising from your breach of these Terms, your misuse of the Service, your investment decisions, or your breach of any law or third-party right.",
+      "This section applies only if you use the Service for business or professional purposes (for example as a firm or a Pro user); it does not apply to consumers. To the extent permitted by law, you agree to indemnify and hold harmless Square One OÜ (10BONDS) and its owners, operators and contractors from any claim, liability, loss, cost or expense (including reasonable legal fees) arising from your breach of these Terms, your misuse of the Service, your investment decisions, or your breach of any law or third-party right.",
     ],
   },
   {
     title: "15. Privacy",
     paragraphs: [
-      "We process your personal data (your e-mail address, for paying customers the subscription status and the customer reference held by Stripe (card details are held only by Stripe, never by us), username, a securely hashed form of your password, your plan, the date you accepted these Terms and, only if you allow usage statistics, records of pages visited, the time spent on each page, searches and buttons clicked, linked to an anonymous visitor number such as user001 together with your country, device type, language and the site you came from; if you refuse statistics we only add one to a daily count per page and country, with nothing that identifies you) to provide the Service, keep it secure, and improve it, in line with the EU and UK General Data Protection Regulation and other applicable data-protection laws. We do not store your IP address with usage statistics, do not sell your data and do not use third-party advertising trackers. Usage statistics are kept for at most 13 months. Cookies and similar storage are grouped as Necessary (signing in, remembering your cookie choice; always on), Preferences, Statistics and Marketing (we use no marketing cookies today); everything except Necessary is used only if you allow it in the cookie banner, and you can change your choice at any time with “Cookie settings”. We send e-mails needed to run your account, such as the link to confirm your address. You can ask to access, correct, export or delete your data, object to processing, or withdraw consent at any time, and you may complain to your data-protection authority. You can download your data, delete your activity data or delete your account at any time on your profile page. The full privacy policy is at /privacy and the cookie policy at /cookies.",
+      "We process your personal data (your e-mail address, for paying customers the subscription status and the customer reference held by Stripe (card details are held only by Stripe, never by us), username, a securely hashed form of your password, your plan, the date you accepted these Terms and, only if you allow usage statistics, records of pages visited, the time spent on each page, searches and buttons clicked, linked to a random, pseudonymous visitor number such as user001 (and to your account while you are signed in) together with your country, device type, language and the site you came from; if you refuse statistics we only add one to a daily count per page and country, with nothing that identifies you, unless you also reject or oppose that count) to provide the Service, keep it secure, and improve it, in line with the EU and UK General Data Protection Regulation and other applicable data-protection laws. We do not store your IP address with usage statistics, do not sell your data and do not use third-party advertising trackers. Usage statistics are kept for at most 13 months. Cookies and similar storage are grouped as Necessary (signing in, remembering your cookie choice and the language you pick; always on), Preferences, Statistics and Marketing (we use no marketing cookies today); everything except Necessary is used only if you allow it in the cookie banner, and you can change your choice at any time with “Cookie settings”. We send e-mails needed to run your account, such as the link to confirm your address, and, only if you ask for it, the weekly newsletter. You can ask to access, correct, export or delete your data, object to processing, or withdraw consent at any time, and you may complain to your data-protection authority. You can download your data, delete your activity data or delete your account at any time on your profile page. The full privacy policy is at /privacy and the cookie policy at /cookies.",
     ],
   },
   {
     title: "16. Changes, suspension and termination",
     paragraphs: [
-      "We may change, suspend or discontinue the Service or any part of it at any time. We may update these Terms; the version you accepted is recorded with your account. If we make material changes we will ask you to accept the new version before you continue using your account. You may stop using the Service and close your account at any time. Sections 2 to 6 and 10 to 18 survive termination.",
+      "We may change, suspend or discontinue the Service or any part of it, or update these Terms, only for a valid reason: a change in the law or a regulator's requirement, a security or technical need, a change in our data sources, or a reasonable change in the features or prices we offer. The version you accepted is recorded with your account.",
+      "We give account holders reasonable notice of any material change by e-mail, at least 30 days before it takes effect for paid plans unless the law or a security need requires a shorter period, and we ask you to accept new Terms before you continue using your account. If you do not agree, you may cancel before the change takes effect; if you cancel a paid plan for that reason, or if we discontinue a paid feature or the Service, we refund the prepaid fees for the unused part of the period, pro rata.",
+      "You may stop using the Service and close your account at any time. Sections 2 to 6 and 10 to 18 survive termination.",
     ],
   },
   {
@@ -136,8 +140,9 @@ export const TERMS_SECTIONS: TermsSection[] = [
   {
     title: "18. Governing law and disputes",
     paragraphs: [
-      "These Terms and any dispute arising from them are governed by the laws of Estonia, excluding its conflict-of-law rules and the UN Convention on Contracts for the International Sale of Goods. The Harju County Court (Harju Maakohus) in Tallinn, Estonia has exclusive jurisdiction, except that if you are a consumer you keep the protection of the mandatory laws of your country of residence and may bring proceedings in the courts of that country. EU consumers may also use the European Commission's online dispute resolution information at https://ec.europa.eu/consumers/odr.",
-      "To the extent permitted by law, any claim must be brought individually, not as a plaintiff or class member in any class, collective or representative action, and must be brought within one year after the cause of action arises.",
+      "These Terms and any dispute arising from them are governed by the laws of Estonia, excluding its conflict-of-law rules and the UN Convention on Contracts for the International Sale of Goods. For business users, the Harju County Court (Harju Maakohus) in Tallinn, Estonia has exclusive jurisdiction. If you are a consumer, the choice of Estonian law does not deprive you of the protection of the mandatory laws of your country of residence, and you may bring proceedings in the courts of your country of residence (or of Estonia); we may bring proceedings against you only in the courts of your country of residence. Nothing in these Terms limits your right to take part in collective redress available to consumers under the law of your country, or shortens the limitation periods that the law gives you.",
+      "If you are a consumer you can also contact us first at privacy@10bonds.com so we can try to solve the issue, or turn to the consumer dispute body of your country (in Estonia, the Consumer Disputes Committee of the Consumer Protection and Technical Regulatory Authority, www.ttja.ee).",
+      "If you use the Service for business or professional purposes only: to the extent permitted by law, any claim must be brought individually, not as a plaintiff or class member in any class, collective or representative action, and must be brought within one year after the cause of action arises.",
     ],
   },
   {

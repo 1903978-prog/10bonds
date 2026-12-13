@@ -11,8 +11,8 @@ type Home = {
 
 export const HOME: Record<Locale, Home> = {
   it: {
-    title: "10BONDS · Selezione di obbligazioni con l'AI",
-    description: "Selezione di obbligazioni con l'AI: scegli durata e rendimento obiettivo e 10BONDS ti mostra le 10 più vicine ai tuoi criteri. Dati aggiornati ogni giorno.",
+    title: "10BONDS · Selezione di obbligazioni basata su modello",
+    description: "Selezione di obbligazioni basata su un modello quantitativo: scegli durata e rendimento obiettivo e 10BONDS ti mostra le 10 più vicine ai tuoi criteri. Dati aggiornati ogni giorno.",
     h1: "Confronta le obbligazioni per rendimento e rischio, in pochi secondi",
     lead: "Scegli una duration e un rendimento obiettivo: 10BONDS confronta migliaia di obbligazioni in euro, BTP e corporate, e ti mostra le 10 più vicine, una per emittente.",
     points: ["Rendimento a scadenza, duration e rischio in un'unica lista.", "BTP, titoli di Stato europei e obbligazioni societarie a confronto.", "Dati aggiornati ogni giorno, con la data sempre in vista."],
@@ -20,13 +20,13 @@ export const HOME: Record<Locale, Home> = {
     plansTitle: "Piani", plans: [
       { name: "Gratis", price: "0 €", text: "Con un account: 10 ricerche al giorno, la top 10 completa con emittente, rendimento, rischio e duration." },
       { name: "Plus", price: "9 € al mese o 86,40 € all'anno", text: "Codici ISIN visibili, ricerche illimitate, nome, cedola e scadenza di ogni obbligazione, medie della lista." },
-      { name: "Premium", price: "19 € al mese o 182,40 € all'anno", text: "Tutto Plus, più avvisi via e-mail sui cambiamenti, ricerche salvate e analisi del rischio." },
-      { name: "Pro", price: "89 € al mese o 854,40 € all'anno", text: "Solo per professionisti: analisi del portafoglio dei clienti e obbligazioni simili con rendimento più alto." },
+      { name: "Premium", price: "19 € al mese o 182,40 € all'anno", text: "Tutto Plus, più il perché di ogni obbligazione dentro o fuori la lista e i report di rischio per emittente. In arrivo (non ancora incluso): avvisi quando la top 10 cambia, ricerche e portafogli salvati." },
+      { name: "Pro", price: "89 € al mese o 854,40 € all'anno", text: "Solo per professionisti: analisi del proprio portafoglio (caricamento). In arrivo (non ancora incluso): schermata di confronto con obbligazioni comparabili (in attesa dei requisiti normativi)." },
     ], plansLink: "Dettagli dei piani",
   },
   fr: {
-    title: "10BONDS · Sélection d'obligations par IA",
-    description: "Sélection d'obligations par IA : choisissez un horizon et un rendement cible, 10BONDS affiche les 10 plus proches de vos critères. Données quotidiennes.",
+    title: "10BONDS · Sélection d'obligations fondée sur un modèle",
+    description: "Sélection d'obligations fondée sur un modèle quantitatif : choisissez un horizon et un rendement cible, 10BONDS affiche les 10 plus proches de vos critères. Données quotidiennes.",
     h1: "Comparez les obligations selon leur rendement et leur risque",
     lead: "Choisissez une duration et un rendement cible : 10BONDS compare des milliers d'obligations en euros, OAT, emprunts d'État européens et obligations d'entreprise, et affiche les 10 plus proches, une par émetteur.",
     points: ["Rendement à l'échéance, duration et risque dans une seule liste.", "OAT, Bund, BTP et obligations d'entreprise comparés sur les mêmes critères.", "Données mises à jour chaque jour, toujours datées."],
@@ -34,22 +34,22 @@ export const HOME: Record<Locale, Home> = {
     plansTitle: "Offres", plans: [
       { name: "Gratuit", price: "0 €", text: "Avec un compte : 10 recherches d'obligation et 3 recherches de portefeuille par semaine, le top 10 complet avec émetteur, rendement, risque et duration." },
       { name: "Plus", price: "9 € par mois ou 86,40 € par an", text: "Codes ISIN visibles, recherches illimitées, nom, coupon et échéance de chaque obligation, moyennes de la liste." },
-      { name: "Premium", price: "19 € par mois ou 182,40 € par an", text: "Tout Plus, avec des alertes par e-mail sur les changements, des recherches enregistrées et l'analyse du risque." },
-      { name: "Pro", price: "89 € par mois ou 854,40 € par an", text: "Réservé aux professionnels : analyse des portefeuilles clients et obligations similaires au rendement plus élevé." },
+      { name: "Premium", price: "19 € par mois ou 182,40 € par an", text: "Tout Plus, avec la raison pour laquelle chaque obligation entre ou sort de la liste et les rapports de risque par émetteur. Bientôt (pas encore inclus) : alertes quand le top 10 change, recherches et portefeuilles enregistrés." },
+      { name: "Pro", price: "89 € par mois ou 854,40 € par an", text: "Réservé aux professionnels : analyse de son propre portefeuille (import). Bientôt (pas encore inclus) : écran de comparaison avec des obligations comparables (en attente des exigences réglementaires)." },
     ], plansLink: "Détail des offres",
   },
   de: {
-    title: "10BONDS · KI-gestützte Anleihenauswahl",
-    description: "KI-gestützte Anleihenauswahl: Wählen Sie Laufzeit und Zielrendite, 10BONDS zeigt die 10 Anleihen, die Ihren Kriterien am nächsten kommen. Täglich aktualisiert.",
+    title: "10BONDS · Modellbasierte Anleihenauswahl",
+    description: "Modellbasierte Anleihenauswahl: Wählen Sie Laufzeit und Zielrendite, 10BONDS zeigt die 10 Anleihen, die Ihren Kriterien am nächsten kommen. Täglich aktualisiert.",
     h1: "Finden und vergleichen Sie Anleihen nach Rendite und Risiko",
-    lead: "Wählen Sie eine Duration und eine Zielrendite: 10BONDS vergleicht Tausende Euro-Anleihen, Bundesanleihen, europäische Staatsanleihen und Unternehmensanleihen, und zeigt die 10 passendsten, eine je Emittent.",
+    lead: "Wählen Sie eine Duration und eine Zielrendite: 10BONDS vergleicht Tausende Euro-Anleihen, Bundesanleihen, europäische Staatsanleihen und Unternehmensanleihen, und zeigt 10 Anleihen, die diesen Filtern entsprechen, eine je Emittent.",
     points: ["Rendite bis Fälligkeit, Duration und Risiko in einer Liste.", "Bundesanleihen, OAT, BTP und Unternehmensanleihen nach denselben Kriterien.", "Täglich aktualisierte Daten, immer mit Datum."],
     govId: "gov-de", govTitle: "Bundesanleihen heute", compareTitle: "Anleihen vergleichen", guidesTitle: "Ratgeber zu den Kennzahlen",
     plansTitle: "Tarife", plans: [
       { name: "Kostenlos", price: "0 €", text: "Mit Konto: 10 Einzelanleihe- und 3 Portfolio-Suchen pro Woche, die komplette Top 10 mit Emittent, Rendite, Risiko und Duration." },
       { name: "Plus", price: "9 € im Monat oder 86,40 € im Jahr", text: "ISIN sichtbar, unbegrenzte Suchen, Name, Kupon und Fälligkeit jeder Anleihe, Durchschnittswerte der Liste." },
-      { name: "Premium", price: "19 € im Monat oder 182,40 € im Jahr", text: "Alles aus Plus, dazu E-Mail-Hinweise bei Änderungen, gespeicherte Suchen und Risikoanalysen." },
-      { name: "Pro", price: "89 € im Monat oder 854,40 € im Jahr", text: "Nur für Profis: Analyse von Kundenportfolios und ähnliche Anleihen mit höherer Rendite." },
+      { name: "Premium", price: "19 € im Monat oder 182,40 € im Jahr", text: "Alles aus Plus, dazu warum jede Anleihe in der Liste ist oder nicht und Risikoberichte je Emittent. Demnächst (noch nicht enthalten): Benachrichtigungen bei Änderungen der Top 10, gespeicherte Suchen und Portfolios." },
+      { name: "Pro", price: "89 € im Monat oder 854,40 € im Jahr", text: "Nur für Profis: Analyse des eigenen Portfolios (Upload). Demnächst (noch nicht enthalten): Vergleichsansicht mit vergleichbaren Anleihen (vorbehaltlich regulatorischer Anforderungen)." },
     ], plansLink: "Tarife im Detail",
   },
 };

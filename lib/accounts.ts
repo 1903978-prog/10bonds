@@ -600,30 +600,8 @@ export async function redeemTrialCode(userId: number, code: string): Promise<{ p
   });
 }
 
-/** One free week of Premium, once per account, for allowing usage statistics. Returns the end date, or null when already given. */
-export type StatsBonusResult = { premiumUntil: string } | "no-consent-proof" | "already-given";
-
-/**
- * Consent proof: the browser's id must already have a recorded "page_view" made while signed in as this account (events are only written after the visitor allowed Statistics),
- * and one browser can earn the week for one account only (unique index), so new accounts made in the same browser earn nothing more.
- */
-export async function grantStatsBonus(userId: number, visitorId: string | null, days = 7): Promise<StatsBonusResult> {
-  const { sql, ready } = db();
-  await ready;
-  if (!visitorId || visitorId.length > 64) return "no-consent-proof";
-  const seen = await sql`select 1 from app.events where visitor_id = ${visitorId} and user_id = ${userId} and kind = 'page_view' limit 1`;
-  if (seen.length === 0) return "no-consent-proof";
-  try {
-    const u = await sql<{ premium_until: Date }[]>`
-      update app.users
-      set premium_until = greatest(coalesce(premium_until, now()), now()) + make_interval(days => ${days}), stats_bonus_at = now(), stats_bonus_visitor = ${visitorId}
-      where id = ${userId} and stats_bonus_at is null returning premium_until`;
-    return u[0] ? { premiumUntil: new Date(u[0].premium_until).toISOString() } : "already-given";
-  } catch (e) {
-    if ((e as { code?: string }).code === "23505") return "already-given";
-    throw e;
-  }
-}
+// The "free week of Premium for allowing statistics" offer was removed on 13 Dec 2026 (consent must be freely given).
+// The stats_bonus_at / stats_bonus_visitor columns stay as historical records; nothing writes them any more.
 
 // Visits from usage statistics (only visitors who allowed them; the owner's browsers left out). Time is measured the same way
 // as "time on site" for accounts: the gap from each event to the visitor's next one, ignoring pauses over 30 minutes.

@@ -14,7 +14,7 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   en: {
     title: "Disclaimer",
     intro:
-      "10BONDS, operated by 10BONDS, is a bond discovery and ranking tool. Everything it shows is general information, offered as it is, to help you research. It is not built for trading and is not financial, investment, tax, legal or accounting advice.",
+      "10BONDS, operated by Square One OÜ (Estonia), is a bond discovery and ranking tool. Everything it shows is general information, offered as it is, to help you research. It is not built for trading and is not financial, investment, tax, legal or accounting advice.",
     sections: [
       {
         title: "Not advice, not a broker",
@@ -64,7 +64,7 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   it: {
     title: "Avvertenze",
     intro:
-      "10BONDS, gestito da 10BONDS, è uno strumento per trovare e ordinare obbligazioni. Tutto ciò che mostra è informazione generale, fornita così com'è, per aiutarti nelle tue ricerche. Non è pensato per fare trading e non è consulenza finanziaria, di investimento, fiscale, legale o contabile.",
+      "10BONDS, gestito da Square One OÜ (Estonia), è uno strumento per trovare e ordinare obbligazioni. Tutto ciò che mostra è informazione generale, fornita così com'è, per aiutarti nelle tue ricerche. Non è pensato per fare trading e non è consulenza finanziaria, di investimento, fiscale, legale o contabile.",
     sections: [
       {
         title: "Non è consulenza, non è un broker",
@@ -114,7 +114,7 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   fr: {
     title: "Avertissement",
     intro:
-      "10BONDS, exploité par 10BONDS, est un outil de recherche et de classement d'obligations. Tout ce qu'il affiche est une information générale, fournie en l'état, pour vous aider dans vos recherches. Il n'est pas conçu pour le trading et ne constitue pas un conseil financier, d'investissement, fiscal, juridique ou comptable.",
+      "10BONDS, exploité par Square One OÜ (Estonie), est un outil de recherche et de classement d'obligations. Tout ce qu'il affiche est une information générale, fournie en l'état, pour vous aider dans vos recherches. Il n'est pas conçu pour le trading et ne constitue pas un conseil financier, d'investissement, fiscal, juridique ou comptable.",
     sections: [
       {
         title: "Ni conseil, ni courtier",
@@ -164,7 +164,7 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   de: {
     title: "Haftungsausschluss",
     intro:
-      "10BONDS, betrieben von 10BONDS, ist ein Werkzeug zum Finden und Sortieren von Anleihen. Alles, was es zeigt, ist allgemeine Information, so bereitgestellt, wie sie ist, als Hilfe bei Ihrer Recherche. Es ist nicht für den Handel gedacht und keine Finanz-, Anlage-, Steuer-, Rechts- oder Buchhaltungsberatung.",
+      "10BONDS, betrieben von Square One OÜ (Estland), ist ein Werkzeug zum Finden und Sortieren von Anleihen. Alles, was es zeigt, ist allgemeine Information, so bereitgestellt, wie sie ist, als Hilfe bei Ihrer Recherche. Es ist nicht für den Handel gedacht und keine Finanz-, Anlage-, Steuer-, Rechts- oder Buchhaltungsberatung.",
     sections: [
       {
         title: "Keine Beratung, kein Broker",
@@ -213,12 +213,16 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
   },
 };
 
-/** "About our credit assessments": the owner's wording, published word for word (25/10/2026). English on every language version. */
+/**
+ * "About the 10bonds risk score" (was "About our credit assessments", the owner's wording of 25/10/2026; reworded on the
+ * owner's approval of 13 Dec 2026: the score is mapped from third-party agency ratings, so it is not called independent).
+ * English on every language version.
+ */
 export const ASSESSMENTS_ABOUT = {
-  title: "About our credit assessments",
+  title: "About the 10bonds risk score",
   paragraphs: [
-    "10bonds publishes independent, model-based assessments of bond issuers and securities using publicly available information and other appropriately licensed data.",
-    "Our proprietary scores are quantitative analytical outputs based on predefined methodologies. They are not issued by or endorsed by the companies assessed and should not be interpreted as official credit ratings issued by a registered credit rating agency.",
+    "The 10bonds risk score, from 1 (lowest risk) to 10 (highest risk), is derived from credit ratings published by third-party rating agencies. 10bonds maps those published ratings to its own 1-10 risk class; it is not an independent assessment of each issuer.",
+    "The risk score and the other scores on country and company pages are quantitative outputs of predefined methods. They are not issued by or endorsed by the companies assessed and should not be interpreted as official credit ratings issued by a registered credit rating agency.",
     "Scores reflect the information, assumptions and methodology applicable on the stated assessment date. They may change as new information becomes available and do not guarantee repayment or predict default with certainty.",
     "Investment-related commentary is general in nature and does not take account of any individual investor's financial circumstances or suitability requirements.",
     "We welcome documented requests to correct factual inaccuracies.",

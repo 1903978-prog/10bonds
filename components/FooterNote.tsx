@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { COMPANY } from "@/lib/legal";
 import { FOOTER_LINKS, FOOTER_NOTE, footerLang } from "@/lib/footerNote";
+import { UsageStatsSetting } from "@/components/UsageStats";
 
 const HOW = { en: "How we calculate", it: "Come calcoliamo", fr: "Comment nous calculons", de: "So rechnen wir" } as const;
 
@@ -12,7 +13,7 @@ export default function FooterNote() {
   return <p className="mx-auto max-w-7xl px-4" data-testid="footer-note">{FOOTER_NOTE[footerLang(pathname)]}</p>;
 }
 
-/** Light grey legal menu: everything legal lives here, not in the top menu. Cookie settings live on the Cookies page. */
+/** Light grey legal menu: everything legal lives here, not in the top menu, including "Cookie settings" (reopens the cookie banner, as the privacy policy promises). */
 export function FooterLegal() {
   const lang = footerLang(usePathname());
   const l = FOOTER_LINKS[lang];
@@ -26,7 +27,9 @@ export function FooterLegal() {
       <a href="mailto:privacy@10bonds.com" className={a}>Contact</a>
       <Link href="/terms" className={a}>{l.terms}</Link>
       <Link href="/privacy" className={a}>{l.privacy}</Link>
+      <Link href={lang === "en" ? "/legal-notice" : `/legal-notice?lang=${lang}`} className={a} data-testid="footer-legal-notice">{l.legalNotice}</Link>
       <Link href="/cookies" className={a}>{l.cookies}</Link>
+      <UsageStatsSetting label={l.cookieSettings} className={a} />
       <Link href="/pro" className={a}>{l.pro}</Link>
       <Link href="/widget" className={a}>{l.widget}</Link>
       <Link href="/how-we-calculate" className={a}>{HOW[lang]}</Link>

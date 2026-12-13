@@ -6,7 +6,7 @@ import { featuresFor } from "@/lib/planFeatures";
 
 export const metadata: Metadata = {
   title: "Risk assessment: countries in focus · 10BONDS",
-  description: "Sovereign risk snapshots: the 10bonds.com rating, key indicators, the path to 2047, early warnings, buffers and risks.",
+  description: "Sovereign risk snapshots: the 10bonds risk score, key indicators, the path to 2047, early warnings, buffers and risks.",
   alternates: { canonical: "/risk-assessment/countries" },
 };
 export const dynamic = "force-dynamic";

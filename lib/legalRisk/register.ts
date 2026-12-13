@@ -6,6 +6,8 @@
 // Evidence marked `verified: true` was read in this repository on the date above; `false` means inferred or not checkable from code.
 
 export const ASSESSED_AT = "2026-10-25";
+/** Last update of the facts below (owner decisions of 13 Dec 2026: operator, legal notice, privacy/terms/cookie fixes, admin-only credit API). */
+export const UPDATED_AT = "2026-12-13";
 
 export type Applicability = "Applicable" | "Potentially applicable" | "Not applicable" | "Unresolved";
 export type Confidence = "High" | "Medium" | "Low";
@@ -59,6 +61,7 @@ export const CRITERIA: Criterion[] = [
       { ref: "lib/disclaimer.ts:45", note: "Site states the score 'is not a credit rating' and 10BONDS 'is not a credit rating agency', but the owner also renamed it '10bonds.com rating' (project memory), which points the other way.", verified: true },
       { ref: "lib/disclaimer.ts:ASSESSMENTS_ABOUT (PR #214)", note: "'About our credit assessments' (owner wording) says the scores are model-based, not official credit ratings of a registered agency, with a 'Methodology and limits' list.", verified: true },
       { ref: "docs/handover/lr-ratings.md", note: "Own LR score is designed (0-100, automatic) but the database column is still empty, so today the score is derived from third-party grades.", verified: true },
+      { ref: "lib/legalRisk/checks.ts RATING_LABEL (13 Dec 2026)", note: "Owner decided 'risk score' for customers. New checks fail while '10bonds.com rating' / 'Rating 10bonds' / 'Notation 10bonds' is in customer copy; Terms, intro text and the Bond Card label were changed, landing copy is changed by the copy thread.", verified: true },
     ],
     probability: 45, impact: 85,
     mitigation: "Keep the 1-10 output explicitly a 'quantitative risk score', not a 'rating': avoid the word 'rating' for customers, state methodology limits and that it is not an opinion on creditworthiness issued under the Regulation, never use it for regulatory purposes. Counsel to decide whether automated scores on a published scale fall inside Art. 3(1)(a) or the Art. 2(2) exclusions.",
@@ -66,7 +69,7 @@ export const CRITERIA: Criterion[] = [
     awaitingApproval: ["Rename '10bonds.com rating' to 'risk score' in customer copy (owner decision on product naming)", "Counsel opinion before the own-score (LR) goes live"],
     legalQuestions: ["Is a published, automatically computed 1-10 score on a fixed scale a 'credit rating' under Art. 3(1)(a)?", "Does any Art. 2(2) exclusion apply (e.g. distribution not by subscription)? Paid plans make this harder."],
     residualProbability: 30, residualImpact: 85, confidence: "Low", verification: ["Legal opinion", "Document"], owner: "Legal",
-    technical: "partial", authorisationQuestion: true, checks: ["no-rating-agency-claims", "model-versions"],
+    technical: "partial", authorisationQuestion: true, checks: ["no-rating-agency-claims", "model-versions", "rating-label", "rating-label-source"],
   },
   {
     id: 2, group: "A. Financial regulation", title: "US credit-rating agency / NRSRO framework",
@@ -161,15 +164,17 @@ export const CRITERIA: Criterion[] = [
     evidence: [
       { ref: "app/it, app/fr, app/de, app/[lang]; lib/seo/guidesEn.ts", note: "Localised pages for IT/FR/DE and US/UK English guides: active targeting of several markets.", verified: true },
       { ref: "components/AuthForm.tsx, app/api/auth", note: "No country-of-residence capture or country gating found at sign-up or checkout.", verified: true },
-      { ref: "lib/legal.ts", note: "Seller shown as SQUARE ONE OÜ (Estonia). The owner expects a Wyoming LLC: entity not confirmed.", verified: true },
+      { ref: "lib/legal.ts", note: "Operator confirmed by the owner on 13 Dec 2026: Square One OÜ (Estonia), registry code 14035002, VAT EE102234240, Männimäe/1, Pudisoo küla, Kuusalu vald. No Wyoming LLC.", verified: true },
+      { ref: "app/legal-notice/page.tsx", note: "Legal notice page added (13 Dec 2026, EN/IT/FR/DE): operator, legal form, registered office, registry code, VAT, share capital, e-mail, data-protection authority, 'information only'; linked in the footer of every page and in the sitemap.", verified: true },
+      { ref: "lib/outreachText.ts BLOCKED_COUNTRIES", note: "B2B outreach e-mail now blocked for Italy as well as Germany (prior consent needed even for firms); every draft names Square One OÜ with its address and links the privacy policy.", verified: true },
     ],
     probability: 35, impact: 60,
-    mitigation: "Confirm the operating entity first, then decide per market: restrict marketing to markets where counsel confirms the model is general information, and add a residence statement/gate for the US and UK if counsel advises.",
-    implemented: ["Footer and Terms state that the service is general information only", "Test: legal entity named in the Terms and the footer match lib/legal.ts"],
+    mitigation: "Operating entity confirmed (Square One OÜ); now decide per market: restrict marketing to markets where counsel confirms the model is general information, and add a residence statement/gate for the US and UK if counsel advises.",
+    implemented: ["Footer and Terms state that the service is general information only", "Test: legal entity named in the Terms and the footer match lib/legal.ts, and lib/legal.ts carries the OÜ name, address, registry code and VAT number", "Legal notice page with the operator's register data (13 Dec 2026)"],
     awaitingApproval: ["Country-of-residence question or geo-gating at sign-up (adds friction and a new data field)"],
-    legalQuestions: ["Which entity (Wyoming LLC or SQUARE ONE OÜ) operates the service, and which regulator's perimeter does each target market create?", "UK: does an impersonal bond screener fall inside the s.21 restriction?"],
+    legalQuestions: ["Square One OÜ (Estonia) operates the service: which regulator's perimeter does each target market create?", "UK: does an impersonal bond screener fall inside the s.21 restriction?"],
     residualProbability: 30, residualImpact: 55, confidence: "Low", verification: ["Legal opinion", "Document"], owner: "Legal",
-    technical: "not_started", authorisationQuestion: true, checks: ["entity-consistency"],
+    technical: "partial", authorisationQuestion: true, checks: ["entity-consistency", "privacy-operator"],
   },
   {
     id: 8, group: "A. Financial regulation", title: "Brokerage, portfolio management and execution boundaries",
@@ -284,6 +289,7 @@ export const CRITERIA: Criterion[] = [
       { ref: "lib/seo/defaultRates.ts:1-4", note: "Default table is an average of the three agencies' studies (numbers only; names not published).", verified: true },
       { ref: "lib/seo/guidesEn.ts:105-123", note: "Educational guides name S&P, Moody's, Fitch to explain rating scales.", verified: true },
       { ref: "lib/api and components (sp prop)", note: "Admin sees the S&P grade next to the score; customers do not.", verified: true },
+      { ref: "app/api/credit-ratings/route.ts", note: "Since 13 Dec 2026 admin only (two-factor admin, else 403 with no data): it returned IR/BR derived from the local LLM research worker to anyone. The gated /api/ir-br route still serves published (gate-passed or person-validated) IR/BR publicly.", verified: true },
     ],
     probability: 50, impact: 60,
     mitigation: "Move the score to the own LR methodology; stop copying raw agency letters into the public database; no agency symbols on customer pages. Removing logos or attribution does not cure a licence breach.",
@@ -291,7 +297,7 @@ export const CRITERIA: Criterion[] = [
     awaitingApproval: ["Retire the agency fallback once the LR column is filled", "Export only the 1-10 score from the data project, not the letters"],
     legalQuestions: ["Does a 1-10 mapping of agency grades count as a derived work needing a licence?"],
     residualProbability: 30, residualImpact: 55, confidence: "Medium", verification: ["Legal opinion", "Document", "Automated test"], owner: "Legal",
-    technical: "partial", authorisationQuestion: false, checks: ["no-rating-agency-claims", "agency-names-baseline"],
+    technical: "partial", authorisationQuestion: false, checks: ["no-rating-agency-claims", "agency-names-baseline", "credit-api-admin-only"],
   },
   {
     id: 15, group: "C. Intellectual property and data", title: "Copyright, trademarks and database rights",
@@ -322,7 +328,7 @@ export const CRITERIA: Criterion[] = [
     ],
     probability: 50, impact: 55,
     mitigation: "Substantiate and qualify: keep the claim only with its qualifier in view ('modeled', 'gross', date, same duration); consider 'higher modeled return at similar modeled risk'; verify the benchmark; justify the term 'AI' or replace it with 'algorithmic'.",
-    implemented: ["Banned-phrase test (guaranteed, risk-free, 'no fees', 'best bonds' in customer UI)", "Footer states returns are gross and not guaranteed", "Benchmark fields: value, date, verified flag", "Landing headline qualified in EN/IT/FR/DE ('Higher modeled return. Same modeled risk.'); 'Pareto-efficient', 'AI-optimized' and 'AI portfolio' replaced by plain wording on the landing, finder intro and disclaimer; test bans them", "ETF comparison hidden from customers until verified"],
+    implemented: ["Banned-phrase test (guaranteed, risk-free, 'no fees', 'best bonds' in customer UI)", "Footer states returns are gross and not guaranteed", "Benchmark fields: value, date, verified flag", "Landing headline qualified in EN/IT/FR/DE ('Higher modeled return. Same modeled risk.')", "Banned-phrase test extended on 13 Dec 2026 to 'AI-based', 'AI-powered' and 'Pareto efficient' (the earlier test missed the landing tagline, H1 and slide list); the copy thread replaces them with plain wording", "ETF comparison hidden from customers until verified"],
     awaitingApproval: ["Reverse the 'no disclaimer text on the landing' rule only if counsel wants a visible qualifier beside the comparison"],
     legalQuestions: ["Is an unqualified headline plus a link to /disclaimer enough under UCPD Art. 7 (clear, timely information)?"],
     residualProbability: 20, residualImpact: 45, confidence: "Medium", verification: ["Automated test", "Legal opinion"], owner: "Product",
@@ -337,6 +343,7 @@ export const CRITERIA: Criterion[] = [
       { ref: "components/PlanButton.tsx:36", note: "Pre-payment checkbox: start straight away and pay for days used if withdrawing in 14 days.", verified: true },
       { ref: "app/api/billing/cancel, change, portal", note: "Self-service cancel, change and Stripe portal endpoints exist.", verified: true },
       { ref: "(not in code)", note: "Renewal reminder emails and the in-flow cancel button wording under the 2023/2673 rule were not verified.", verified: false },
+      { ref: "lib/terms.ts §1, §8, §14, §16, §18 (version 2026-12-13.1)", note: "Consumer carve-outs (13 Dec 2026): acceptance only by ticking the box at sign-up; account closure only for valid reasons, with notice and a pro-rata refund when closed without the user's fault; changes only for valid reasons with notice, a right to cancel and a pro-rata refund; indemnity for business users only; class-action waiver and one-year claim limit for business users only; consumers keep their mandatory law and home courts; dead EU ODR link removed.", verified: true },
     ],
     probability: 25, impact: 40,
     mitigation: "Keep price, renewal and cancellation terms visible before payment; confirm a one-click cancellation function and a confirmation email; check US state renewal notice rules.",
@@ -353,16 +360,18 @@ export const CRITERIA: Criterion[] = [
     evidence: [
       { ref: "lib/track.ts:5-49", note: "Statistics run only after consent (tb_cookie_consent); IP not stored with statistics.", verified: true },
       { ref: "app/privacy/page.tsx:51-103; lib/terms.ts:121", note: "Privacy page lists processors (Fly.io, Neon, Stripe...), retention 13 months for statistics, data rights.", verified: true },
-      { ref: "lib/legal.ts", note: "Controller is SQUARE ONE OÜ with the Estonian authority; if a Wyoming LLC is the real operator, the controller, Art. 27 representative and transfers change.", verified: true },
-      { ref: "PR #69 (open draft)", note: "Data-processing-terms links and e-mail masking in logs are in an unmerged PR from 19 Oct.", verified: true },
+      { ref: "lib/legal.ts; app/privacy/page.tsx §2", note: "Controller confirmed by the owner (13 Dec 2026): Square One OÜ, Estonia, with registered office, registry code and VAT on the privacy page; Estonian Data Protection Inspectorate as lead authority. EU-established, so no Art. 27 representative is needed.", verified: true },
+      { ref: "lib/email.ts:70 maskEmails; app/privacy/page.tsx §7", note: "E-mail addresses are masked in send-failure logs and the e-mail log; processor table links each provider's data processing terms (PR #69 superseded).", verified: true },
+      { ref: "components/UsageStats.tsx; app/api/account/stats-bonus/route.ts; lib/cookieText.ts", note: "The 'free week of Premium for allowing statistics' incentive is removed (13 Dec 2026): no text offers it, the client no longer calls the route, and the route answers 410 Gone and grants nothing (database columns kept, no schema change).", verified: true },
+      { ref: "app/privacy/page.tsx; app/cookies/page.tsx; lib/terms.ts §15", note: "Privacy fixes (13 Dec 2026): Resend also sends the welcome e-mail and newsletter; 'if you decline' now describes the anonymous page count and its opt-out (tb_no_count); visitor id called pseudonymous; correction-request data and account country (from host header or time zone) disclosed; tb_no_count listed and tb_lang reclassified as a necessary language cookie set only on the user's choice; privacy link at sign-up; footer 'Cookie settings' reopens the banner on every page.", verified: true },
     ],
     probability: 25, impact: 50,
-    mitigation: "Resolve the controller identity; merge or redo PR #69; document transfers (SCCs / Data Privacy Framework) per processor; US state privacy notice if thresholds are met.",
-    implemented: ["Consent-gated statistics, no marketing cookies, no IP stored", "Pro portfolio uploads not stored or logged (app/api/pro/replace/route.ts:11)"],
-    awaitingApproval: ["Merge PR #69 (stale, needs a rebase review)", "Appoint an EU representative if the operator is outside the EU"],
-    legalQuestions: ["Who is the controller? Are transfers to US processors covered?"],
+    mitigation: "Controller confirmed (Square One OÜ); document transfers (SCCs / Data Privacy Framework) per processor; set a retention period for correction requests; US state privacy notice if thresholds are met.",
+    implemented: ["Consent-gated statistics, no marketing cookies, no IP stored", "Pro portfolio uploads not stored or logged (app/api/pro/replace/route.ts:11)", "E-mail masking in logs (lib/email.ts)", "No reward for consenting to statistics (13 Dec 2026)", "Privacy policy names the controller with address and registry code; legal notice page; privacy link at sign-up; footer 'Cookie settings'"],
+    awaitingApproval: ["Automatic deletion period for correction requests (today kept until deleted on request)"],
+    legalQuestions: ["Are transfers to US processors (Fly.io, Neon, Resend, GitHub) covered by DPF certification or SCCs in each case?"],
     residualProbability: 15, residualImpact: 45, confidence: "Medium", verification: ["Document", "Legal opinion"], owner: "Legal",
-    technical: "partial", authorisationQuestion: false, checks: ["entity-consistency"],
+    technical: "partial", authorisationQuestion: false, checks: ["entity-consistency", "privacy-operator", "stats-incentive-removed"],
   },
   {
     id: 19, group: "D. Consumer and platform compliance", title: "AI governance and automated decision-making",
@@ -371,16 +380,17 @@ export const CRITERIA: Criterion[] = [
     evidence: [
       { ref: "lib/gptRatings.ts:1-20; lib/gptStore.ts", note: "GPT is used only by the admin: ISINs are copied into GPT and ratings pasted back, shown in an admin column, 'never sent to customers'.", verified: true },
       { ref: "lib/highsSolver.ts", note: "Portfolio optimisation is a MILP solver with closed-form expected-loss figures, not a trained model.", verified: true },
-      { ref: "lib/landingText.ts:16-17, :39", note: "Customer copy calls the result 'AI-selected' / 'AI-optimized': the label may overstate or mislabel the technique.", verified: true },
+      { ref: "lib/landingText.ts:10, :33, :94; app/layout.tsx:40-48", note: "As of 13 Dec 2026 customer copy and site metadata still said 'AI-based', 'AI-powered' and 'Pareto Efficient AI Bond Portfolio'; the old check missed them. The copy thread removes them; the extended 'ai-wording' and 'marketing-claims' checks fail until it does.", verified: true },
+      { ref: "app/api/credit-ratings/route.ts", note: "IR/BR derived from the local LLM research worker were public through this route; admin only since 13 Dec 2026.", verified: true },
       { ref: "(not in code)", note: "Whether the curated issuer research text was drafted with an LLM is not recorded in the repository.", verified: false },
     ],
     probability: 15, impact: 40,
     mitigation: "Keep LLM output admin-only and separate from numeric scores; record when research text is AI-assisted and human-reviewed; align 'AI' marketing with the real technique. Scoring legal entities is not Annex III credit scoring of natural persons, but counsel should confirm.",
-    implemented: ["Test: no LLM/GPT calls in customer routes or customer text (guards separation)", "GPT ratings are admin-only and not used in any score", "'AI' wording replaced by 'model' in landing and disclaimer copy; the techniques named are the ones actually used (optimization, closed-form expected loss)"],
+    implemented: ["Test: no LLM/GPT calls in customer routes or customer text (guards separation)", "GPT ratings are admin-only and not used in any score", "LLM-derived IR/BR API (/api/credit-ratings) admin only (13 Dec 2026)", "Banned-claim pattern extended to 'AI-based', 'AI-powered', 'AI-optimized/selected/portfolio' and 'Pareto efficient' (13 Dec 2026), also scanning site metadata and the welcome e-mail"],
     awaitingApproval: [],
     legalQuestions: ["Does any part of the product fall under AI Act Art. 50 transparency or Annex III?"],
     residualProbability: 6, residualImpact: 30, confidence: "Low", verification: ["Automated test", "Legal opinion"], owner: "Engineering",
-    technical: "partial", authorisationQuestion: false, checks: ["llm-separation"],
+    technical: "partial", authorisationQuestion: false, checks: ["llm-separation", "ai-wording", "marketing-claims", "credit-api-admin-only"],
   },
   {
     id: 20, group: "D. Consumer and platform compliance", title: "Tax, yield and financial disclosure accuracy",

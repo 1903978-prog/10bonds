@@ -5,8 +5,12 @@ export type OutreachLang = "it" | "fr" | "de";
 export type Firm = { firm: string; city: string | null; country: "IT" | "FR" | "DE"; email: string; sourceUrl: string };
 
 export const LANG_OF: Record<Firm["country"], OutreachLang> = { IT: "it", FR: "fr", DE: "de" };
+import { COMPANY } from "./legal";
+
 const LINK = "https://10bonds.com/pro";
-const SENDER = "10BONDS";
+const PRIVACY = "https://10bonds.com/privacy";
+/** Sender identity printed at the foot of every draft: the operator and its registered office (owner decision, 13 Dec 2026). */
+const SENDER = `${COMPANY.legalName}, ${COMPANY.address}`;
 
 const T = {
   it: {
@@ -23,7 +27,8 @@ Se preferisce non ricevere altre email da noi, basta rispondere con "STOP" e non
 
 Cordiali saluti
 10BONDS
-${SENDER}`,
+${SENDER}
+Informativa privacy: ${PRIVACY}`,
   },
   fr: {
     subject: (f: string) => `Pour ${f} : contrôle d'un portefeuille obligataire selon des règles fixes`,
@@ -39,7 +44,8 @@ Si vous ne souhaitez plus recevoir d'e-mails de notre part, il suffit de répond
 
 Cordialement
 10BONDS
-${SENDER}`,
+${SENDER}
+Politique de confidentialité : ${PRIVACY}`,
   },
   de: {
     subject: (f: string) => `Für ${f}: Prüfung eines Anleihenportfolios nach festen Regeln`,
@@ -55,7 +61,8 @@ Wenn Sie keine weiteren E-Mails von uns wünschen, antworten Sie einfach mit „
 
 Freundliche Grüße
 10BONDS
-${SENDER}`,
+${SENDER}
+Datenschutzerklärung: ${PRIVACY}`,
   },
 } as const;
 
@@ -66,8 +73,12 @@ export function draftFor(f: Firm): { lang: OutreachLang; subject: string; body: 
   return { lang, subject: T[lang].subject(f.firm), body: T[lang].body(f.firm, host) };
 }
 
-/** Germany: unsolicited e-mail advertising, even to firms, needs prior consent (UWG §7). Sending is blocked there by default. */
-export const BLOCKED_COUNTRIES: readonly string[] = ["DE"];
+/**
+ * Sending is blocked by default where unsolicited e-mail advertising needs prior consent even when sent to firms:
+ * Germany (UWG §7) and Italy (owner decision, 13 Dec 2026: Italian law, art. 130 Privacy Code, requires prior consent
+ * for marketing e-mail, including to companies).
+ */
+export const BLOCKED_COUNTRIES: readonly string[] = ["DE", "IT"];
 
 /** First batch: firms whose own website prints a general contact address. Checked 26 Oct 2026. */
 export const FIRST_BATCH: Firm[] = [
