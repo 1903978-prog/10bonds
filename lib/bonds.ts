@@ -125,8 +125,12 @@ async function reload() {
   const builtFrom = await tableFingerprint().catch(() => null);
   // Every column the copy has (min_denomination / min_lot arrive with a later export); filters are applied below.
   // Bonds whose cash flows the main app could not model (inflation-linked, step-up, floating) are left out.
+  // 13 Dec 2026 (Livio: "load only the columns needed"): the copy has ~80 columns; the site uses SITE_COLUMNS. Only those that exist are read,
+  // so a column the copy gains later (dormant, coupon_type ...) is picked up without a change here. Rows and filters are unchanged.
+  const cols = await siteColumns(client);
+  if (!cols.length) throw new Error("Bond table columns could not be read (public.public_bonds not visible)");
   const rows = (await client`
-    select * from public_bonds
+    select ${client(cols)} from public_bonds
     where gross_ytm is not null and modified_duration is not null
       and (maturity is null or maturity > current_date)
   `);
@@ -151,6 +155,21 @@ async function reload() {
   const [{ total }] = await client`select count(*)::int total from public_bonds`;
   builtAt = Date.now();
   cache = { at: builtAt, builtFrom, rated, source: "live", unrated: current.length - rated.length, total: Number(total), priceFlagged: screened.flagged, bySd: new Map() };
+}
+
+/** Every column rowToBond, classifyRow, priceMetaOf and the column check read (some arrive with a later export). */
+export const SITE_COLUMNS = [
+  "isin", "name", "issuer", "country", "currency", "coupon", "maturity", "rating_sp", "rating_moodys", "rating_fitch", "rating_resolved",
+  "gross_ytm", "modified_duration", "ytm_as_of", "price_as_of", "lr_score", "min_denomination", "min_lot", "clean_price", "high_52w", "low_52w",
+  "coupon_type", "structure_modelled", "seniority", "issue_date", "callable", "call_date", "dormant",
+  "industry", "issuer_country", "issuer_sector", "issuer_type", "price_source", "price_stale", "price_confirmed",
+] as const;
+/** The SITE_COLUMNS present in the copy, in SITE_COLUMNS order. Pure. */
+export function siteColumnsOf(present: Iterable<string>): string[] { const have = new Set(present); return SITE_COLUMNS.filter((c) => have.has(c)); }
+// One small catalogue read per reload (the column names only).
+async function siteColumns(client: NonNullable<ReturnType<typeof db>>): Promise<string[]> {
+  const r = await client`select column_name from information_schema.columns where table_schema = 'public' and table_name = 'public_bonds'`;
+  return siteColumnsOf(r.map((x) => String(x.column_name)));
 }
 
 /** One `public_bonds` row as the site's bond (flaggedDormant = the copy's own dormant flag, applied by the caller). */
