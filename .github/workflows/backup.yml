@@ -36,7 +36,19 @@ jobs:
       - name: Stop if the accounts database is not connected
         run: |
           if [ -z "$ACCOUNTS_DATABASE_URL" ]; then echo "No ACCOUNTS_DATABASE_URL secret: nothing to back up."; exit 1; fi
+      # 15 Dec 2026 (Neon transfer cost): the 12-hour catch-up run only exists for a dropped night. When a scheduled run finds a good backup AND restore test
+      # under 20 hours old it stops here, so a normal day reads the app schema once (about 150-190 MB each) instead of twice. A manual run always backs up.
+      - name: Skip the catch-up run when a good backup is under 20 hours old
+        id: fresh
+        if: ${{ github.event_name == 'schedule' }}
+        run: |
+          URL="$(node scripts/accounts-url.mjs)"
+          echo "::add-mask::$URL"
+          last=$(docker run --rm -i --network host postgres:18 psql "$URL" -X -A -t -q -c "select least(extract(epoch from now() - (select value::timestamptz from app.settings where key = 'backup_last_ok_at')), extract(epoch from now() - (select value::timestamptz from app.settings where key = 'backup_restore_test_ok_at')))::bigint" 2>/dev/null || true)
+          echo "age of the newest good backup and restore test (seconds): ${last:-unknown}"
+          if [ -n "$last" ] && [ "$last" -lt 72000 ] 2>/dev/null; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Good backup is under 20 hours old: nothing to catch up."; fi
       - name: Back up and test the restore
+        if: ${{ steps.fresh.outputs.skip != 'true' }}
         run: |
           export SOURCE_URL="$(node scripts/accounts-url.mjs)"
           echo "::add-mask::$SOURCE_URL"
@@ -46,6 +58,7 @@ jobs:
           echo "OUT=$OUT" >> "$GITHUB_ENV"
           bash scripts/backup-accounts.sh
       - uses: actions/upload-artifact@v4
+        if: ${{ steps.fresh.outputs.skip != 'true' }}
         with:
           name: accounts-backup-${{ github.run_id }}
           path: |
@@ -56,6 +69,7 @@ jobs:
       # Only reached when the backup, the restore test and the upload all passed. secval's database check reads these two
       # times (GET /api/secval/db-health, lib/secvalDbHealth.ts); a missed night shows there as an old backup.
       - name: Record the good backup and restore test
+        if: ${{ steps.fresh.outputs.skip != 'true' }}
         run: |
           URL="$(node scripts/accounts-url.mjs)"
           echo "::add-mask::$URL"
