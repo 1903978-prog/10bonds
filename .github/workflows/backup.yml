@@ -44,8 +44,8 @@ jobs:
         run: |
           URL="$(node scripts/accounts-url.mjs)"
           echo "::add-mask::$URL"
-          last=$(docker run --rm -i --network host postgres:18 psql "$URL" -X -A -t -q -c "select least(extract(epoch from now() - (select value::timestamptz from app.settings where key = 'backup_last_ok_at')), extract(epoch from now() - (select value::timestamptz from app.settings where key = 'backup_restore_test_ok_at')))::bigint" 2>/dev/null || true)
-          echo "age of the newest good backup and restore test (seconds): ${last:-unknown}"
+          last=$(docker run --rm -i --network host postgres:18 psql "$URL" -X -A -t -q -c "select case when b.v is null or r.v is null then null else greatest(extract(epoch from now() - b.v::timestamptz), extract(epoch from now() - r.v::timestamptz))::bigint end from (select (select value from app.settings where key = 'backup_last_ok_at') v) b, (select (select value from app.settings where key = 'backup_restore_test_ok_at') v) r" 2>/dev/null || true)
+          echo "age of the OLDER of the two timestamps (backup, restore test) (seconds): ${last:-unknown}"
           if [ -n "$last" ] && [ "$last" -lt 72000 ] 2>/dev/null; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Good backup is under 20 hours old: nothing to catch up."; fi
       - name: Back up and test the restore
         if: ${{ steps.fresh.outputs.skip != 'true' }}
