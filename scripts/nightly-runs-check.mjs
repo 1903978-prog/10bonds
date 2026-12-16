@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Last night's backup (with restore test) and link check must have run and passed (10B-0008). Run by the nightly live check,
+// Scheduled nightly jobs listed below must have run and passed (10B-0008; the list is empty now: backup and link check are no longer scheduled). Run by the nightly live check,
 // so any failure reaches the owner in its ONE summary e-mail; backup.yml no longer e-mails by itself.
 // Needs GH_TOKEN (actions: read), GITHUB_REPOSITORY. Exit 1 = a nightly job failed, did not run, or could not be read.
 export const NIGHTLY = [
-  { file: "backup.yml", label: "Nightly backup and restore test" },
+  // backup.yml has no schedule since 16 Dec 2026 (Livio's policy: Monday only, OneDrive only, central lm-op-model backup): looking for its scheduled runs would fail every night.
   // The nightly link check has no schedule since 02 Dec 2026 (manual only): looking for its scheduled runs failed every night with "last run is N h old" / "last run failure" from 22 Nov.
 ];
 export const MAX_AGE_HOURS = 26;

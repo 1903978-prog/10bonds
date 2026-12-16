@@ -1,5 +1,5 @@
 name: Weekly run (Monday 08:00 Bangkok)
-# The heavy weekly schedule (owner mandate, 02-03 Dec 2026; the only other schedules are the daily backup and the daily data watch): Monday 08:00 Asia/Bangkok = Monday 01:00 UTC (Bangkok has no daylight saving).
+# The heavy weekly schedule (owner mandate, 02-03 Dec 2026; the only other schedule is the daily data watch; the backup has been manual only since 16 Dec 2026): Monday 08:00 Asia/Bangkok = Monday 01:00 UTC (Bangkok has no daylight saving).
 # It runs the heavy weekly jobs in order and nothing else; every other workflow is manual (workflow_dispatch) only.
 # Order: Bund/US curves and the SEO search-numbers snapshot first (parallel), then Efficient Database -> Bond Efficiency -> Portfolio Efficiency, then the newsletter, then the live check.
 # Rule: no application database activity 00:00-08:00 Bangkok. This run starts at 08:00 and is the first activity of the week.

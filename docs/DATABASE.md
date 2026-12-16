@@ -78,5 +78,5 @@ See `docs/OPERATIONS.md` > Backups: nightly encrypted dump of schema `app` with 
   Fly secrets: `SECVAL_QUALITY_TOKEN` (off when unset), optional `SECVAL_URL` (default https://secval.onrender.com).
 - **Database report** `GET /api/secval/db-health` (`lib/secvalDbHealth.ts`): counts only (tables, keys, tables in links, rules,
   indexes, broken ranking links, last good backup and restore test), polled hourly by secval. 404 unless the Fly secret
-  `SECVAL_DBCHECK_TOKEN` is set. The nightly backup job records its last good backup and restore test in `app.settings`
+  `SECVAL_DBCHECK_TOKEN` is set. A manual backup run (backup.yml) records its last good backup and restore test in `app.settings`
   (`backup_last_ok_at`, `backup_restore_test_ok_at`).
