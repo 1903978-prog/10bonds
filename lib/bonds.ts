@@ -1,5 +1,6 @@
 import { classifyRow } from "./classify";
 import postgres from "postgres";
+import { metered } from "./readMeter";
 import { cleanPgUrl } from "./pgUrl";
 import type { PublicBond } from "./types";
 import { SAMPLE_BONDS } from "./sample-bonds";
@@ -22,7 +23,7 @@ import { newestQuote as newestQuoteOf, priceStale, PORTFOLIO_SPEC } from "./port
 let sql: ReturnType<typeof postgres> | null = null;
 function db() {
   if (!process.env.DATABASE_URL) return null;
-  sql ??= postgres(cleanPgUrl(process.env.DATABASE_URL), { ssl: "require", max: 6, idle_timeout: 20, prepare: false });
+  sql ??= metered(postgres(cleanPgUrl(process.env.DATABASE_URL), { ssl: "require", max: 6, idle_timeout: 20, prepare: false }), "bonds");   // 13 Dec 2026: read meter (lib/readMeter.ts)
   return sql;
 }
 
