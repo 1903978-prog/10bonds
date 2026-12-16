@@ -14,8 +14,8 @@ export async function ciSucceeded(sha, env = process.env) {
   const checks = runs.filter((r) => r.name === "checks" && r.status === "completed");
   return checks.length > 0 && checks.every((r) => r.conclusion === "success") && !runs.some((r) => r.status === "completed" && ["failure", "cancelled", "timed_out"].includes(r.conclusion));
 }
-/** ISO time of the latest successful SCHEDULED run on main of the nightly backup workflow, or "". */
+/** ISO time of the latest successful run on main of the backup workflow (manual only since 16 Dec 2026, so any event counts), or "". */
 export async function latestBackup(env = process.env) {
-  const r = await api("/actions/workflows/backup.yml/runs?status=success&branch=main&event=schedule&per_page=1", env);
+  const r = await api("/actions/workflows/backup.yml/runs?status=success&branch=main&per_page=1", env);
   return r.workflow_runs?.[0]?.updated_at ?? "";
 }
