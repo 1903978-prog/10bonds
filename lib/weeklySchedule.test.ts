@@ -47,8 +47,8 @@ describe("weekly schedule and night window (Bangkok = UTC+7)", () => {
     expect(lc).not.toMatch(/^\s+schedule:/m);
     expect(readFileSync(".github/workflows/weekly-monday.yml", "utf8")).toMatch(/live-check:[\s\S]*?needs: newsletter[\s\S]*?if: \$\{\{ !cancelled\(\) \}\}[\s\S]*?uses: \.\/\.github\/workflows\/nightly-live-check\.yml/);
   });
-  it("only weekly-monday, the daily backup and the daily data watch have a schedule; only the live check has a workflow_run trigger; the server has no timer", () => {
-    const daily = ["backup.yml", "data-watch.yml"];
+  it("only weekly-monday and the daily data watch have a schedule (backup.yml is manual only); only the live check has a workflow_run trigger; the server has no timer", () => {
+    const daily = ["data-watch.yml"];
     for (const f of daily) expect(/^\s+schedule:/m.test(readFileSync(`.github/workflows/${f}`, "utf8")), `${f} daily schedule`).toBe(true);
     for (const f of readdirSync(".github/workflows")) {
       if (f === "weekly-monday.yml" || daily.includes(f)) continue;

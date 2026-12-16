@@ -9,7 +9,7 @@ const deps = (over: Partial<DbHealthDeps> = {}): DbHealthDeps => ({
       : q === "standalone" ? [{ n: 4 }]
       : [{ n: 0 }],
   schemaReady: async () => true,
-  setting: async (k) => (k === "backup_last_ok_at" ? "2026-11-06T02:20:00Z" : k === "backup_restore_test_ok_at" ? "2026-11-06T02:20:00Z" : null),
+  centralBackup: async () => "2026-11-06T02:20:00Z",
   orphanRankings: async () => 0,
   bondCopyOk: async () => true,
   ...over,
@@ -31,7 +31,7 @@ describe("secval database report", () => {
   });
 
   it("says null when it cannot tell, never guesses", async () => {
-    const r = await buildReport(deps({ setting: async () => null, orphanRankings: async () => null, schemaReady: async () => { throw new Error("x"); } }), NOW);
+    const r = await buildReport(deps({ centralBackup: async () => { throw new Error("lm unreachable"); }, orphanRankings: async () => null, schemaReady: async () => { throw new Error("x"); } }), NOW);
     expect(r.lastBackupAt).toBeNull();
     expect(r.lastRestoreTestAt).toBeNull();
     expect(r.orphanRows).toBeNull();
