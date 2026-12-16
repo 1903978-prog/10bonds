@@ -27,8 +27,6 @@ export type DbHealthReport = {
   integrityOk: boolean | null;
 };
 
-/** Settings keys written by the nightly backup job (.github/workflows/backup.yml) after its restore test passed. */
-export const BACKUP_KEYS = { backup: "backup_last_ok_at", restore: "backup_restore_test_ok_at" } as const;
 
 /** Constant-time token check (hashing first so different lengths take the same time). */
 export function tokenOk(header: string | null, token: string | undefined): boolean {
@@ -51,7 +49,8 @@ export type DbHealthDeps = {
   query: (text: "tables" | "constraints" | "fkNoIndex" | "linked" | "standalone") => Promise<Record<string, unknown>[]>;
   /** The site's own start-up schema setup finished (that setup is how this site applies schema changes). */
   schemaReady: () => Promise<boolean>;
-  setting: (key: string) => Promise<string | null>;
+  /** When the central weekly backup of this database last passed its restore test (lib/centralBackup.ts); null = status unavailable. */
+  centralBackup: () => Promise<string | null>;
   /** Ranked bonds (app.best_bonds) whose ISIN is not in the bond copy, or null when the copy cannot be read. */
   orphanRankings: () => Promise<number | null>;
   /** The bond copy passes the site's own daily data check (fresh, complete, no duplicate ISIN). */
@@ -68,6 +67,8 @@ export async function buildReport(d: DbHealthDeps, now = new Date()): Promise<Db
   const ready = await d.schemaReady().catch(() => false);
   const orphans = await d.orphanRankings().catch(() => null);
   const copyOk = await d.bondCopyOk().catch(() => false);
+  // The backup is the central Monday backup; its validatedAt is set after a restore test, so it answers both fields. Unreachable status = null (unknown), never old.
+  const central = iso(await d.centralBackup().catch(() => null));
   return {
     version: 1,
     engine: "postgresql",
@@ -83,8 +84,8 @@ export async function buildReport(d: DbHealthDeps, now = new Date()): Promise<Db
     uniqueConstraints: count("u"),
     checkConstraints: count("c"),
     pendingMigrations: ready ? 0 : null,
-    lastBackupAt: iso(await d.setting(BACKUP_KEYS.backup).catch(() => null)),
-    lastRestoreTestAt: iso(await d.setting(BACKUP_KEYS.restore).catch(() => null)),
+    lastBackupAt: central,
+    lastRestoreTestAt: central,
     // The catalogue queries ran (else this function threw), and the bond copy passes the site's own check.
     integrityOk: copyOk,
   };
@@ -94,7 +95,7 @@ let cached: { at: number; report: Promise<DbHealthReport> } | null = null;
 
 /** The report, worked out at most once every 6 hours (REPORT_CACHE_MS); callers arriving while it is being worked out share that one run. */
 // 13 Dec 2026 (Livio: what keeps the 10bonds database awake): Secval polls this report every hour, and a 60-second cache made each poll wake
-// the database (about 24 wake-ups a day). The report is counts and yes/no about the schema and the nightly backup, which change at most daily,
+// the database (about 24 wake-ups a day). The report is counts and yes/no about the schema and the weekly backup, which change at most daily,
 // so it is now kept 6 hours (the same as lm-op-model's Secval report): at most 4 database reads a day.
 export const REPORT_CACHE_MS = 6 * 3_600_000;
 export function cachedReport(d: DbHealthDeps, now = Date.now()): Promise<DbHealthReport> {
