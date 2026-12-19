@@ -9,7 +9,7 @@ const en = {
   // ETF benchmark card (the owner, 24/10/2026): no provider or fund named, no equal-risk claim; caveats live in lib/disclaimer.ts.
   tagline: "Model-based bond portfolios built from the data, from lower risk to higher return on one slider.",
   noData: "not available",
-  fresh: "Prices updated daily, last update",
+  fresh: "Prices updated every Monday, last update",
   cardTitleBench: "Model portfolio vs bond ETF",
   cardTitleBenchShort: "Average Bond ETF vs Model",
   bench: "Bond ETF benchmark",
@@ -35,6 +35,12 @@ const en = {
   plain: "Pick how long you want to invest and the risk level you choose: we show the 10 euro bonds that pay the most for that risk.",
   lead: "An illustration of how a model portfolio of 10 bonds can reach a higher modeled return than a hand-picked one, at the same duration and modeled risk.",
   cta: "Show 10 bonds for these settings",
+  // Horizon and risk choice next to the button (owner, 19 Dec 2026): the finder's own terms and its "Return & risk" slider, in three steps.
+  pickHorizon: "Investment horizon",
+  terms: { short: "Short", mid: "Medium", long: "Long" },
+  termYears: (a: number, b: number) => `${a}–${b} yrs`,
+  pickRisk: "Return & risk",
+  riskPicks: { low: "Lower risk", mid: "Balanced", high: "Higher return" },
   signUp: "Sign up",
   signIn: "Sign in",
   how: "How the 10 are selected",
@@ -83,7 +89,7 @@ const en = {
     same: (r: string, d: string) => `more gross yield per year, at the same risk level (${r}) and similar duration (about ${d} years)`,
     diff: (r1: string, r2: string, d1: string, d2: string) => `gross yield per year, list vs ETF. Risk level ${r1} vs ${r2}, duration ${d1} vs ${d2} years`,
     net: (pp: string) => `${pp} pp after expected credit losses`,
-    fine: "Illustrative, based on today's data. Gross yields, before taxes, broker costs and expected credit losses. The ETF benchmark names no provider. Bond lists and ETFs differ in diversification and liquidity. Not a recommendation.",
+    fine: "Illustrative, based on the latest data (updated every Monday). Gross yields, before taxes, broker costs and expected credit losses. The ETF benchmark names no provider. Bond lists and ETFs differ in diversification and liquidity. Not a recommendation.",
   },
   carousel: {
     // Action titles, one per slide (the owner, 24/10/2026): [desktop, phone].
@@ -114,7 +120,7 @@ export type LandingText = typeof en;
 const it: LandingText = {
   tagline: "La matematica al posto delle congetture. Portafogli obbligazionari costruiti sui dati, da meno rischio a più rendimento con un solo cursore.",
   noData: "non disponibile",
-  fresh: "Prezzi aggiornati ogni giorno, ultimo aggiornamento",
+  fresh: "Prezzi aggiornati ogni lunedì, ultimo aggiornamento",
   cardTitleBench: "ETF obbligazionario medio e portafoglio del modello",
   cardTitleBenchShort: "ETF obbligazionario medio e modello",
   bench: "Benchmark di ETF obbligazionari",
@@ -140,6 +146,11 @@ const it: LandingText = {
   plain: "Scegli per quanto tempo vuoi investire e il livello di rischio che scegli: ti mostriamo le 10 obbligazioni in euro che rendono di più per quel rischio.",
   lead: "Un esempio di come un portafoglio del modello di 10 obbligazioni possa avere un rendimento stimato più alto di uno scelto a mano, a parità di durata e di rischio stimato.",
   cta: "Mostra 10 obbligazioni per queste impostazioni",
+  pickHorizon: "Orizzonte di investimento",
+  terms: { short: "Breve", mid: "Medio", long: "Lungo" },
+  termYears: (a: number, b: number) => `${a}–${b} anni`,
+  pickRisk: "Rendimento e rischio",
+  riskPicks: { low: "Meno rischio", mid: "Bilanciato", high: "Più rendimento" },
   signUp: "Registrati",
   signIn: "Accedi",
   how: "Come vengono scelte le 10",
@@ -185,7 +196,7 @@ const it: LandingText = {
     same: (r, d) => `di rendimento lordo in più all'anno, allo stesso livello di rischio (${r}) e con durata simile (circa ${d} anni)`,
     diff: (r1, r2, d1, d2) => `di rendimento lordo all'anno, lista vs ETF. Livello di rischio ${r1} vs ${r2}, durata ${d1} vs ${d2} anni`,
     net: (pp) => `${pp} pp dopo le perdite attese su crediti`,
-    fine: "A titolo illustrativo, sulla base dei dati di oggi. Rendimenti lordi, al lordo di imposte, costi di intermediazione e perdite attese su crediti. Il benchmark ETF non cita alcun fornitore. Liste di obbligazioni ed ETF differiscono per diversificazione e liquidità. Non è una raccomandazione.",
+    fine: "A titolo illustrativo, sulla base degli ultimi dati (aggiornati ogni lunedì). Rendimenti lordi, al lordo di imposte, costi di intermediazione e perdite attese su crediti. Il benchmark ETF non cita alcun fornitore. Liste di obbligazioni ed ETF differiscono per diversificazione e liquidità. Non è una raccomandazione.",
   },
   carousel: {
     act: {
@@ -214,7 +225,7 @@ const it: LandingText = {
 const fr: LandingText = {
   tagline: "Les mathématiques plutôt que l'intuition. Des portefeuilles obligataires construits sur les données, de moins de risque à plus de rendement avec un seul curseur.",
   noData: "non disponible",
-  fresh: "Prix mis à jour chaque jour, dernière mise à jour",
+  fresh: "Prix mis à jour chaque lundi, dernière mise à jour",
   cardTitleBench: "ETF obligataire moyen et portefeuille du modèle",
   cardTitleBenchShort: "ETF obligataire moyen et modèle",
   bench: "Référence d'ETF obligataires",
@@ -240,6 +251,11 @@ const fr: LandingText = {
   plain: "Choisissez combien de temps vous voulez investir et le niveau de risque que vous choisissez : nous vous montrons les 10 obligations en euros qui rapportent le plus pour ce risque.",
   lead: "Une illustration : un portefeuille du modèle de 10 obligations peut atteindre un rendement modélisé plus élevé qu'un portefeuille choisi à la main, à durée et risque modélisé égaux.",
   cta: "Afficher 10 obligations pour ces paramètres",
+  pickHorizon: "Horizon de placement",
+  terms: { short: "Court", mid: "Moyen", long: "Long" },
+  termYears: (a: number, b: number) => `${a}–${b} ans`,
+  pickRisk: "Rendement et risque",
+  riskPicks: { low: "Moins de risque", mid: "Équilibré", high: "Plus de rendement" },
   signUp: "S'inscrire",
   signIn: "Connexion",
   how: "Comment les 10 sont choisies",
@@ -285,7 +301,7 @@ const fr: LandingText = {
     same: (r, d) => `de rendement brut en plus par an, au même niveau de risque (${r}) et avec une durée similaire (environ ${d} ans)`,
     diff: (r1, r2, d1, d2) => `de rendement brut par an, liste vs ETF. Niveau de risque ${r1} vs ${r2}, durée ${d1} vs ${d2} ans`,
     net: (pp) => `${pp} pp après pertes de crédit attendues`,
-    fine: "À titre illustratif, sur la base des données du jour. Rendements bruts, avant impôts, frais de courtage et pertes de crédit attendues. La référence ETF ne nomme aucun fournisseur. Les listes d'obligations et les ETF diffèrent par la diversification et la liquidité. Ne constitue pas une recommandation.",
+    fine: "À titre illustratif, sur la base des dernières données (mises à jour chaque lundi). Rendements bruts, avant impôts, frais de courtage et pertes de crédit attendues. La référence ETF ne nomme aucun fournisseur. Les listes d'obligations et les ETF diffèrent par la diversification et la liquidité. Ne constitue pas une recommandation.",
   },
   carousel: {
     act: {
@@ -314,7 +330,7 @@ const fr: LandingText = {
 const de: LandingText = {
   tagline: "Mathematik statt Bauchgefühl. Anleihe-Portfolios, aus den Daten aufgebaut, von weniger Risiko bis mehr Rendite mit einem Regler.",
   noData: "nicht verfügbar",
-  fresh: "Kurse täglich aktualisiert, letzte Aktualisierung",
+  fresh: "Kurse jeden Montag aktualisiert, letzte Aktualisierung",
   cardTitleBench: "Durchschnittlicher Anleihen-ETF und Modell-Portfolio",
   cardTitleBenchShort: "Anleihen-ETF und Modell",
   bench: "Anleihen-ETF-Benchmark",
@@ -340,6 +356,11 @@ const de: LandingText = {
   plain: "Wählen Sie, wie lange Sie anlegen möchten und welche Risikostufe Sie wählen: Wir zeigen Ihnen die 10 Euro-Anleihen, die für dieses Risiko am meisten bringen.",
   lead: "Zur Illustration: Ein Modell-Portfolio aus 10 Anleihen kann bei gleicher Laufzeit und gleichem Modell-Risiko mehr modellierte Rendite erzielen als ein handverlesenes.",
   cta: "10 Anleihen für diese Einstellungen anzeigen",
+  pickHorizon: "Anlagehorizont",
+  terms: { short: "Kurz", mid: "Mittel", long: "Lang" },
+  termYears: (a: number, b: number) => `${a}–${b} Jahre`,
+  pickRisk: "Rendite und Risiko",
+  riskPicks: { low: "Weniger Risiko", mid: "Ausgewogen", high: "Mehr Rendite" },
   signUp: "Registrieren",
   signIn: "Anmelden",
   how: "So werden die 10 ausgewählt",
@@ -385,7 +406,7 @@ const de: LandingText = {
     same: (r, d) => `mehr Brutto-Rendite pro Jahr, bei gleicher Risikostufe (${r}) und ähnlicher Laufzeit (etwa ${d} Jahre)`,
     diff: (r1, r2, d1, d2) => `Brutto-Rendite pro Jahr, Liste vs ETF. Risikostufe ${r1} vs ${r2}, Laufzeit ${d1} vs ${d2} Jahre`,
     net: (pp) => `${pp} pp nach erwarteten Kreditverlusten`,
-    fine: "Zur Illustration, auf Basis der heutigen Daten. Brutto-Renditen, vor Steuern, Brokerkosten und erwarteten Kreditverlusten. Der ETF-Vergleichswert nennt keinen Anbieter. Anleihelisten und ETFs unterscheiden sich in Diversifikation und Liquidität. Keine Empfehlung.",
+    fine: "Zur Illustration, auf Basis der neuesten Daten (jeden Montag aktualisiert). Brutto-Renditen, vor Steuern, Brokerkosten und erwarteten Kreditverlusten. Der ETF-Vergleichswert nennt keinen Anbieter. Anleihelisten und ETFs unterscheiden sich in Diversifikation und Liquidität. Keine Empfehlung.",
   },
   carousel: {
     act: {

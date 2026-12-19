@@ -131,7 +131,7 @@ ${cta("legen Sie mit dem Rating-Regler fest, wie viel Kreditrisiko Sie akzeptier
 <h2 id="streuung">5. Streuen</h2>
 <p>Ein Depot nur aus Bundesanleihen ist sehr sicher, hängt aber an einem einzigen Schuldner und ist niedrig verzinst. Eine Mischung aus Staats- und Unternehmensanleihen verschiedener Branchen und Länder verteilt das Risiko auf mehr Schultern. Die Listen von 10BONDS zeigen deshalb nur eine Anleihe je Emittent.</p>
 <h2 id="daten">Aktuelle Daten</h2>
-<p>Legen Sie die Zinskurve der <a href="/de/anleihen/bundesanleihen">Bundesanleihen</a> neben die <a href="/de/anleihen/unternehmensanleihen">Unternehmensanleihen in Euro</a> und die <a href="/de/anleihen/beste-anleihen">rentabelsten Investment-Grade-Anleihen</a>, täglich aktualisiert.</p>
+<p>Legen Sie die Zinskurve der <a href="/de/anleihen/bundesanleihen">Bundesanleihen</a> neben die <a href="/de/anleihen/unternehmensanleihen">Unternehmensanleihen in Euro</a> und die <a href="/de/anleihen/beste-anleihen">rentabelsten Investment-Grade-Anleihen</a>, jeden Montag aktualisiert.</p>
 ${cta("legen Sie Horizont und Zielrendite fest und vergleichen Sie Staaten und Unternehmen in einer Liste")}
 `,
   },

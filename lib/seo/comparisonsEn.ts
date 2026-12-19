@@ -21,7 +21,7 @@ export const EN_TEXT: Record<string, EnText> = {
   },
   "gov-fr": {
     slug: "french-oat", h1: "French OATs: government bond returns by maturity", title: "French OATs: returns by maturity",
-    description: "Return to maturity and duration of French government bonds (OATs) in euros, one per maturity year, updated daily.",
+    description: "Return to maturity and duration of French government bonds (OATs) in euros, one per maturity year, updated every Monday.",
     intro: ["OATs (Obligations Assimilables du Trésor) are the bonds France issues to finance the state. They usually pay a little more than German Bunds of the same maturity, and the gap between the two is one of the most watched numbers in the euro market.", `The table shows one OAT per maturity year. Inflation-linked OATs are left out, because their payments depend on inflation and cannot be compared directly with a fixed return. ${FX}`],
   },
   "gov-it": {
@@ -31,32 +31,32 @@ export const EN_TEXT: Record<string, EnText> = {
   },
   best: {
     slug: "highest-returning-investment-grade-bonds", h1: "Investment grade euro bonds with the highest returns, by horizon", title: "Highest-returning investment grade euro bonds",
-    description: "Investment grade euro bonds with the highest return to maturity at 2, 5 and 10 years of duration, one per issuer, updated daily.",
+    description: "Investment grade euro bonds with the highest return to maturity at 2, 5 and 10 years of duration, one per issuer, updated every Monday.",
     intro: ["Higher return is not the same as better. This page applies one transparent rule: for three horizons, 2, 5 and 10 years of duration, it lists the investment grade bonds (10BONDS risk 1 to 6) with the highest return to maturity, one per issuer.", `At the same horizon a higher return usually reflects higher risk, so read the risk column before the return. ${FX}`],
   },
   corporate: {
     slug: "euro-corporate-bonds", h1: "Euro corporate bonds compared", title: "Euro corporate bonds: returns compared",
-    description: "Euro bonds issued by companies and banks: return to maturity, duration and risk, one per issuer, updated every day.",
+    description: "Euro bonds issued by companies and banks: return to maturity, duration and risk, one per issuer, updated every Monday.",
     intro: ["Corporate bonds are issued by companies and banks rather than governments. They tend to pay more than government bonds of the same maturity because the credit risk is higher: the issuer can fail to pay in a way a sovereign with its own central bank rarely does.", `Governments, agencies and supranational lenders are removed by the issuer's name, and each issuer appears once. ${FX}`],
   },
   "high-yield": {
     slug: "euro-high-yield-bonds", h1: "Euro high yield bonds compared", title: "Euro high yield bonds: returns compared",
-    description: "High yield euro bonds (10BONDS risk 7 and above): return to maturity, duration and risk, one per issuer, updated daily.",
+    description: "High yield euro bonds (10BONDS risk 7 and above): return to maturity, duration and risk, one per issuer, updated every Monday.",
     intro: ["High yield bonds, sometimes called speculative grade, come from issuers with a higher credit risk (10BONDS risk 7 and above). They pay more because default is more likely, and their prices follow the economic cycle more closely than investment grade bonds do.", `Issuers without a rating and issuers in default are never shown, and each issuer appears once. ${FX}`],
   },
   "investment-grade": {
     slug: "euro-investment-grade-bonds", h1: "Euro investment grade bonds compared", title: "Euro investment grade bonds: returns compared",
-    description: "Euro bonds with 10BONDS risk 1 to 6: return to maturity, duration and risk, one per issuer, with daily data.",
+    description: "Euro bonds with 10BONDS risk 1 to 6: return to maturity, duration and risk, one per issuer, with data updated every Monday.",
     intro: ["Investment grade describes bonds from issuers judged to be solid, which here means 10BONDS risk 1 to 6. Returns are lower than in high yield, in exchange for historically far fewer defaults.", `The table lists the highest-returning investment grade bonds, one per issuer, a starting point for seeing what the sturdier part of the euro market pays today. ${FX}`],
   },
   "issuers-de": {
     slug: "german-issuers", h1: "Euro bonds from German issuers", title: "Euro bonds from German issuers compared",
-    description: "Euro bonds from issuers based in Germany: return to maturity, duration and risk, one per issuer, updated daily.",
+    description: "Euro bonds from issuers based in Germany: return to maturity, duration and risk, one per issuer, updated every Monday.",
     intro: ["German banks, development lenders and industrial groups all issue bonds in euros. A familiar name does not lower the risk: credit risk, duration and diversification matter more.", `The table lists euro bonds from issuers with their country in Germany, one per issuer, sorted by return. ${FX}`],
   },
   "issuers-fr": {
     slug: "french-issuers", h1: "Euro bonds from French issuers", title: "Euro bonds from French issuers compared",
-    description: "Euro bonds from issuers based in France: return to maturity, duration and risk, one per issuer, updated every day.",
+    description: "Euro bonds from issuers based in France: return to maturity, duration and risk, one per issuer, updated every Monday.",
     intro: ["French banks and large industrial groups issue bonds in euros regularly. Owning bonds from several countries instead of one spreads the risk that a single national shock hits every holding at once.", `The table lists euro bonds from issuers with their country in France, one per issuer, sorted by return. ${FX}`],
   },
   "issuers-it": {
@@ -71,7 +71,7 @@ export const EN_TEXT: Record<string, EnText> = {
   },
   "yield-5": {
     slug: "euro-bonds-returning-5-percent", h1: "Euro bonds returning around 5% a year", title: "Euro bonds returning around 5% a year",
-    description: "Euro bonds with a gross return to maturity between 4.5% and 5.5%: issuer, risk, duration and maturity year, updated daily.",
+    description: "Euro bonds with a gross return to maturity between 4.5% and 5.5%: issuer, risk, duration and maturity year, updated every Monday.",
     intro: ["In the euro market, returns near 5% mostly come from issuers with higher credit risk or from long maturities. The extra return is the market's price for that risk, and it can disappear if the issuer's position worsens.", `Check the risk column and the duration before the return: a long bond at 5% can lose far more in price when rates rise than a short one. ${FX}`],
   },
   "duration-5": {

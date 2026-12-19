@@ -35,7 +35,7 @@ import { loadMe } from "@/lib/me";
 import ConsentGate from "./ConsentGate";
 import WhyTable from "./WhyTable";
 import GuideTips from "./GuideTips";
-import { takeFinderListRequest } from "@/lib/finderStart";
+import { startPosition, takeFinderListRequest, takeFinderStartChoice } from "@/lib/finderStart";
 import type { WhyRow } from "@/lib/whyList";
 import { createPortal } from "react-dom";
 import { mixTarget } from "@/lib/mixSteps";
@@ -87,8 +87,10 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
   const t = FINDER_TEXT[lang];
   const errText = t.error;
   const Title = heading ? "h1" : "h2";
-  // Everyone starts on "Mid term" (3-5 years).
-  const [duration, setDuration] = useState<number>(TERMS[1].duration);
+  // The landing hero's horizon and risk choice, when the finder was opened from its button (lib/finderStart.ts); read once.
+  const [startChoice] = useState(() => { const c = takeFinderStartChoice(); return c && isTermHorizon(c.duration) ? c : null; });
+  // Everyone starts on "Mid term" (3-5 years), unless the landing hero chose another horizon.
+  const [duration, setDuration] = useState<number>(startChoice?.duration ?? TERMS[1].duration);
   const [ytm, setYtm] = useState<number>(LIMITS.ytm.initial);
   const [data, setData] = useState<Response | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -219,7 +221,9 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
   const heatOn = ((canHeat && showHeat) || (canMulti && showAll)) && heatPick !== null;
   const shortlistDots = useShortlistDots(isAdmin && (showHeat || showAll));
   const simple = !isAdmin || !adv;
-  const [mix, setMix] = useState(SLIDER_START);
+  const [mix, setMix] = useState(startChoice ? startPosition(startChoice.risk, SLIDER_POSITIONS) : SLIDER_START);
+  // The landing's risk choice is placed on the real positions once they are known (their number can differ from 30), then let go.
+  const startPick = useRef(startChoice?.risk ?? null);
   const [positions, setPositions] = useState<SliderPosition[] | null>(null);
   const [diagOpen, setDiagOpen] = useState(false);
   // Risk bands: every band can be picked (an empty band says so); other positions start at the first one with a list.
@@ -246,6 +250,7 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
   // Risk-band positions without a list (see lib/bandSlider.ts for the switch).
   const bandGap = (p: number) => !!positions?.[0]?.band && (!!positions[p - 1]?.unavailable);
   const changeMix = (pos: number) => {
+    startPick.current = null;
     setTouched(true);
     const to = landOn(Math.min(mixMax, Math.max(pos, firstOpen)), mix, bandGap, mixMax);
     setMix(to);
@@ -321,9 +326,12 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
       setDuration(TERMS.find((x) => x.key === termOf(duration))?.duration ?? TERMS[1].duration);
       return;
     }
-    // Ready positions: the middle one until the visitor moves the slider, else the same one (within the 1..k there are).
+    // Ready positions: the landing's risk choice first (once), the middle one until the visitor moves the slider, else the same one (within the 1..k there are).
+    const pick = positions?.length ? startPick.current : null;
+    if (pick) startPick.current = null;
     const want = positions?.length
-      ? touched ? Math.min(positions.length, Math.max(mix, firstOpen)) : Math.max(firstOpen, Math.ceil(positions.length / 2))
+      ? pick ? Math.max(firstOpen, startPosition(pick, positions.length))
+        : touched ? Math.min(positions.length, Math.max(mix, firstOpen)) : Math.max(firstOpen, Math.ceil(positions.length / 2))
       : Math.max(mix, 1);
     const at = positions?.length ? landOn(want, want, bandGap, positions.length) : want;
     if (positions || caps) applyMix(at);
@@ -353,6 +361,7 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
     loadMe().then((me) => {
       if (!me) return;
       clearResume();
+      startPick.current = null;   // the saved slider position wins over a landing risk choice
       setDuration(r.duration);
       setYearMode(!isTermHorizon(r.duration));
       setMix(r.mix);

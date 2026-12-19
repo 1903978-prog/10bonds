@@ -76,7 +76,7 @@ export const INSIGHTS_TEXT: Record<Locale | "en", InsightsText> = {
   it: {
     slug: "mercato-obbligazionario-oggi",
     title: "Mercato obbligazionario oggi: rendimenti in euro · 10BONDS",
-    description: "I numeri del mercato delle obbligazioni in euro, ricalcolati ogni giorno: rendimento mediano, per duration e per rischio, spread BTP-Bund e OAT-Bund a 10 anni.",
+    description: "I numeri del mercato delle obbligazioni in euro, ricalcolati ogni lunedì: rendimento mediano, per duration e per rischio, spread BTP-Bund e OAT-Bund a 10 anni.",
     h1: "Il mercato obbligazionario in euro oggi",
     asOf: "Dati al", empty: "Nessun dato disponibile al momento.",
     summary: (i, pct, n) => `Oggi seguiamo ${n(i.bonds)} obbligazioni in euro di ${n(i.issuers)} emittenti. Il rendimento a scadenza lordo mediano è ${i.medianYtm === null ? "non disponibile" : pct(i.medianYtm)}${i.ig.median !== null ? `: ${pct(i.ig.median)} per le obbligazioni a rischio più basso (rischio 1-6)` : ""}${i.hy.median !== null ? ` e ${pct(i.hy.median)} per quelle a rischio più alto (rischio 7-10)` : ""}.`,
@@ -88,7 +88,7 @@ export const INSIGHTS_TEXT: Record<Locale | "en", InsightsText> = {
   fr: {
     slug: "marche-obligataire-aujourd-hui",
     title: "Marché obligataire aujourd'hui : rendements en euros à jour · 10BONDS",
-    description: "Les chiffres du marché des obligations en euros, recalculés chaque jour : rendement médian, par duration et par risque, écarts OAT-Bund et BTP-Bund à 10 ans.",
+    description: "Les chiffres du marché des obligations en euros, recalculés chaque lundi : rendement médian, par duration et par risque, écarts OAT-Bund et BTP-Bund à 10 ans.",
     h1: "Le marché obligataire en euros aujourd'hui",
     asOf: "Données au", empty: "Aucune donnée disponible pour le moment.",
     summary: (i, pct, n) => `Nous suivons aujourd'hui ${n(i.bonds)} obligations en euros de ${n(i.issuers)} émetteurs. Le rendement à l'échéance brut médian est de ${i.medianYtm === null ? "—" : pct(i.medianYtm)}${i.ig.median !== null ? ` : ${pct(i.ig.median)} pour les obligations au risque le plus faible (risque 1-6)` : ""}${i.hy.median !== null ? ` et ${pct(i.hy.median)} pour les plus risquées (risque 7-10)` : ""}.`,
@@ -100,7 +100,7 @@ export const INSIGHTS_TEXT: Record<Locale | "en", InsightsText> = {
   de: {
     slug: "anleihenmarkt-heute",
     title: "Anleihenmarkt heute: aktuelle Euro-Renditen · 10BONDS",
-    description: "Die Zahlen des Euro-Anleihenmarkts, täglich neu berechnet: Median-Rendite, nach Duration und Risiko, BTP-Bund- und OAT-Bund-Spread bei 10 Jahren.",
+    description: "Die Zahlen des Euro-Anleihenmarkts, jeden Montag neu berechnet: Median-Rendite, nach Duration und Risiko, BTP-Bund- und OAT-Bund-Spread bei 10 Jahren.",
     h1: "Der Euro-Anleihenmarkt heute",
     asOf: "Datenstand", empty: "Derzeit keine Daten verfügbar.",
     summary: (i, pct, n) => `Wir verfolgen heute ${n(i.bonds)} Euro-Anleihen von ${n(i.issuers)} Emittenten. Die mittlere Bruttorendite bis Fälligkeit (Median) liegt bei ${i.medianYtm === null ? "—" : pct(i.medianYtm)}${i.ig.median !== null ? `: ${pct(i.ig.median)} bei Anleihen mit niedrigerem Risiko (Risiko 1-6)` : ""}${i.hy.median !== null ? ` und ${pct(i.hy.median)} bei Anleihen mit höherem Risiko (Risiko 7-10)` : ""}.`,
@@ -112,7 +112,7 @@ export const INSIGHTS_TEXT: Record<Locale | "en", InsightsText> = {
   en: {
     slug: "bond-market-today",
     title: "Bond market today: current euro bond yields · 10BONDS",
-    description: "The euro bond market in numbers, recalculated daily: median yield, by duration and by risk, and 10-year BTP-Bund and OAT-Bund spreads.",
+    description: "The euro bond market in numbers, recalculated every Monday: median yield, by duration and by risk, and 10-year BTP-Bund and OAT-Bund spreads.",
     h1: "The euro bond market today",
     asOf: "Data as of", empty: "No data available right now.",
     summary: (i, pct, n) => `Today we track ${n(i.bonds)} euro bonds from ${n(i.issuers)} issuers. The median gross yield to maturity is ${i.medianYtm === null ? "—" : pct(i.medianYtm)}${i.ig.median !== null ? `: ${pct(i.ig.median)} for lower-risk bonds (risk 1-6)` : ""}${i.hy.median !== null ? ` and ${pct(i.hy.median)} for higher-risk bonds (risk 7-10)` : ""}.`,

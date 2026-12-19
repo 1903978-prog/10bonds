@@ -69,7 +69,7 @@ export const BOND_MAP_TEXT: Record<Locale | "en", BondMapText> = {
   it: {
     slug: "mappa-obbligazioni-scadenza-rischio",
     title: "Obbligazioni per scadenza e rischio: rendimenti massimi e mediani · 10BONDS",
-    description: "Quante obbligazioni ci sono per scadenza e livello di rischio, con il rendimento massimo e mediano di ciascun gruppo. Tutte le obbligazioni con rating, ricalcolate ogni giorno.",
+    description: "Quante obbligazioni ci sono per scadenza e livello di rischio, con il rendimento massimo e mediano di ciascun gruppo. Tutte le obbligazioni con rating, ricalcolate ogni lunedì.",
     h1: "Obbligazioni per scadenza e rischio",
     lead: "Tutte le obbligazioni con rating nel nostro database, per anni alla scadenza e rischio 1-10.",
     all: "Tutte", maturity: "Scadenza", years: "anni", risk: "Rischio", lower: "più basso", higher: "più alto",
@@ -84,7 +84,7 @@ export const BOND_MAP_TEXT: Record<Locale | "en", BondMapText> = {
   fr: {
     slug: "carte-obligations-echeance-risque",
     title: "Obligations par échéance et risque : rendements maximum et médian · 10BONDS",
-    description: "Combien d'obligations par échéance et niveau de risque, avec le rendement maximum et médian de chaque groupe. Toutes les obligations notées, recalculées chaque jour.",
+    description: "Combien d'obligations par échéance et niveau de risque, avec le rendement maximum et médian de chaque groupe. Toutes les obligations notées, recalculées chaque lundi.",
     h1: "Obligations par échéance et risque",
     lead: "Toutes les obligations notées de notre base, par années jusqu'à l'échéance et risque 1-10.",
     all: "Toutes", maturity: "Échéance", years: "ans", risk: "Risque", lower: "plus faible", higher: "plus élevé",
@@ -99,7 +99,7 @@ export const BOND_MAP_TEXT: Record<Locale | "en", BondMapText> = {
   de: {
     slug: "anleihen-karte-laufzeit-risiko",
     title: "Anleihen nach Laufzeit und Risiko: höchste und mittlere Rendite · 10BONDS",
-    description: "Wie viele Anleihen es je Laufzeit und Risikostufe gibt, mit der höchsten und der mittleren Rendite jeder Gruppe. Alle Anleihen mit Rating, täglich neu berechnet.",
+    description: "Wie viele Anleihen es je Laufzeit und Risikostufe gibt, mit der höchsten und der mittleren Rendite jeder Gruppe. Alle Anleihen mit Rating, jeden Montag neu berechnet.",
     h1: "Anleihen nach Laufzeit und Risiko",
     lead: "Alle Anleihen mit Rating in unserer Datenbank, nach Jahren bis Fälligkeit und Risiko 1-10.",
     all: "Alle", maturity: "Laufzeit", years: "Jahre", risk: "Risiko", lower: "niedriger", higher: "höher",
@@ -114,7 +114,7 @@ export const BOND_MAP_TEXT: Record<Locale | "en", BondMapText> = {
   en: {
     slug: "bonds-by-maturity-and-risk",
     title: "Bonds by maturity and risk: highest and median yields · 10BONDS",
-    description: "How many bonds there are for each maturity and risk level, with the highest and median yield of each group. Every rated bond, recalculated daily.",
+    description: "How many bonds there are for each maturity and risk level, with the highest and median yield of each group. Every rated bond, recalculated every Monday.",
     h1: "Bonds by maturity and risk",
     lead: "Every rated bond in our database, by years to maturity and risk 1-10.",
     all: "All", maturity: "Maturity", years: "years", risk: "Risk", lower: "lower", higher: "higher",

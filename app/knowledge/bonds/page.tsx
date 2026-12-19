@@ -12,7 +12,7 @@ import { OG_IMAGES } from "@/lib/ogImage";
 export const dynamic = "force-dynamic";
 
 const TITLE = "Bond comparisons: euro government and corporate bonds · 10BONDS";
-const DESCRIPTION = "Compare euro bonds by issuer, return, duration and risk: government bonds, investment grade, high yield and more, one bond per issuer, updated daily.";
+const DESCRIPTION = "Compare euro bonds by issuer, return, duration and risk: government bonds, investment grade, high yield and more, one bond per issuer, updated every Monday.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -28,7 +28,7 @@ export default async function EnglishComparisonsHub() {
     <div>
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-mute"><Link href="/" className="hover:text-ink">Home</Link> › <Link href={enPath()} className="hover:text-ink">Knowledge</Link> › <span className="text-ink">Bond comparisons</span></nav>
       <h1 className="text-[34px] font-semibold leading-tight tracking-tight">Bond comparisons</h1>
-      <p className="mt-3 max-w-3xl text-[17px] text-mute">Euro bonds side by side, from the same daily data as the bond finder. Each page lists one bond per issuer with return to maturity, duration and the 10BONDS risk score. These are euro bonds, so readers paid in dollars or pounds also carry currency risk.</p>
+      <p className="mt-3 max-w-3xl text-[17px] text-mute">Euro bonds side by side, from the same data as the bond finder, updated every Monday. Each page lists one bond per issuer with return to maturity, duration and the 10BONDS risk score. These are euro bonds, so readers paid in dollars or pounds also carry currency risk.</p>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
         {live.map(({ def, page }) => (
           <li key={def.id}>

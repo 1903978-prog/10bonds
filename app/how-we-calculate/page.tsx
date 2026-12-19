@@ -48,8 +48,8 @@ export default async function HowWeCalculate() {
       <h2 className={h}>When it is updated</h2>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
         <dt className="font-medium">Last price update</dt><dd data-testid="how-last-update">{last}</dd>
-        <dt className="font-medium">Bond prices</dt><dd>Every day. The nightly update finishes between 01:10 and 05:00 CET.</dd>
-        <dt className="font-medium">Lists of 10 bonds</dt><dd>Rebuilt after each nightly price update.</dd>
+        <dt className="font-medium">Bond prices</dt><dd>Once a week, every Monday (early morning Bangkok time, the night before in Europe).</dd>
+        <dt className="font-medium">Lists of 10 bonds</dt><dd>Rebuilt after each weekly price update.</dd>
         <dt className="font-medium">Benchmark curves</dt><dd>Every week, on Monday.</dd>
         <dt className="font-medium">Stale prices</dt><dd>A bond whose price is more than {PORTFOLIO_SPEC.staleTradingDays} trading days old is left out until it is refreshed.</dd>
       </dl>

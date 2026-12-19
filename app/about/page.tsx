@@ -22,7 +22,7 @@ export default function About() {
       <h2 className="mt-6 font-semibold">How we work</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         <li>The same published method is applied to every bond.</li>
-        <li>Prices and bond terms are public market data, refreshed every day; a price that is too old or fails a quality check is left out.</li>
+        <li>Prices and bond terms are public market data, refreshed every Monday; a price that is too old or fails a quality check is left out.</li>
         <li>Risk levels 1 to 10 are our own assessment and are not credit ratings. Return figures are before taxes and costs.</li>
         <li>If you find a mistake, write to us: we check it and correct the page.</li>
       </ul>

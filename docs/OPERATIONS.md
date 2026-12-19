@@ -37,9 +37,9 @@ From a terminal instead: `flyctl releases -a 10bonds --image` then `flyctl deplo
 
 ## Data watch
 `.github/workflows/data-watch.yml` runs every morning (07:30 UTC) and reads `/api/health/data` and
-`/api/health/ranking`. It goes red (GitHub e-mails the owner) when the newest yield is more than 4 days old (the
-daily copy from lm-op-model stopped), a column the site reads disappeared, the table is empty or an ISIN appears
-twice. Visitors see a yellow "these yields are N days old" note above the results in the same case.
+`/api/health/ranking`. It goes red (GitHub e-mails the owner) when the newest yield is more than 8 days old (the
+weekly Monday copy from lm-op-model stopped; `STALE_ALERT_DAYS` in `lib/dataHealth.ts`), a column the site reads disappeared, the table is empty or an ISIN appears
+twice. Visitors see a yellow "these yields are N days old" note above the results in the same case (never within the normal weekly cycle).
 
 ## Limits that protect the site
 - Login: 10 tries per 15 minutes per address and per email.
