@@ -116,7 +116,7 @@ export function contentChecks(): CheckResult[] {
     out.push(res("default-rates-sane", "Default-rate table is mathematically consistent", [11], bad.length ? "fail" : "pass", [...new Set(bad)].join("; ") || "Monotone by notch and by horizon."));
   }
 
-  // A yield older than 5 days is never presented as current; a fresh one carries its date.
+  // A yield older than the 8-day limit (weekly Monday copy, lib/dataHealth.ts) is never presented as current; a fresh one carries its date.
   {
     const NOW = Date.parse("2026-10-25T00:00:00Z");
     const fresh = buildReport(base.isin, base, null, NOW)!;

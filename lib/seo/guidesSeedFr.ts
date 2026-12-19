@@ -61,7 +61,7 @@ ${cta("réglez le curseur de notation sur le niveau de risque de crédit que vou
 <h2 id="diversifier">5. Diversifier</h2>
 <p>Un portefeuille fait uniquement d'OAT n'a qu'un débiteur, l'État français, aussi solide soit-il. Ajouter des émetteurs d'autres secteurs et d'autres pays réduit cette dépendance. C'est pourquoi les listes 10BONDS ne retiennent qu'une obligation par émetteur.</p>
 <h2 id="donnees">Les données du jour</h2>
-<p>Comparez la courbe des <a href="/fr/obligations/oat">OAT</a> avec les <a href="/fr/obligations/obligations-entreprise">obligations d'entreprise en euros</a> et les <a href="/fr/obligations/meilleures-obligations">obligations investment grade les mieux rémunérées</a>, toutes mises à jour chaque jour.</p>
+<p>Comparez la courbe des <a href="/fr/obligations/oat">OAT</a> avec les <a href="/fr/obligations/obligations-entreprise">obligations d'entreprise en euros</a> et les <a href="/fr/obligations/meilleures-obligations">obligations investment grade les mieux rémunérées</a>, toutes mises à jour chaque lundi.</p>
 ${cta("fixez votre horizon et votre rendement cible, puis comparez États et entreprises dans une seule liste")}
 `,
   },

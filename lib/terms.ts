@@ -2,9 +2,9 @@
  * Terms of Use and Risk Disclosure that every user accepts before an account is created.
  * Changing the text means raising TERMS_VERSION, so each account records which version it accepted.
  */
-export const TERMS_VERSION = "2026-12-13.1";
-/** Date of the current version (ISO); shown with formatDate as "13 Dec 2026". */
-export const TERMS_UPDATED = "2026-12-13";
+export const TERMS_VERSION = "2026-12-19.1";
+/** Date of the current version (ISO); shown with formatDate as "19 Dec 2026". */
+export const TERMS_UPDATED = "2026-12-19";
 
 export type TermsSection = { title: string; paragraphs: string[] };
 
@@ -50,7 +50,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
       "Yields are calculated under simplifying assumptions (for example, that the bond is held to maturity, that all payments are made in full and on time, that coupons are reinvested at the same yield, and without taxes, fees, commissions, spreads or currency effects). Your actual return can be materially lower and can be negative.",
       "The risk score shown (from 1, lowest, to 10, highest) is 10BONDS' own internal assessment, provided for information only. It is not a credit rating, it is built by 10BONDS from public credit information, it does not suggest any investment strategy, may be out of date, may refer to the issuer rather than the specific bond, and is not a guarantee of creditworthiness. You must check official credit ratings with the rating agencies, the issuer and your financial adviser, and you must not rely on the 10BONDS risk score. 10BONDS is not a credit rating agency within the meaning of the EU Credit Rating Agencies Regulation (Regulation (EC) No 1060/2009) and does not issue ratings.",
       "We do not guarantee the accuracy, completeness, timeliness, availability or fitness for any purpose of any data or output. You must verify every figure independently with your bank, broker or the official documentation before relying on it.",
-      "The data is refreshed once a night and is not updated in real time: it usually reflects prices at the close of the previous trading day, or earlier. We do not verify the data received from third parties and have no obligation to do so. We are not liable for any errors, omissions, delays or interruptions in the data, or for any action taken in reliance on it. Always confirm the price with your broker or bank before executing any trade.",
+      "The data is refreshed once a week, every Monday, and is not updated in real time: it usually reflects prices at the close of the last trading day before the weekly update, or earlier, so it can be about a week old. We do not verify the data received from third parties and have no obligation to do so. We are not liable for any errors, omissions, delays or interruptions in the data, or for any action taken in reliance on it. Always confirm the price with your broker or bank before executing any trade.",
       "Filters and search results are provided \"as is\" for information only. 10BONDS is not affiliated with, and receives no payment from, any broker, bank or trading platform mentioned in the Service, and gives no warranty, express or implied, that any listed bond is available through any particular broker.",
     ],
   },

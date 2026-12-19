@@ -4,6 +4,7 @@ import { couponTypeLabel, seniorityLabel } from "./bondFacts";
 import { fmtMin } from "./fmtMin";
 import type { FocusCompany } from "./companiesInFocus";
 import { formatDate } from "@/lib/formatDate";
+import { STALE_ALERT_DAYS } from "./dataHealth";
 
 /**
  * The Bond Intelligence Report model. It only re-arranges what the nightly bond copy (PublicBond) and the curated
@@ -63,7 +64,8 @@ export type Report = {
 };
 
 const MONTH_MS = 86_400_000;
-const STALE_DAYS = 5;
+// Same limit as the site's data check (lib/dataHealth.ts): prices are copied weekly, every Monday, so a yield up to 8 days old is current.
+const STALE_DAYS = STALE_ALERT_DAYS;
 
 export function ageDays(iso: string | null | undefined, now = Date.now()): number | null {
   if (!iso) return null;

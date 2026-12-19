@@ -140,7 +140,7 @@ export const EN_GUIDES: EnGuide[] = [
 <p>An issuer that slips from BBB- to BB+ becomes a <strong>fallen angel</strong>, a poetic name for a prosaic event. Many investors are then obliged to sell, and the price can drop further than the actual weakening of the credit would warrant. That is why BBB- bonds usually yield a touch more than A bonds: the market charges in advance for the chance of tumbling over the line.</p>
 <p>The selling is driven by rulebooks, not by any overnight change in the company. Funds whose mandate permits only investment grade must cut or sell their holdings, whatever their managers privately think of the issuer.</p>
 <h2 id="yield">What investment grade bonds yield</h2>
-<p>An investment grade bond's yield depends on market rates, on its <a href="/knowledge/bond-duration">duration</a> and on its rating. As a rule, for the same duration, the lower the rating, the higher the yield. Today's figures are in the <a href="/">bond finder</a>, refreshed every day.</p>
+<p>An investment grade bond's yield depends on market rates, on its <a href="/knowledge/bond-duration">duration</a> and on its rating. As a rule, for the same duration, the lower the rating, the higher the yield. Today's figures are in the <a href="/">bond finder</a>, refreshed every Monday.</p>
 <p>When comparing, hold the duration steady first, then watch how the yield climbs as the rating descends. The gap between bands is the extra return the market pays you for each extra helping of risk.</p>
 <h2 id="agencies-disagree">When the agencies disagree</h2>
 <p>Agencies are not a choir, and a bond can be BBB- for one and BB+ for another. On 10BONDS we show instead a risk score from 1 to 10, our own scale, which is not a credit rating. Unrated bonds do not appear in our lists. The details are in our methodology.</p>
@@ -219,7 +219,7 @@ export const EN_GUIDES: EnGuide[] = [
 <p>The step from <a href="/knowledge/investment-grade-bonds">investment grade</a> down to BB is the first rung on the ladder, and a very different step from the one between B and CCC. One is a kerb; the other is closer to a staircase.</p>
 <h2 id="how-to-compare">How to compare high yield bonds</h2>
 <p>Look at the rating, the <a href="/knowledge/bond-duration">duration</a> and the seniority before you look at the yield. Then set the spread against that of similar issuers: if a bond pays much more than others with the same rating, the market has spotted a specific risk. The guide on <a href="/knowledge/bond-credit-risk">credit risk</a> explains how to read the signal.</p>
-<p>The <a href="/">bond finder</a> shows the highest yields every day, one bond per issuer. For a comparison with sturdier issuers, look at bonds yielding around 5% with a higher minimum rating.</p>
+<p>The <a href="/">bond finder</a> shows the highest yields, updated every Monday, one bond per issuer. For a comparison with sturdier issuers, look at bonds yielding around 5% with a higher minimum rating.</p>
 <p>Remember that a callable bond may be repaid before maturity, so for these bonds the <a href="/knowledge/yield-to-maturity">yield to maturity</a> is not the only figure that counts.</p>
 <h2 id="how-much-weight">How much weight to give to high yield</h2>
 <p>That depends on your circumstances, your goals and how much risk you can stomach, and it is a decision to take with a licensed adviser. One general rule does apply: the higher the yield you are chasing, the more it matters to spread your money across many issuers.</p>
@@ -316,7 +316,7 @@ export const EN_GUIDES: EnGuide[] = [
 <p>A portfolio of nothing but BTPs rests entirely on Italy. Adding bonds from other issuers, across sectors and countries, reduces your reliance on any single debtor. That is why 10BONDS lists show only one bond per issuer.</p>
 <p>The same logic applies to any government: a portfolio of one country's bonds is concentrated on one debtor, however safe that debtor is thought to be. The guide on <a href="/knowledge/european-government-bonds">European government bonds</a> compares BTPs, OATs and Bunds.</p>
 <h2 id="todays-data">Today's data</h2>
-<p>Set BTPs against euro corporate bonds and <a href="/knowledge/investment-grade-bonds">investment grade</a> bonds in the <a href="/">bond finder</a>, refreshed every day.</p>
+<p>Set BTPs against euro corporate bonds and <a href="/knowledge/investment-grade-bonds">investment grade</a> bonds in the <a href="/">bond finder</a>, refreshed every Monday.</p>
 <p>Begin with the <a href="/knowledge/yield-to-maturity">yield to maturity</a>, hold the duration fixed and move the rating: the list shows how much extra yield each rung of risk is paying.</p>
 <p><a class="cta" href="/">Find your 10 bonds</a>: set your horizon and target yield and see governments and companies compete in the same list.</p>
 `,

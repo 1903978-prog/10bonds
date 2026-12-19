@@ -17,6 +17,7 @@ const ROWS: [string, string, string, string, string][] = [
   ["tb_session", "Cookie", "Necessary", "Keeps you signed in", "30 days or until you sign out"],
   ["tb_cookie_consent", "Local storage", "Necessary", "Remembers your cookie choice", "Until you clear it"],
   ["tb_lang", "Cookie", "Necessary (technical)", "Remembers the language you picked in the language menu; set only when you pick one", "1 year"],
+  ["tb_agree", "Local storage", "Necessary", "Remembers that you have read the notice shown before the first portfolio (research tool, not investment advice), so it is not shown again", "Until you clear it"],
   ["tb_no_count", "Local storage", "Necessary", "Remembers that you rejected or opposed the anonymous page count, so nothing is counted", "Until you clear it or allow the count again"],
   ["tb_vid", "Local storage", "Statistics", "A random (pseudonymous) visitor id for usage statistics, linked to your account while you are signed in; only if you allow them", "Until you clear it or withdraw consent"],
 ];

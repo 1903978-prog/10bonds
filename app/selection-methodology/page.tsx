@@ -19,10 +19,10 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const SOURCES: Record<string, { head: string; text: string }> = {
-  en: { head: "Data sources", text: "Prices, coupons and maturities come from market data on listed bonds and are refreshed every day. Ratings come from the published ratings of the major rating agencies. Default rates come from public historical default studies, combined in our own table." },
-  it: { head: "Fonti dei dati", text: "Prezzi, cedole e scadenze provengono dai dati di mercato sulle obbligazioni quotate e sono aggiornati ogni giorno. I rating derivano dai rating pubblicati dalle principali agenzie. I tassi di insolvenza derivano da studi storici pubblici, riuniti in una nostra tabella." },
-  fr: { head: "Sources des données", text: "Les prix, coupons et échéances proviennent des données de marché sur les obligations cotées et sont mis à jour chaque jour. Les notes viennent des notations publiées par les principales agences. Les taux de défaut viennent d'études historiques publiques, réunies dans notre propre tableau." },
-  de: { head: "Datenquellen", text: "Kurse, Kupons und Fälligkeiten stammen aus Marktdaten zu börsennotierten Anleihen und werden täglich aktualisiert. Ratings stammen aus den veröffentlichten Ratings der großen Agenturen. Ausfallraten stammen aus öffentlichen historischen Studien, zusammengeführt in einer eigenen Tabelle." },
+  en: { head: "Data sources", text: "Prices, coupons and maturities come from market data on listed bonds and are refreshed every Monday. Ratings come from the published ratings of the major rating agencies. Default rates come from public historical default studies, combined in our own table." },
+  it: { head: "Fonti dei dati", text: "Prezzi, cedole e scadenze provengono dai dati di mercato sulle obbligazioni quotate e sono aggiornati ogni lunedì. I rating derivano dai rating pubblicati dalle principali agenzie. I tassi di insolvenza derivano da studi storici pubblici, riuniti in una nostra tabella." },
+  fr: { head: "Sources des données", text: "Les prix, coupons et échéances proviennent des données de marché sur les obligations cotées et sont mis à jour chaque lundi. Les notes viennent des notations publiées par les principales agences. Les taux de défaut viennent d'études historiques publiques, réunies dans notre propre tableau." },
+  de: { head: "Datenquellen", text: "Kurse, Kupons und Fälligkeiten stammen aus Marktdaten zu börsennotierten Anleihen und werden jeden Montag aktualisiert. Ratings stammen aus den veröffentlichten Ratings der großen Agenturen. Ausfallraten stammen aus öffentlichen historischen Studien, zusammengeführt in einer eigenen Tabelle." },
 };
 
 export default async function SelectionMethodology({ searchParams }: { searchParams: Promise<{ lang?: string | string[] }> }) {

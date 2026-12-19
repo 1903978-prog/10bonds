@@ -12,6 +12,8 @@ import { loadMe } from "@/lib/me";
 import { formatDate } from "@/lib/formatDate";
 import { LANDING_NUM, LANDING_TEXT, type LandingText } from "@/lib/landingText";
 import { compareCopy } from "@/lib/landingCompare";
+import { TERMS } from "@/lib/limits";
+import type { StartChoice, StartRisk } from "@/lib/finderStart";
 import LandingCarousel, { actionTitle, ListScreen, MultiYearScreen, HeatMapScreen, OneBondScreen, ScreenSlide, SlideCard } from "@/components/LandingCarousel";
 
 // The owner's landing design (23/10/2026): navy, emerald and a soft green-grey, on white cards.
@@ -26,12 +28,16 @@ const MUTE = "var(--land-mute, #52666F)";
 type Bench = { ret: number; risk: number; duration: number; portfolio: { ytm: number; avgRisk: number; duration: number | null; bonds?: BenchmarkBond[]; asOf?: string | null; position?: number } | null };
 
 /** First-visit landing page, kept minimal (the owner, 24/10/2026): the headline, a 2-portfolio comparison, the free test plus sign up / sign in. */
-export default function Landing({ lang, heading = true, onClose }: { lang: FinderLang; heading?: boolean; onClose: () => void }) {
+export default function Landing({ lang, heading = true, onClose }: { lang: FinderLang; heading?: boolean; onClose: (choice?: StartChoice) => void }) {
   const t = LANDING_TEXT[lang];
   const Title = heading ? "h1" : "h2";
   const num = (n: number, d = 2) => n.toLocaleString(LANDING_NUM[lang], { minimumFractionDigits: d, maximumFractionDigits: d });
 
   useEffect(() => trackOnce("landing_view", { variant: "a" }), []);
+  // "Faster first view" (owner, 19 Dec 2026): horizon and risk are chosen here, next to the button, so "for these settings" is true.
+  // Defaults are the finder's own (Medium term, middle of the Return & risk slider); same on the server and the first client paint.
+  const [term, setTerm] = useState<number>(TERMS[1].duration);
+  const [riskPick, setRiskPick] = useState<StartRisk>("mid");
   // The unverified ETF comparison is hidden from customers; the admin still sees it, marked in yellow.
   const [admin, setAdmin] = useState(false);
   useEffect(() => { loadMe().then((m) => setAdmin(!!m?.isAdmin && !m.asUser)).catch(() => {}); }, []);
@@ -89,8 +95,14 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
         </div>
         {/* The free test is the only button: sign up and sign in are in the header (the owner, 24/10/2026). */}
         <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-2 lg:self-start">
+        <div className="mb-2.5 grid gap-2 sm:mb-3 sm:gap-2.5 lg:max-w-[30rem]" data-testid="landing-settings">
+          <Choice label={t.pickHorizon} testId="landing-horizon" value={String(term)} onChange={(v) => setTerm(Number(v))}
+            options={TERMS.map((x) => ({ value: String(x.duration), name: t.terms[x.key], sub: t.termYears(x.from, x.to) }))} />
+          <Choice label={t.pickRisk} testId="landing-risk" value={riskPick} onChange={(v) => setRiskPick(v as StartRisk)}
+            options={(["low", "mid", "high"] as const).map((k) => ({ value: k, name: t.riskPicks[k] }))} />
+        </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <button type="button" onClick={() => { trackOnce("cta_click", { variant: "a" }); onClose(); }} data-testid="intro-skip"
+          <button type="button" onClick={() => { trackOnce("cta_click", { variant: "a" }); onClose({ duration: term, risk: riskPick }); }} data-testid="intro-skip"
             className="flex flex-1 items-center min-w-0 justify-between gap-3 whitespace-nowrap rounded-lg px-3 py-3.5 text-[13px] min-[360px]:px-4 min-[360px]:text-[14px] min-[400px]:text-[15px] sm:flex-none sm:gap-6 sm:px-5 lg:px-7 lg:py-4 lg:text-[17px] font-semibold text-white shadow-sm transition hover:opacity-90"
             style={{ background: NAVY }}>
             <span className="flex items-center gap-2 min-w-0"><svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>{t.cta}</span> <span aria-hidden className="hidden min-[400px]:inline">↗</span>
@@ -103,6 +115,28 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
         </a>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** A compact three-way choice for the hero (radio group); every option is at least 44 px high for touch. */
+function Choice({ label, testId, value, options, onChange }: { label: string; testId: string; value: string; options: { value: string; name: string; sub?: string }[]; onChange: (v: string) => void }) {
+  return (
+    <div className="flex items-center gap-2 sm:block">
+      <p className="w-[4.5rem] shrink-0 text-[11px] font-semibold leading-tight sm:mb-1 sm:w-auto sm:text-[13px]" style={{ color: MUTE }} id={`${testId}-label`}>{label}</p>
+      <div role="radiogroup" aria-labelledby={`${testId}-label`} data-testid={testId} className="grid min-w-0 flex-1 grid-cols-3 gap-1 rounded-lg border border-[#e3ebe7] bg-[#F7F9F8] p-0.5 sm:p-1">
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <button key={o.value} type="button" role="radio" aria-checked={on} data-value={o.value} onClick={() => onChange(o.value)}
+              className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-md px-1 text-center leading-tight transition ${on ? "bg-white shadow-sm ring-1 ring-[#112D3B]" : "hover:bg-white/60"}`}
+              style={{ color: on ? "var(--land-navy, #112D3B)" : MUTE }}>
+              <span className="block max-w-full text-[12px] font-semibold sm:truncate sm:text-[13px]">{o.name}</span>
+              {o.sub && <span className="block max-w-full truncate text-[10.5px] sm:text-[11px]" style={{ color: MUTE }}>{o.sub}</span>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

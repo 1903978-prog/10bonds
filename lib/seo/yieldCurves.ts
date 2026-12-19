@@ -46,7 +46,7 @@ export const CURVE_TEXT: Record<Locale | "en", CurveText> = {
   it: {
     slug: "curva-rendimenti-titoli-di-stato",
     title: "Curva dei rendimenti dei titoli di Stato per Paese · 10BONDS",
-    description: "Grafico interattivo: rendimento medio a scadenza dei titoli di Stato in euro per Paese e anno di scadenza. BTP, Bund, OAT, Bonos e altri, aggiornato ogni giorno.",
+    description: "Grafico interattivo: rendimento medio a scadenza dei titoli di Stato in euro per Paese e anno di scadenza. BTP, Bund, OAT, Bonos e altri, aggiornato ogni lunedì.",
     h1: "Rendimenti dei titoli di Stato per Paese",
     intro: ["Scegli uno o più Paesi e confronta la curva dei rendimenti: per ogni anno di scadenza, il rendimento medio a scadenza dei titoli di Stato in euro di quel Paese."],
     chartTitle: "Rendimento a scadenza medio per anno di scadenza",
@@ -56,7 +56,7 @@ export const CURVE_TEXT: Record<Locale | "en", CurveText> = {
   fr: {
     slug: "courbe-taux-obligations-etat",
     title: "Courbe des taux des obligations d'État par pays · 10BONDS",
-    description: "Graphique interactif : rendement moyen à l'échéance des obligations d'État en euros par pays et année d'échéance. OAT, Bund, BTP, Bonos et autres, mis à jour chaque jour.",
+    description: "Graphique interactif : rendement moyen à l'échéance des obligations d'État en euros par pays et année d'échéance. OAT, Bund, BTP, Bonos et autres, mis à jour chaque lundi.",
     h1: "Rendements des obligations d'État par pays",
     intro: ["Choisissez un ou plusieurs pays et comparez leur courbe des taux : pour chaque année d'échéance, le rendement moyen à l'échéance de leurs obligations d'État en euros."],
     chartTitle: "Rendement à l'échéance moyen par année d'échéance",
@@ -66,7 +66,7 @@ export const CURVE_TEXT: Record<Locale | "en", CurveText> = {
   de: {
     slug: "zinskurve-staatsanleihen",
     title: "Zinskurve der Staatsanleihen nach Land · 10BONDS",
-    description: "Interaktiver Chart: durchschnittliche Rendite bis Fälligkeit von Euro-Staatsanleihen nach Land und Fälligkeitsjahr. Bund, OAT, BTP, Bonos und mehr, täglich aktualisiert.",
+    description: "Interaktiver Chart: durchschnittliche Rendite bis Fälligkeit von Euro-Staatsanleihen nach Land und Fälligkeitsjahr. Bund, OAT, BTP, Bonos und mehr, jeden Montag aktualisiert.",
     h1: "Renditen von Staatsanleihen nach Land",
     intro: ["Wählen Sie ein oder mehrere Länder und vergleichen Sie die Zinskurven: für jedes Fälligkeitsjahr die durchschnittliche Rendite bis Fälligkeit der Euro-Staatsanleihen dieses Landes."],
     chartTitle: "Durchschnittliche Rendite bis Fälligkeit je Fälligkeitsjahr",
@@ -76,7 +76,7 @@ export const CURVE_TEXT: Record<Locale | "en", CurveText> = {
   en: {
     slug: "government-bond-yield-curves",
     title: "Government bond yields by country: yield curves · 10BONDS",
-    description: "Interactive chart: average yield to maturity of EUR government bonds by country and maturity year. Bund, OAT, BTP, Bonos and more, updated daily.",
+    description: "Interactive chart: average yield to maturity of EUR government bonds by country and maturity year. Bund, OAT, BTP, Bonos and more, updated every Monday.",
     h1: "Government bond yields by country",
     intro: ["Pick one or more countries and compare their yield curves: for each maturity year, the average yield to maturity of that country's EUR government bonds."],
     chartTitle: "Average yield to maturity by maturity year",
