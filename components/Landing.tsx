@@ -70,13 +70,14 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
   // Phones: headline, card, buttons, one under the other. Desktop: headline and button on the left, card on the right.
   return (
     <div data-testid="intro" data-landing-fit className="landing finder-wide [@media(max-width:639px)]:flex [@media(max-width:639px)]:min-h-0 [@media(max-width:639px)]:flex-1 [@media(max-width:639px)]:flex-col mx-auto max-w-[1400px] lg:max-w-none lg:!w-[min(calc(100vw_/_var(--z)_-_3rem),1320px)] text-[#132D3B] lg:flex lg:min-h-[calc(100vh_/_var(--z)_-_302px)] lg:items-center">
-      <section className="grid items-center gap-5 pt-2 [@media(max-width:639px)]:flex [@media(max-width:639px)]:min-h-0 [@media(max-width:639px)]:flex-1 [@media(max-width:639px)]:flex-col [@media(max-width:639px)]:items-stretch [@media(max-width:639px)]:gap-3 lg:grid-cols-[0.9fr_1.1fr] lg:gap-x-12 lg:w-full lg:gap-y-8">
+      <section className="grid items-center gap-5 pt-2 [@media(max-width:639px)]:flex [@media(max-width:639px)]:min-h-0 [@media(max-width:639px)]:flex-1 [@media(max-width:639px)]:flex-col [@media(max-width:639px)]:items-stretch [@media(max-width:639px)]:gap-3 [@media(max-width:639px)_and_(max-height:760px)]:gap-2 lg:grid-cols-[0.9fr_1.1fr] lg:gap-x-12 lg:w-full lg:gap-y-8">
         <div className="min-w-0 break-words lg:col-start-1 lg:row-start-1 lg:self-end">
-        <Title className={`text-[clamp(26px,8vw,40px)] font-bold leading-[1.02] tracking-[-0.035em] sm:text-[48px] ${Math.max(t.h1a.length, t.h1b.length) <= 17 ? "lg:text-[58px]" : Math.max(t.h1a.length, t.h1b.length) <= 26 ? "lg:text-[42px]" : "lg:text-[34px]"}`}>
+        <Title className={`text-[clamp(26px,8vw,40px)] [@media(max-width:639px)_and_(max-height:760px)]:text-[24px] font-bold leading-[1.02] tracking-[-0.035em] sm:text-[48px] ${Math.max(t.h1a.length, t.h1b.length) <= 17 ? "lg:text-[58px]" : Math.max(t.h1a.length, t.h1b.length) <= 26 ? "lg:text-[42px]" : "lg:text-[34px]"}`}>
           <span className="block" style={{ color: "var(--land-navy, #112D3B)" }}>{t.h1a}</span>
           <span className="block" style={{ color: GREEN }}>{t.h1b}</span>
         </Title>
-        <p className="mt-1 text-[12px] leading-[1.25] text-mute sm:mt-2 sm:text-[16px] sm:leading-snug lg:max-w-[34rem]" data-testid="landing-plain">{t.plain} <a href="/methodology/10bonds-quant-methodology.pdf" target="_blank" rel="noopener" className="whitespace-nowrap font-semibold underline underline-offset-2 sm:hidden" style={{ color: GREEN }}>{t.paperShort} ↓</a></p>
+        {/* Short phones (height up to 760 px): this line gives way to the horizon and risk choice, so the page still fits one screen (19 Dec 2026). */}
+        <p className="mt-1 text-[12px] leading-[1.25] text-mute [@media(max-width:639px)_and_(max-height:760px)]:hidden sm:mt-2 sm:text-[16px] sm:leading-snug lg:max-w-[34rem]" data-testid="landing-plain">{t.plain} <a href="/methodology/10bonds-quant-methodology.pdf" target="_blank" rel="noopener" className="whitespace-nowrap font-semibold underline underline-offset-2 sm:hidden" style={{ color: GREEN }}>{t.paperShort} ↓</a></p>
         </div>
         <div className="order-3 min-w-0 [@media(max-width:639px)]:flex [@media(max-width:639px)]:min-h-0 [@media(max-width:639px)]:flex-1 [@media(max-width:639px)]:flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {/* ETF vs AI first, then one bond's curve, the reason to sign up (the owner, 24/10/2026). */}
@@ -95,7 +96,7 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
         </div>
         {/* The free test is the only button: sign up and sign in are in the header (the owner, 24/10/2026). */}
         <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-2 lg:self-start">
-        <div className="mb-2.5 grid gap-2 sm:mb-3 sm:gap-2.5 lg:max-w-[30rem]" data-testid="landing-settings">
+        <div className="mb-2.5 grid gap-2 sm:mb-3 sm:gap-2.5 lg:max-w-[30rem] [@media(max-width:639px)_and_(max-height:760px)]:mb-2 [@media(max-width:639px)_and_(max-height:760px)]:grid-cols-2 [@media(max-width:639px)_and_(max-height:760px)]:gap-1.5" data-testid="landing-settings">
           <Choice label={t.pickHorizon} testId="landing-horizon" value={String(term)} onChange={(v) => setTerm(Number(v))}
             options={TERMS.map((x) => ({ value: String(x.duration), name: t.terms[x.key], sub: t.termYears(x.from, x.to) }))} />
           <Choice label={t.pickRisk} testId="landing-risk" value={riskPick} onChange={(v) => setRiskPick(v as StartRisk)}
@@ -103,7 +104,7 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           <button type="button" onClick={() => { trackOnce("cta_click", { variant: "a" }); onClose({ duration: term, risk: riskPick }); }} data-testid="intro-skip"
-            className="flex flex-1 items-center min-w-0 justify-between gap-3 whitespace-nowrap rounded-lg px-3 py-3.5 text-[13px] min-[360px]:px-4 min-[360px]:text-[14px] min-[400px]:text-[15px] sm:flex-none sm:gap-6 sm:px-5 lg:px-7 lg:py-4 lg:text-[17px] font-semibold text-white shadow-sm transition hover:opacity-90"
+            className="flex flex-1 items-center min-w-0 justify-between gap-3 whitespace-nowrap rounded-lg px-3 py-3.5 [@media(max-width:639px)_and_(max-height:760px)]:py-2.5 text-[13px] min-[360px]:px-4 min-[360px]:text-[14px] min-[400px]:text-[15px] sm:flex-none sm:gap-6 sm:px-5 lg:px-7 lg:py-4 lg:text-[17px] font-semibold text-white shadow-sm transition hover:opacity-90"
             style={{ background: NAVY }}>
             <span className="flex items-center gap-2 min-w-0"><svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>{t.cta}</span> <span aria-hidden className="hidden min-[400px]:inline">↗</span>
           </button>
@@ -119,20 +120,21 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
   );
 }
 
-/** A compact three-way choice for the hero (radio group); every option is at least 44 px high for touch. */
+/** A compact three-way choice for the hero (radio group); every option is at least 44 px high for touch.
+ *  On short phones (height up to 760 px) the two choices sit side by side and the labels are read by screen readers only, so the comparison card above keeps its full height (landing-fit-check). */
 function Choice({ label, testId, value, options, onChange }: { label: string; testId: string; value: string; options: { value: string; name: string; sub?: string }[]; onChange: (v: string) => void }) {
   return (
-    <div className="flex items-center gap-2 sm:block">
-      <p className="w-[4.5rem] shrink-0 text-[11px] font-semibold leading-tight sm:mb-1 sm:w-auto sm:text-[13px]" style={{ color: MUTE }} id={`${testId}-label`}>{label}</p>
+    <div className="flex items-center gap-2 sm:block [@media(max-width:639px)_and_(max-height:760px)]:block">
+      <p className="w-[4.5rem] shrink-0 text-[11px] font-semibold leading-tight sm:mb-1 sm:w-auto sm:text-[13px] [@media(max-width:639px)_and_(max-height:760px)]:sr-only" style={{ color: MUTE }} id={`${testId}-label`}>{label}</p>
       <div role="radiogroup" aria-labelledby={`${testId}-label`} data-testid={testId} className="grid min-w-0 flex-1 grid-cols-3 gap-1 rounded-lg border border-[#e3ebe7] bg-[#F7F9F8] p-0.5 sm:p-1">
         {options.map((o) => {
           const on = o.value === value;
           return (
             <button key={o.value} type="button" role="radio" aria-checked={on} data-value={o.value} onClick={() => onChange(o.value)}
-              className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-md px-1 text-center leading-tight transition ${on ? "bg-white shadow-sm ring-1 ring-[#112D3B]" : "hover:bg-white/60"}`}
+              className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-md px-1 [@media(max-width:639px)_and_(max-height:760px)]:px-0.5 text-center leading-tight transition ${on ? "bg-white shadow-sm ring-1 ring-[#112D3B]" : "hover:bg-white/60"}`}
               style={{ color: on ? "var(--land-navy, #112D3B)" : MUTE }}>
-              <span className="block max-w-full text-[12px] font-semibold sm:truncate sm:text-[13px]">{o.name}</span>
-              {o.sub && <span className="block max-w-full truncate text-[10.5px] sm:text-[11px]" style={{ color: MUTE }}>{o.sub}</span>}
+              <span className="block max-w-full text-[12px] font-semibold sm:truncate sm:text-[13px] [@media(max-width:639px)_and_(max-height:760px)]:text-[10.5px] [@media(max-width:639px)_and_(max-height:760px)]:leading-[1.15] [@media(max-width:639px)_and_(max-height:760px)]:[hyphens:auto] [@media(max-width:639px)_and_(max-height:760px)]:[overflow-wrap:anywhere]">{o.name}</span>
+              {o.sub && <span className="block max-w-full truncate text-[10.5px] sm:text-[11px] [@media(max-width:639px)_and_(max-height:760px)]:text-[9.5px] [@media(max-width:639px)_and_(max-height:760px)]:tracking-[-0.01em]" style={{ color: MUTE }}>{o.sub}</span>}
             </button>
           );
         })}
