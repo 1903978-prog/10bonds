@@ -266,7 +266,7 @@ ${cta("scegli la duration che ti serve e guarda come si posizionano i BTP tra le
 <p>Alcune grandi aziende europee hanno un rating più alto dello Stato italiano: le loro obbligazioni possono rendere meno dei BTP. Altre, anche molto conosciute, sono high yield. Il nome familiare non è una misura del rischio.</p>
 <h2 id="diversificazione">5. Pensa alla diversificazione</h2>
 <p>Un portafoglio fatto solo di BTP dipende interamente dall'Italia. Aggiungere obbligazioni di emittenti diversi, per settore e Paese, riduce la dipendenza da un singolo debitore. Per questo le liste di 10BONDS mostrano un solo titolo per emittente.</p>
-<h2 id="dati">I dati di oggi</h2>
+<h2 id="dati">Gli ultimi dati</h2>
 <p>Confronta la curva dei <a href="/it/obbligazioni/btp">BTP</a> con le <a href="/it/obbligazioni/corporate">obbligazioni corporate in euro</a> e con quelle <a href="/it/obbligazioni/investment-grade">investment grade</a>, tutte aggiornate ogni lunedì.</p>
 ${cta("imposta durata e rendimento obiettivo e confronta Stati e aziende nella stessa lista")}
 `,

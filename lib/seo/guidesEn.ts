@@ -315,7 +315,7 @@ export const EN_GUIDES: EnGuide[] = [
 <h2 id="diversification">5. Think about diversification</h2>
 <p>A portfolio of nothing but BTPs rests entirely on Italy. Adding bonds from other issuers, across sectors and countries, reduces your reliance on any single debtor. That is why 10BONDS lists show only one bond per issuer.</p>
 <p>The same logic applies to any government: a portfolio of one country's bonds is concentrated on one debtor, however safe that debtor is thought to be. The guide on <a href="/knowledge/european-government-bonds">European government bonds</a> compares BTPs, OATs and Bunds.</p>
-<h2 id="todays-data">Today's data</h2>
+<h2 id="todays-data">Latest data</h2>
 <p>Set BTPs against euro corporate bonds and <a href="/knowledge/investment-grade-bonds">investment grade</a> bonds in the <a href="/">bond finder</a>, refreshed every Monday.</p>
 <p>Begin with the <a href="/knowledge/yield-to-maturity">yield to maturity</a>, hold the duration fixed and move the rating: the list shows how much extra yield each rung of risk is paying.</p>
 <p><a class="cta" href="/">Find your 10 bonds</a>: set your horizon and target yield and see governments and companies compete in the same list.</p>

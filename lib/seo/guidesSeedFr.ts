@@ -60,7 +60,7 @@ ${cta("réglez le curseur de notation sur le niveau de risque de crédit que vou
 <p>Les OAT s'échangent en volumes considérables : on les revend sans peine, avec un faible écart entre prix d'achat et de vente. Beaucoup d'obligations d'entreprise sont moins liquides, surtout les petites émissions, où trouver un acheteur tient parfois de la chasse au taxi un soir d'averse. Si vous risquez d'avoir besoin de votre argent avant l'échéance, ce point compte.</p>
 <h2 id="diversifier">5. Diversifier</h2>
 <p>Un portefeuille fait uniquement d'OAT n'a qu'un débiteur, l'État français, aussi solide soit-il. Ajouter des émetteurs d'autres secteurs et d'autres pays réduit cette dépendance. C'est pourquoi les listes 10BONDS ne retiennent qu'une obligation par émetteur.</p>
-<h2 id="donnees">Les données du jour</h2>
+<h2 id="donnees">Les dernières données</h2>
 <p>Comparez la courbe des <a href="/fr/obligations/oat">OAT</a> avec les <a href="/fr/obligations/obligations-entreprise">obligations d'entreprise en euros</a> et les <a href="/fr/obligations/meilleures-obligations">obligations investment grade les mieux rémunérées</a>, toutes mises à jour chaque lundi.</p>
 ${cta("fixez votre horizon et votre rendement cible, puis comparez États et entreprises dans une seule liste")}
 `,

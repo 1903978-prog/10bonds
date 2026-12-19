@@ -361,6 +361,7 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
     loadMe().then((me) => {
       if (!me) return;
       clearResume();
+      startPick.current = null;   // the saved slider position wins over a landing risk choice
       setDuration(r.duration);
       setYearMode(!isTermHorizon(r.duration));
       setMix(r.mix);
