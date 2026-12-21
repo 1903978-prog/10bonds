@@ -17,7 +17,7 @@ export default function BondCardNavLink({ admin = false }: { admin?: boolean }) 
   const w = navText(pathname);
   if (!admin) {
     return (
-      <Link href="/isin-search" title={w.isinTitle} data-testid="nav-isin" className="relative flex h-5 w-[38px] items-center justify-center gap-1 before:absolute before:-inset-x-[3px] before:-inset-y-3 before:content-[''] hover:text-ink sm:w-auto sm:before:hidden">{ICON}<span className="sr-only">{w.isinSearch}</span><span className="hidden rounded-full bg-soft px-1.5 text-[10px] sm:block font-semibold leading-4 text-accent" data-testid="nav-isin-plus">Plus</span></Link>
+      <Link href="/isin-search" title={w.isinTitle} data-testid="nav-isin" className="relative flex h-5 items-center justify-center gap-1 before:absolute before:-inset-x-[3px] before:-inset-y-3 before:content-[''] hover:text-ink sm:before:hidden">{ICON}<span className="sr-only">{w.isinSearch}</span><span className="hidden rounded-full bg-soft px-1.5 text-[10px] sm:block font-semibold leading-4 text-accent" data-testid="nav-isin-plus">Plus</span></Link>
     );
   }
   const here = pathname.startsWith("/bond-card");
