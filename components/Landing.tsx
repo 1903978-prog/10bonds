@@ -7,9 +7,10 @@ import LANDING_BONDS from "@/lib/landingBonds.json";
 import LANDING_LEVELS from "@/lib/landingLevels.json";
 import ONE_BOND from "@/lib/landingOneBond.json";
 import type { BenchmarkBond } from "@/lib/benchmarkPortfolio";
-import { LANDING_SNAPSHOT } from "@/lib/landingSnapshot";
+import { BENCH_MAX_AGE_DAYS, LANDING_SNAPSHOT, benchShownToCustomers } from "@/lib/landingSnapshot";
 import { loadMe } from "@/lib/me";
 import { formatDate } from "@/lib/formatDate";
+import { NAV_TEXT } from "@/lib/navText";
 import { LANDING_NUM, LANDING_TEXT, type LandingText } from "@/lib/landingText";
 import { compareCopy } from "@/lib/landingCompare";
 import { TERMS } from "@/lib/limits";
@@ -38,10 +39,14 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
   // Defaults are the finder's own (Medium term, middle of the Return & risk slider); same on the server and the first client paint.
   const [term, setTerm] = useState<number>(TERMS[1].duration);
   const [riskPick, setRiskPick] = useState<StartRisk>("mid");
-  // The unverified ETF comparison is hidden from customers; the admin still sees it, marked in yellow.
+  // The ETF comparison is shown to customers only while it is verified and its ETF data are at most 14 days old
+  // (audit 19 Dec 2026: a 29 Sep 2026 benchmark was shown as "today"); the admin still sees it, marked in yellow.
+  // The page is rendered per request, so the server and the browser agree on the day; the state keeps it fixed after the first paint.
   const [admin, setAdmin] = useState(false);
   useEffect(() => { loadMe().then((m) => setAdmin(!!m?.isAdmin && !m.asUser)).catch(() => {}); }, []);
-  const showBench = LANDING_SNAPSHOT.verified || admin;
+  const [benchPublic] = useState(() => benchShownToCustomers(LANDING_SNAPSHOT));
+  const showBench = benchPublic || admin;
+  const etfAsOf = formatDate(LANDING_SNAPSHOT.etfAsOf + "T12:00:00Z", "UTC");
   // The first slide comes from the stored snapshot, so it is there on the first paint and nothing is calculated or fetched
   // for it (the owner, 25/10/2026). Only the top 10 slide's bond names are fetched, once the page is idle.
   const [live, setLive] = useState<{ bonds: BenchmarkBond[]; asOf: string | null; position?: number } | undefined>(undefined);
@@ -82,14 +87,14 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
         <div className="order-3 min-w-0 [@media(max-width:639px)]:flex [@media(max-width:639px)]:min-h-0 [@media(max-width:639px)]:flex-1 [@media(max-width:639px)]:flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {/* ETF vs AI first, then one bond's curve, the reason to sign up (the owner, 24/10/2026). */}
           <LandingCarousel t={t} slides={[
-            ...(showBench ? [{ key: "compare", node: LANDING_SNAPSHOT.verified ? <Comparison t={t} lang={lang} num={num} bench={bench} /> : (
+            ...(showBench ? [{ key: "compare", node: benchPublic ? <Comparison t={t} lang={lang} num={num} bench={bench} asOf={etfAsOf} /> : (
               <div className="rounded-lg ring-2 ring-yellow-300" data-testid="bench-admin-only">
-                <p className="rounded-t-3xl bg-yellow-200 px-3 py-1 text-center text-[11px] font-medium text-ink">Admin only: hidden from customers until the benchmark is verified</p>
-                <Comparison t={t} lang={lang} num={num} bench={bench} />
+                <p className="rounded-t-3xl bg-yellow-200 px-3 py-1 text-center text-[11px] font-medium text-ink">{LANDING_SNAPSHOT.verified ? `Admin only: hidden from customers, ETF data older than ${BENCH_MAX_AGE_DAYS} days (${etfAsOf})` : "Admin only: hidden from customers until the benchmark is verified"}</p>
+                <Comparison t={t} lang={lang} num={num} bench={bench} asOf={etfAsOf} />
               </div>
             ) }] : []),
             { key: "multi", node: <ScreenSlide title={actionTitle(t.carousel.multi.title)}><MultiYearScreen sub={t.carousel.multi.sub} subShort={t.carousel.multi.subShort} insightShort={t.carousel.multi.insightShort} yLabel={t.carousel.multi.y} xLabel={t.carousel.multi.x} insightK={t.carousel.multi.insightK} insight={t.carousel.multi.insight} /></ScreenSlide> },
-            { key: "heat", node: <ScreenSlide title={actionTitle(t.carousel.heat.title)}><HeatMapScreen sub={t.carousel.heat.sub} subShort={t.carousel.heat.subShort} insightShort={t.carousel.heat.insightShort} insightK={t.carousel.multi.insightK} insight={t.carousel.heat.insight} retLabel={t.carousel.multi.y} yrs={t.carousel.yrs} /></ScreenSlide> },
+            { key: "heat", node: <ScreenSlide title={actionTitle(t.carousel.heat.title)}><HeatMapScreen sub={t.carousel.heat.sub} subShort={t.carousel.heat.subShort} insightShort={t.carousel.heat.insightShort} insightK={t.carousel.multi.insightK} insight={t.carousel.heat.insight} retLabel={t.carousel.multi.y} yrs={t.carousel.yrs} legend={{ loss: NAV_TEXT[lang].heatLoss, best: NAV_TEXT[lang].heatBest }} /></ScreenSlide> },
             { key: "list", node: <ScreenSlide title={t.carousel.act.list[1]}><ListScreen lang={lang} bonds={live?.bonds ?? (snap.bonds.length ? snap.bonds : undefined)} mix={live?.position ?? snap.position} asOf={(live ? live.asOf : snap.asOf) ? formatDate((live ? live.asOf! : snap.asOf!).slice(0, 10) + "T12:00:00Z", "UTC") : undefined} /></ScreenSlide> },
             { key: "one", node: <ScreenSlide title={actionTitle(t.carousel.act.curve)}><OneBondScreen lang={lang} data={ONE_BOND} locale={LANDING_NUM[lang]} asOf={formatDate(ONE_BOND.asOf.slice(0, 10) + "T12:00:00Z", "UTC")} /></ScreenSlide> },
           ]} />
@@ -173,7 +178,7 @@ function useFitHeight(outer: React.RefObject<HTMLDivElement | null>, inner: Reac
   }, deps);
 }
 
-function Comparison({ t, lang, num, bench }: { t: LandingText; lang: FinderLang; num: Num; bench: Bench | null }) {
+function Comparison({ t, lang, num, bench, asOf }: { t: LandingText; lang: FinderLang; num: Num; bench: Bench | null; asOf: string }) {
   // The 10bonds side is the stored top-10 list shown on the carousel's list slide (picked by scripts/landing-snapshot.ts as the
   // list closest to the ETF's risk level, then duration), so both slides tell the same story.
   const base = bench?.portfolio ?? null;
@@ -219,7 +224,7 @@ function Comparison({ t, lang, num, bench }: { t: LandingText; lang: FinderLang;
         <span className="min-w-0 truncate">{t.compare.level}</span>
         {levels.map((l, i) => (
           <button key={l.position} type="button" onClick={() => setPick(i)} aria-pressed={i === at} data-testid={`compare-level-${i}`}
-            className={`h-6 shrink-0 rounded-full border px-2.5 text-[12px] font-semibold ${i === at ? "border-transparent text-white" : "border-[#e3ebe7] bg-white"}`}
+            className={`relative h-6 min-w-[40px] shrink-0 rounded-full border px-2.5 text-[12px] font-semibold before:absolute before:-inset-x-[3px] before:-inset-y-[10px] before:content-[''] ${i === at ? "border-transparent text-white" : "border-[#e3ebe7] bg-white"}`}
             style={i === at ? { background: NAVY } : { color: "var(--land-navy, #112D3B)" }}>{num(l.avgRisk, 1)}</button>
         ))}
       </div>
@@ -228,12 +233,14 @@ function Comparison({ t, lang, num, bench }: { t: LandingText; lang: FinderLang;
           <p className="text-[10px] font-semibold uppercase leading-[1.3] tracking-[0.08em] sm:line-clamp-2 sm:min-h-[2.6em]" style={{ color: MUTE }}><span className="sm:hidden">{t.benchShort}</span><span className="hidden sm:inline">{t.bench}</span></p>
           {big(bench?.ret, false)}
           <p className="mt-1.5 text-[12px]" style={{ color: MUTE }}>{t.grossYtm}</p>
+          <p className="text-[10px] leading-[1.1]" style={{ color: MUTE }} data-testid="compare-etf-asof">{t.compare.etfAsOf(asOf)}</p>
           {rows(false, bench?.duration, bench ? `≈ ${num(bench.risk, 1)}` : null, t.notMatched)}
         </div>
         <div className="rounded-[14px] p-2.5 min-[380px]:p-3 shadow-[0_8px_24px_rgba(17,45,59,0.25)] lg:p-4" style={{ background: NAVY }}>
           <p className="text-[10px] font-semibold uppercase leading-[1.3] tracking-[0.08em] text-[#8fe0b8] sm:line-clamp-2 sm:min-h-[2.6em]"><span className="sm:hidden">{t.aiShort}</span><span className="hidden sm:inline">{t.ai}</span></p>
           {big(p?.ytm, true)}
           <p className="mt-1.5 text-[12px] text-white/70">{t.illGrossYtm}</p>
+          <p aria-hidden className="invisible text-[10px] leading-[1.1]">&nbsp;</p>
           {rows(true, p?.duration, p ? num(p.avgRisk, 1) : null, t.modelEstimated)}
         </div>
       </div>

@@ -81,7 +81,7 @@ export default function LandingCarousel({ t, slides }: { t: LandingText; slides:
       {/* Arrows on the card's sides, over its padding, so they take no room of their own. */}
       {([-1, 1] as const).map((d) => (
         <button key={d} type="button" onClick={() => go(at + d)} aria-label={d < 0 ? t.carousel.prev : t.carousel.next} data-testid={d < 0 ? "carousel-prev" : "carousel-next"}
-          className={`absolute top-[calc(50%-12px)] grid h-7 w-7 lg:h-8 lg:w-8 -translate-y-1/2 place-items-center rounded-full border border-[#e3ebe7] bg-white text-[18px] leading-none shadow-[0_4px_14px_rgba(17,45,59,0.14)] transition hover:bg-[#F7F9F8] ${d < 0 ? "-left-3.5 lg:-left-4" : "-right-3.5 lg:-right-4"}`}
+          className={`absolute top-[calc(50%-12px)] grid h-7 w-7 lg:h-8 lg:w-8 -translate-y-1/2 place-items-center before:absolute before:-inset-[9px] before:rounded-full before:content-[''] rounded-full border border-[#e3ebe7] bg-white text-[18px] leading-none shadow-[0_4px_14px_rgba(17,45,59,0.14)] transition hover:bg-[#F7F9F8] ${d < 0 ? "-left-3.5 lg:-left-4" : "-right-3.5 lg:-right-4"}`}
           style={{ color: "var(--land-navy, #112D3B)" }}>
           <span aria-hidden className="-mt-0.5">{d < 0 ? "‹" : "›"}</span>
         </button>
@@ -89,7 +89,7 @@ export default function LandingCarousel({ t, slides }: { t: LandingText; slides:
       <div className="flex h-6 shrink-0 items-center justify-center pt-1">
         {slides.map((s, i) => (
           <button key={s.key} type="button" onClick={() => go(i)} aria-label={`${t.carousel.slide} ${i + 1} / ${n}`} aria-current={i === at}
-            data-testid={`dot-${s.key}`} className="grid h-6 w-6 place-items-center">
+            data-testid={`dot-${s.key}`} className="relative grid h-6 w-11 place-items-center before:absolute before:inset-x-0 before:-inset-y-[10px] before:content-[''] sm:w-6">
             <span className={`block h-1.5 rounded-full transition-all ${i === at ? "w-3.5" : "w-1.5 bg-[#c9d6d0]"}`} style={i === at ? { background: NAVY } : undefined} />
           </button>
         ))}

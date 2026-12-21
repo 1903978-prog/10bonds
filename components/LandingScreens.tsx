@@ -5,6 +5,7 @@ import { type ReactNode } from "react";
 import { RiskBadge } from "@/components/RiskBadge";
 import HeatMapChart from "@/components/HeatMapChart";
 import type { HeatMap } from "@/lib/heatMapGrid";
+import { trimHeatMap } from "@/lib/heatMapTrim";
 import SliderCurveChart from "@/components/SliderCurveChart";
 import { useBoxSize } from "@/components/useBoxSize";
 import { FINDER_TEXT, type FinderLang, type FinderText } from "@/lib/finderText";
@@ -328,13 +329,17 @@ const HEAT_SAMPLE: HeatMap = {
   })),
 };
 
-export function HeatMapScreen({ sub, subShort, insightShort, insightK, insight, retLabel, yrs }: { sub: string; subShort: string; insightShort: string; insightK: string; insight: string; retLabel: string; yrs: string }) {
+// Phones get the sample without its emptiest rows and columns, so the small picture is not a field of grey "n/a" cells (audit, 19 Dec 2026).
+const HEAT_SAMPLE_PHONE = trimHeatMap(HEAT_SAMPLE);
+
+export function HeatMapScreen({ sub, subShort, insightShort, insightK, insight, retLabel, yrs, legend }: { sub: string; subShort: string; insightShort: string; insightK: string; insight: string; retLabel: string; yrs: string; legend?: { loss: string; best: string } }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p className="hidden text-[13px] text-[#52666F] sm:block sm:text-[14px]"><span className="sm:hidden">{subShort}</span><span className="hidden sm:inline">{sub}</span></p>
       {/* Phones: a small picture of the map (no figures, no legend text), like the mockup. */}
       <div className="mt-2 min-h-0 flex-1 overflow-hidden rounded-[12px] border border-[#e3ebe7] p-2 heat-mini" data-heat-grid aria-hidden>
-        <HeatMapChart plain map={HEAT_SAMPLE} method="m1" onMethod={() => {}} retLabel={retLabel} yearsLabel={yrs} blacklist={false} onBlacklist={() => {}} />
+        <div className="h-full sm:hidden"><HeatMapChart plain map={HEAT_SAMPLE_PHONE} method="m1" onMethod={() => {}} retLabel={retLabel} yearsLabel={yrs} blacklist={false} onBlacklist={() => {}} legend={legend} /></div>
+        <div className="hidden h-full sm:block"><HeatMapChart plain map={HEAT_SAMPLE} method="m1" onMethod={() => {}} retLabel={retLabel} yearsLabel={yrs} blacklist={false} onBlacklist={() => {}} legend={legend} /></div>
       </div>
       <div className="mt-2 shrink-0 rounded-[10px] bg-[#EDF6F1] px-3 py-2 text-[12px] leading-snug text-[#132D3B] sm:text-[13px]">
         <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#127052]">{insightK}</span>

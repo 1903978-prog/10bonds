@@ -8,10 +8,13 @@ import { useEffect, useState } from "react";
 import { goAuth, isReportPath } from "@/lib/reportReturn";
 import { OPEN_EVENT } from "@/components/report/ReportAuth";
 import { loadMe, trialDaysLeft, type Me } from "@/lib/me";
+import { navText } from "@/lib/navText";
 
 export default function AccountNav({ hasSession = false }: { hasSession?: boolean }) {
   const [me, setMe] = useState<Me | undefined>(undefined);
-  const onReport = isReportPath(usePathname());
+  const pathname = usePathname();
+  const onReport = isReportPath(pathname);
+  const w = navText(pathname);
   useEffect(() => {
     loadMe().then(setMe);
   }, []);
@@ -28,8 +31,12 @@ export default function AccountNav({ hasSession = false }: { hasSession?: boolea
   if (!me)
     return (
       <>
-        <span className="whitespace-nowrap"><NavLink href="/login">Sign in</NavLink></span>
-        <Link href="/signup" className="whitespace-nowrap rounded-full bg-accent px-3 py-1.5 font-medium sm:px-3.5 text-white hover:bg-[#0077ed]"><span className="sm:hidden">Sign up</span><span className="hidden sm:inline">Sign up free</span></Link>
+        {/* Phones: a person icon (named for screen readers) so the translated labels fit; wider screens: the words. */}
+        <Link href="/login" aria-label={w.signIn} title={w.signIn} data-testid="nav-login-icon" className="flex h-8 w-7 shrink-0 items-center justify-center rounded-full text-mute hover:text-ink sm:hidden">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+        </Link>
+        <span className="hidden whitespace-nowrap sm:inline"><NavLink href="/login">{w.signIn}</NavLink></span>
+        <Link href="/signup" className="whitespace-nowrap rounded-full bg-accent px-2 py-1.5 text-[12px] font-medium sm:px-3.5 sm:text-sm text-white hover:bg-[#0077ed]"><span className="sm:hidden">{w.signUp}</span><span className="hidden sm:inline">{w.signUpFree}</span></Link>
       </>
     );
   // The admin has full access for good: no trial badge.

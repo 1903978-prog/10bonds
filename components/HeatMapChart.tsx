@@ -27,7 +27,7 @@ const horizonLabel = (d: number) => (d >= 30 ? "30+" : String(d));
  * so the best horizon for a return stands out. A click on a cell with a figure picks it (outlined in blue): the finder
  * then shows that cell's 10 bonds next to the map. Fills the box it is put in; nothing in it changes size with the data.
  */
-export default function HeatMapChart({ map: got, method, onMethod, retLabel, yearsLabel, picked, onPick, blacklist, onBlacklist, shortlists, plain }: { map: HeatMap | "unavailable" | null; method: HeatMethod; onMethod: (m: HeatMethod) => void; retLabel: string; yearsLabel: string; picked?: { ytm: number; duration: number } | null; onPick?: (cell: { ytm: number; duration: number } | null) => void; blacklist: boolean; onBlacklist: (on: boolean) => void; shortlists?: ShortlistDot[]; plain?: boolean }) {
+export default function HeatMapChart({ map: got, method, onMethod, retLabel, yearsLabel, picked, onPick, blacklist, onBlacklist, shortlists, plain, legend }: { map: HeatMap | "unavailable" | null; method: HeatMethod; onMethod: (m: HeatMethod) => void; retLabel: string; yearsLabel: string; picked?: { ytm: number; duration: number } | null; onPick?: (cell: { ytm: number; duration: number } | null) => void; blacklist: boolean; onBlacklist: (on: boolean) => void; shortlists?: ShortlistDot[]; plain?: boolean; legend?: { loss: string; best: string } }) {
   const map = got === "unavailable" ? null : got;
   const rows = map ? map.ytms.map((y, r) => ({ y, cells: map.cells[r] })).reverse() : [];
   const cols = map?.horizons.length ?? 18;
@@ -117,7 +117,7 @@ export default function HeatMapChart({ map: got, method, onMethod, retLabel, yea
       )}
       {/* Fixed-height legend under the grid: the colour bands, and what the numbers are. */}
       <div className="mt-1.5 flex h-4 items-center gap-2 text-mute">
-        <span className="shrink-0">Expected loss %</span>
+        <span className="shrink-0">{legend?.loss ?? "Expected loss %"}</span>
         <div className="flex min-w-0 flex-1 overflow-hidden rounded-[3px]">
           {BANDS.map((b, i) => (
             <div key={b.to} className="flex h-3.5 flex-1 items-center justify-center text-[9px]" style={{ background: b.bg, color: b.fg }}>
@@ -127,7 +127,7 @@ export default function HeatMapChart({ map: got, method, onMethod, retLabel, yea
         </div>
         <span className="flex shrink-0 items-center gap-1">
           <span className="h-3 w-3 rounded-[3px] ring-2 ring-inset ring-[#1d1d1f]" />
-          lowest risk for that return (best years)
+          {legend?.best ?? "lowest risk for that return (best years)"}
         </span>
       </div>
     </div>

@@ -87,7 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <PlansNavLink />
               <MobileMenu />
               {/* Fixed-width slot for the links that load after the page (Retail/Pro switch, Admin, Sign in, profile), so the menu never shifts. */}
-              <div className="flex min-w-[156px] items-center justify-end gap-1.5 sm:min-w-[260px] sm:gap-5">
+              <div className="flex min-w-[136px] items-center justify-end gap-1.5 sm:min-w-[260px] sm:gap-5">
                 {/* Language sits right before the account links (profile icon), as the owner asked. */}
                 <ThemeToggle />
                 <LangSwitch />

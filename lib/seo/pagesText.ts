@@ -6,7 +6,9 @@ import type { Locale } from "./locales";
 type Home = {
   title: string; description: string; h1: string; lead: string; points: [string, string, string];
   govId: string; govTitle: string; compareTitle: string; guidesTitle: string;
-  plansTitle: string; plans: { name: string; price: string; text: string }[]; plansLink: string;
+  // plans[].text: "{n}" is the Free plan's daily search allowance in force (lib/searchLimits.ts), filled in when the page is drawn.
+  // plans[].soon: features not included yet, shown as a separate muted line (audit 19 Dec 2026).
+  plansTitle: string; plans: { name: string; price: string; text: string; soon?: string }[]; plansLink: string;
 };
 
 export const HOME: Record<Locale, Home> = {
@@ -18,10 +20,10 @@ export const HOME: Record<Locale, Home> = {
     points: ["Rendimento a scadenza, duration e rischio in un'unica lista.", "BTP, titoli di Stato europei e obbligazioni societarie a confronto.", "Dati aggiornati ogni lunedì, con la data sempre in vista."],
     govId: "gov-it", govTitle: "I BTP oggi", compareTitle: "Confronta le obbligazioni", guidesTitle: "Guide per capire i numeri",
     plansTitle: "Piani", plans: [
-      { name: "Gratis", price: "0 €", text: "Con un account: 10 ricerche al giorno, la top 10 completa con emittente, rendimento, rischio e duration." },
+      { name: "Gratis", price: "0 €", text: "Con un account: {n} ricerche al giorno, la top 10 completa con emittente, rendimento, rischio e duration." },
       { name: "Plus", price: "9 € al mese o 86,40 € all'anno", text: "Codici ISIN visibili, ricerche illimitate, nome, cedola e scadenza di ogni obbligazione, medie della lista." },
-      { name: "Premium", price: "19 € al mese o 182,40 € all'anno", text: "Tutto Plus, più il perché di ogni obbligazione dentro o fuori la lista e i report di rischio per emittente. In arrivo (non ancora incluso): avvisi quando la top 10 cambia, ricerche e portafogli salvati." },
-      { name: "Pro", price: "89 € al mese o 854,40 € all'anno", text: "Solo per professionisti: analisi del proprio portafoglio (caricamento). In arrivo (non ancora incluso): schermata di confronto con obbligazioni comparabili (in attesa dei requisiti normativi)." },
+      { name: "Premium", price: "19 € al mese o 182,40 € all'anno", text: "Tutto Plus, più il perché di ogni obbligazione dentro o fuori la lista e i report di rischio per emittente.", soon: "In arrivo (non ancora incluso): avvisi quando la top 10 cambia, ricerche e portafogli salvati." },
+      { name: "Pro", price: "89 € al mese o 854,40 € all'anno", text: "Solo per professionisti: analisi del proprio portafoglio (caricamento).", soon: "In arrivo (non ancora incluso): schermata di confronto con obbligazioni comparabili (in attesa dei requisiti normativi)." },
     ], plansLink: "Dettagli dei piani",
   },
   fr: {
@@ -32,10 +34,10 @@ export const HOME: Record<Locale, Home> = {
     points: ["Rendement à l'échéance, duration et risque dans une seule liste.", "OAT, Bund, BTP et obligations d'entreprise comparés sur les mêmes critères.", "Données mises à jour chaque lundi, toujours datées."],
     govId: "gov-fr", govTitle: "Les OAT aujourd'hui", compareTitle: "Comparer les obligations", guidesTitle: "Guides pour comprendre les chiffres",
     plansTitle: "Offres", plans: [
-      { name: "Gratuit", price: "0 €", text: "Avec un compte : 10 recherches d'obligation et 3 recherches de portefeuille par semaine, le top 10 complet avec émetteur, rendement, risque et duration." },
+      { name: "Gratuit", price: "0 €", text: "Avec un compte : {n} recherches par jour, le top 10 complet avec émetteur, rendement, risque et duration." },
       { name: "Plus", price: "9 € par mois ou 86,40 € par an", text: "Codes ISIN visibles, recherches illimitées, nom, coupon et échéance de chaque obligation, moyennes de la liste." },
-      { name: "Premium", price: "19 € par mois ou 182,40 € par an", text: "Tout Plus, avec la raison pour laquelle chaque obligation entre ou sort de la liste et les rapports de risque par émetteur. Bientôt (pas encore inclus) : alertes quand le top 10 change, recherches et portefeuilles enregistrés." },
-      { name: "Pro", price: "89 € par mois ou 854,40 € par an", text: "Réservé aux professionnels : analyse de son propre portefeuille (import). Bientôt (pas encore inclus) : écran de comparaison avec des obligations comparables (en attente des exigences réglementaires)." },
+      { name: "Premium", price: "19 € par mois ou 182,40 € par an", text: "Tout Plus, avec la raison pour laquelle chaque obligation entre ou sort de la liste et les rapports de risque par émetteur.", soon: "Bientôt (pas encore inclus) : alertes quand le top 10 change, recherches et portefeuilles enregistrés." },
+      { name: "Pro", price: "89 € par mois ou 854,40 € par an", text: "Réservé aux professionnels : analyse de son propre portefeuille (import).", soon: "Bientôt (pas encore inclus) : écran de comparaison avec des obligations comparables (en attente des exigences réglementaires)." },
     ], plansLink: "Détail des offres",
   },
   de: {
@@ -46,10 +48,10 @@ export const HOME: Record<Locale, Home> = {
     points: ["Rendite bis Fälligkeit, Duration und Risiko in einer Liste.", "Bundesanleihen, OAT, BTP und Unternehmensanleihen nach denselben Kriterien.", "Jeden Montag aktualisierte Daten, immer mit Datum."],
     govId: "gov-de", govTitle: "Bundesanleihen heute", compareTitle: "Anleihen vergleichen", guidesTitle: "Ratgeber zu den Kennzahlen",
     plansTitle: "Tarife", plans: [
-      { name: "Kostenlos", price: "0 €", text: "Mit Konto: 10 Einzelanleihe- und 3 Portfolio-Suchen pro Woche, die komplette Top 10 mit Emittent, Rendite, Risiko und Duration." },
+      { name: "Kostenlos", price: "0 €", text: "Mit Konto: {n} Suchen pro Tag, die komplette Top 10 mit Emittent, Rendite, Risiko und Duration." },
       { name: "Plus", price: "9 € im Monat oder 86,40 € im Jahr", text: "ISIN sichtbar, unbegrenzte Suchen, Name, Kupon und Fälligkeit jeder Anleihe, Durchschnittswerte der Liste." },
-      { name: "Premium", price: "19 € im Monat oder 182,40 € im Jahr", text: "Alles aus Plus, dazu warum jede Anleihe in der Liste ist oder nicht und Risikoberichte je Emittent. Demnächst (noch nicht enthalten): Benachrichtigungen bei Änderungen der Top 10, gespeicherte Suchen und Portfolios." },
-      { name: "Pro", price: "89 € im Monat oder 854,40 € im Jahr", text: "Nur für Profis: Analyse des eigenen Portfolios (Upload). Demnächst (noch nicht enthalten): Vergleichsansicht mit vergleichbaren Anleihen (vorbehaltlich regulatorischer Anforderungen)." },
+      { name: "Premium", price: "19 € im Monat oder 182,40 € im Jahr", text: "Alles aus Plus, dazu warum jede Anleihe in der Liste ist oder nicht und Risikoberichte je Emittent.", soon: "Demnächst (noch nicht enthalten): Benachrichtigungen bei Änderungen der Top 10, gespeicherte Suchen und Portfolios." },
+      { name: "Pro", price: "89 € im Monat oder 854,40 € im Jahr", text: "Nur für Profis: Analyse des eigenen Portfolios (Upload).", soon: "Demnächst (noch nicht enthalten): Vergleichsansicht mit vergleichbaren Anleihen (vorbehaltlich regulatorischer Anforderungen)." },
     ], plansLink: "Tarife im Detail",
   },
 };
