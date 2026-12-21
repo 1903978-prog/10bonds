@@ -30,7 +30,7 @@ From a terminal instead: `flyctl releases -a 10bonds --image` then `flyctl deplo
   - **To restore** a night's file into a database you choose (never straight over the live one without a copy):
     `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'<key>' -in accounts-YYYY-MM-DD.dump.enc -out app.dump`
     then `pg_restore --dbname='<target link>' --no-owner --no-privileges app.dump`.
-  - Neon also keeps its own short restore history (point-in-time restore) on the free plan: Neon console > Branches > Restore.
+  - Neon also keeps its own restore history (point-in-time restore): 7 days since 21 Dec 2026 (Livio, one-click "Yes extend to 7 days"; was 1 day). Neon console > Branches > Restore.
 - The admin's two-factor key is stored encrypted with a key derived from `SESSION_SECRET` (Fly secret), so a backup
   alone does not reveal it. Do not change `SESSION_SECRET`: everyone would be signed out and the admin would need a
   backup code to sign in and set two-factor up again.
