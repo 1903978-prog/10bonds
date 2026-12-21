@@ -14,7 +14,7 @@ export const KC_TEXT: Record<Locale, HubText> = {
     title: "Sapere: guide, confronti e calcolatori sulle obbligazioni · 10BONDS",
     description: "Il centro di conoscenza di 10BONDS: migliori obbligazioni, BTP e titoli di Stato, calcolatori, broker e costi, rischio e rating, guide per iniziare.",
     h1: "Tutto sulle obbligazioni",
-    lead: "Confronti aggiornati con i dati del giorno, calcolatori e guide scritte per capire i numeri prima di scegliere.",
+    lead: "Confronti aggiornati ogni lunedì, calcolatori e guide scritte per capire i numeri prima di scegliere.",
     soon: "In preparazione",
     empty: "Le pagine di questa sezione sono in preparazione.",
     sections: {
@@ -30,7 +30,7 @@ export const KC_TEXT: Record<Locale, HubText> = {
     title: "Savoir : guides, comparatifs et calculateurs obligataires · 10BONDS",
     description: "Le centre de savoir de 10BONDS : meilleures obligations, OAT et emprunts d'État, calculateurs, courtiers et frais, risque et notation, guides pour débuter.",
     h1: "Tout savoir sur les obligations",
-    lead: "Des comparatifs mis à jour chaque jour, des calculateurs et des guides pour comprendre les chiffres avant de choisir.",
+    lead: "Des comparatifs mis à jour chaque lundi, des calculateurs et des guides pour comprendre les chiffres avant de choisir.",
     soon: "En préparation",
     empty: "Les pages de cette rubrique sont en préparation.",
     sections: {
@@ -46,7 +46,7 @@ export const KC_TEXT: Record<Locale, HubText> = {
     title: "Wissen: Ratgeber, Vergleiche und Rechner zu Anleihen · 10BONDS",
     description: "Das Wissenszentrum von 10BONDS: beste Anleihen, Bundesanleihen und Staatsanleihen, Rechner, Broker und Gebühren, Risiko und Rating, Ratgeber für den Einstieg.",
     h1: "Wissen rund um Anleihen",
-    lead: "Täglich aktualisierte Vergleiche, Rechner und Ratgeber, um die Zahlen vor der Auswahl zu verstehen.",
+    lead: "Jeden Montag aktualisierte Vergleiche, Rechner und Ratgeber, um die Zahlen vor der Auswahl zu verstehen.",
     soon: "In Vorbereitung",
     empty: "Die Seiten dieses Bereichs sind in Vorbereitung.",
     sections: {

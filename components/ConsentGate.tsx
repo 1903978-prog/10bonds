@@ -8,8 +8,9 @@ import { CONSENT_TEXT, CONSENT_VERSION, type ConsentLang } from "@/lib/consentTe
 const KEY = "tb_agree";
 const VID = "tb_agree_id";
 
+/** The wording version this browser accepted (kept permanently in localStorage under tb_agree; listed on /cookies). */
 function stored(): string | null {
-  try { return localStorage.getItem(KEY); } catch { return null; }
+  try { return typeof window === "undefined" ? null : window.localStorage.getItem(KEY); } catch { return null; }
 }
 
 /**
@@ -19,7 +20,10 @@ function stored(): string | null {
  * It sits above the page, so nothing on the page moves.
  */
 export default function ConsentGate({ active, lang, isAdmin }: { active: boolean; lang: ConsentLang; isAdmin: boolean }) {
-  const [known, setKnown] = useState<"unknown" | "yes" | "no">("unknown");
+  // Once accepted in this browser the box never comes back (owner, 19 Dec 2026): the stored answer counts at once, before
+  // the account check answers, so it cannot flash or re-open while that request is slow or fails. The server render has no
+  // storage ("unknown"); both render nothing, so the first paint matches.
+  const [known, setKnown] = useState<"unknown" | "yes" | "no">(() => (stored() === CONSENT_VERSION ? "yes" : "unknown"));
   const [replay, setReplay] = useState(false);
   const [busy, setBusy] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);

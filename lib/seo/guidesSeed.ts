@@ -144,7 +144,7 @@ ${cta("imposta la duration che ti serve e il rendimento che cerchi")}
 <h2 id="soglia">Perché la soglia BBB- conta tanto</h2>
 <p>Quando un emittente scende da BBB- a BB+ diventa un <strong>fallen angel</strong>. Molti investitori sono obbligati a vendere, e il prezzo può scendere più di quanto giustificherebbe il solo peggioramento del credito. Per questo le obbligazioni BBB- tendono a rendere un po' di più delle A: il mercato prezza il rischio di superare la soglia.</p>
 <h2 id="rendimento">Quanto rendono</h2>
-<p>Il rendimento di un'obbligazione investment grade dipende dai tassi di mercato, dalla <a href="/it/guide/duration-obbligazioni">duration</a> e dal rating. Di solito, a parità di duration, più il rating scende più il rendimento sale. Puoi vedere i valori di oggi nella pagina delle <a href="/it/obbligazioni/investment-grade">obbligazioni investment grade in euro</a>, aggiornata ogni giorno.</p>
+<p>Il rendimento di un'obbligazione investment grade dipende dai tassi di mercato, dalla <a href="/it/guide/duration-obbligazioni">duration</a> e dal rating. Di solito, a parità di duration, più il rating scende più il rendimento sale. Puoi vedere i valori di oggi nella pagina delle <a href="/it/obbligazioni/investment-grade">obbligazioni investment grade in euro</a>, aggiornata ogni lunedì.</p>
 <h2 id="agenzie-diverse">Quando le agenzie non sono d'accordo</h2>
 <p>Capita che un'obbligazione sia BBB- per un'agenzia e BB+ per un'altra. Su 10BONDS mostriamo invece un rischio da 1 a 10, una scala propria che non è un rating. Le obbligazioni senza rating non compaiono nei nostri elenchi. Il dettaglio è nella pagina sulla <a href="/it/metodologia">metodologia</a>.</p>
 ${cta("scegli il rating minimo con il terzo cursore e guarda le 10 obbligazioni")}
@@ -206,7 +206,7 @@ ${cta("usa il cursore del rating per scegliere quanto rischio di credito accetti
 <p>La fascia BB è la più vicina all'investment grade e storicamente ha avuto insolvenze molto meno frequenti delle fasce B e CCC. Su 10BONDS il rating più basso che puoi selezionare è BB: le fasce più speculative e le obbligazioni senza rating non compaiono mai.</p>
 <h2 id="come-confrontare">Come confrontarle</h2>
 <p>Prima del rendimento guarda il rating, la <a href="/it/guide/duration-obbligazioni">duration</a> e il grado di subordinazione. Confronta lo spread con quello di emittenti simili: se un'obbligazione rende molto più delle altre con lo stesso rating, il mercato vede un rischio specifico. La guida sul <a href="/it/guide/rischio-di-credito-obbligazioni">rischio di credito</a> spiega come leggerlo.</p>
-<p>La pagina delle <a href="/it/obbligazioni/alto-rendimento">obbligazioni ad alto rendimento in euro</a> mostra ogni giorno i rendimenti più alti, un titolo per emittente. Per un confronto con titoli più solidi guarda quelle con <a href="/it/obbligazioni/rendimento-5-percento">rendimento intorno al 5%</a>.</p>
+<p>La pagina delle <a href="/it/obbligazioni/alto-rendimento">obbligazioni ad alto rendimento in euro</a> mostra i rendimenti più alti, aggiornati ogni lunedì, un titolo per emittente. Per un confronto con titoli più solidi guarda quelle con <a href="/it/obbligazioni/rendimento-5-percento">rendimento intorno al 5%</a>.</p>
 <h2 id="peso">Quanto peso dare all'high yield</h2>
 <p>Dipende dalla tua situazione, dai tuoi obiettivi e da quanto rischio puoi sopportare: è una scelta da fare con un consulente abilitato. In generale vale una regola: più è alto il rendimento cercato, più è importante diversificare tra molti emittenti.</p>
 ${cta("sposta il cursore del rating fino a BB e confronta i rendimenti")}
@@ -266,8 +266,8 @@ ${cta("scegli la duration che ti serve e guarda come si posizionano i BTP tra le
 <p>Alcune grandi aziende europee hanno un rating più alto dello Stato italiano: le loro obbligazioni possono rendere meno dei BTP. Altre, anche molto conosciute, sono high yield. Il nome familiare non è una misura del rischio.</p>
 <h2 id="diversificazione">5. Pensa alla diversificazione</h2>
 <p>Un portafoglio fatto solo di BTP dipende interamente dall'Italia. Aggiungere obbligazioni di emittenti diversi, per settore e Paese, riduce la dipendenza da un singolo debitore. Per questo le liste di 10BONDS mostrano un solo titolo per emittente.</p>
-<h2 id="dati">I dati di oggi</h2>
-<p>Confronta la curva dei <a href="/it/obbligazioni/btp">BTP</a> con le <a href="/it/obbligazioni/corporate">obbligazioni corporate in euro</a> e con quelle <a href="/it/obbligazioni/investment-grade">investment grade</a>, tutte aggiornate ogni giorno.</p>
+<h2 id="dati">Gli ultimi dati</h2>
+<p>Confronta la curva dei <a href="/it/obbligazioni/btp">BTP</a> con le <a href="/it/obbligazioni/corporate">obbligazioni corporate in euro</a> e con quelle <a href="/it/obbligazioni/investment-grade">investment grade</a>, tutte aggiornate ogni lunedì.</p>
 ${cta("imposta durata e rendimento obiettivo e confronta Stati e aziende nella stessa lista")}
 `,
   },

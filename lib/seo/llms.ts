@@ -24,7 +24,7 @@ export function buildLlmsTxt(base: string = SITE_URL): string {
   const out: string[] = [
     "# 10BONDS",
     "",
-    "> 10BONDS compares thousands of euro bonds (government and corporate) and shows the 10 that best match a chosen duration and target yield. Bond data is updated every day and dated on every page. Sites in Italian, French and German, with an English knowledge center.",
+    "> 10BONDS compares thousands of euro bonds (government and corporate) and shows the 10 that best match a chosen duration and target yield. Bond data is updated every Monday and dated on every page. Sites in Italian, French and German, with an English knowledge center.",
     "",
     "## English",
     "",

@@ -24,7 +24,7 @@ export default async function WidgetPage({ searchParams }: { searchParams: Promi
     <div className="mx-auto max-w-3xl">
       <h1 className="text-[34px] font-semibold leading-tight tracking-tight">Free bond yields widget</h1>
       <p className="mt-3 text-[17px] text-mute">
-        Show EUR bond yields by 10BONDS risk and years to maturity on your website or blog. It updates every day by itself. Free, no sign-up.
+        Show EUR bond yields by 10BONDS risk and years to maturity on your website or blog. It updates itself every Monday. Free, no sign-up.
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-2" aria-label="Theme">
         <Link href={href(lang, false)} className={pill(!dark)} scroll={false}>Light</Link>

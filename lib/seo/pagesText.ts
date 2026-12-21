@@ -12,10 +12,10 @@ type Home = {
 export const HOME: Record<Locale, Home> = {
   it: {
     title: "10BONDS · Selezione di obbligazioni basata su modello",
-    description: "Selezione di obbligazioni basata su un modello quantitativo: scegli durata e rendimento obiettivo e 10BONDS ti mostra le 10 più vicine ai tuoi criteri. Dati aggiornati ogni giorno.",
+    description: "Selezione di obbligazioni basata su un modello quantitativo: scegli durata e rendimento obiettivo e 10BONDS ti mostra le 10 più vicine ai tuoi criteri. Dati aggiornati ogni lunedì.",
     h1: "Confronta le obbligazioni per rendimento e rischio, in pochi secondi",
     lead: "Scegli una duration e un rendimento obiettivo: 10BONDS confronta migliaia di obbligazioni in euro, BTP e corporate, e ti mostra le 10 più vicine, una per emittente.",
-    points: ["Rendimento a scadenza, duration e rischio in un'unica lista.", "BTP, titoli di Stato europei e obbligazioni societarie a confronto.", "Dati aggiornati ogni giorno, con la data sempre in vista."],
+    points: ["Rendimento a scadenza, duration e rischio in un'unica lista.", "BTP, titoli di Stato europei e obbligazioni societarie a confronto.", "Dati aggiornati ogni lunedì, con la data sempre in vista."],
     govId: "gov-it", govTitle: "I BTP oggi", compareTitle: "Confronta le obbligazioni", guidesTitle: "Guide per capire i numeri",
     plansTitle: "Piani", plans: [
       { name: "Gratis", price: "0 €", text: "Con un account: 10 ricerche al giorno, la top 10 completa con emittente, rendimento, rischio e duration." },
@@ -26,10 +26,10 @@ export const HOME: Record<Locale, Home> = {
   },
   fr: {
     title: "10BONDS · Sélection d'obligations fondée sur un modèle",
-    description: "Sélection d'obligations fondée sur un modèle quantitatif : choisissez un horizon et un rendement cible, 10BONDS affiche les 10 plus proches de vos critères. Données quotidiennes.",
+    description: "Sélection d'obligations fondée sur un modèle quantitatif : choisissez un horizon et un rendement cible, 10BONDS affiche les 10 plus proches de vos critères. Données mises à jour chaque lundi.",
     h1: "Comparez les obligations selon leur rendement et leur risque",
     lead: "Choisissez une duration et un rendement cible : 10BONDS compare des milliers d'obligations en euros, OAT, emprunts d'État européens et obligations d'entreprise, et affiche les 10 plus proches, une par émetteur.",
-    points: ["Rendement à l'échéance, duration et risque dans une seule liste.", "OAT, Bund, BTP et obligations d'entreprise comparés sur les mêmes critères.", "Données mises à jour chaque jour, toujours datées."],
+    points: ["Rendement à l'échéance, duration et risque dans une seule liste.", "OAT, Bund, BTP et obligations d'entreprise comparés sur les mêmes critères.", "Données mises à jour chaque lundi, toujours datées."],
     govId: "gov-fr", govTitle: "Les OAT aujourd'hui", compareTitle: "Comparer les obligations", guidesTitle: "Guides pour comprendre les chiffres",
     plansTitle: "Offres", plans: [
       { name: "Gratuit", price: "0 €", text: "Avec un compte : 10 recherches d'obligation et 3 recherches de portefeuille par semaine, le top 10 complet avec émetteur, rendement, risque et duration." },
@@ -40,10 +40,10 @@ export const HOME: Record<Locale, Home> = {
   },
   de: {
     title: "10BONDS · Modellbasierte Anleihenauswahl",
-    description: "Modellbasierte Anleihenauswahl: Wählen Sie Laufzeit und Zielrendite, 10BONDS zeigt die 10 Anleihen, die Ihren Kriterien am nächsten kommen. Täglich aktualisiert.",
+    description: "Modellbasierte Anleihenauswahl: Wählen Sie Laufzeit und Zielrendite, 10BONDS zeigt die 10 Anleihen, die Ihren Kriterien am nächsten kommen. Jeden Montag aktualisiert.",
     h1: "Finden und vergleichen Sie Anleihen nach Rendite und Risiko",
     lead: "Wählen Sie eine Duration und eine Zielrendite: 10BONDS vergleicht Tausende Euro-Anleihen, Bundesanleihen, europäische Staatsanleihen und Unternehmensanleihen, und zeigt 10 Anleihen, die diesen Filtern entsprechen, eine je Emittent.",
-    points: ["Rendite bis Fälligkeit, Duration und Risiko in einer Liste.", "Bundesanleihen, OAT, BTP und Unternehmensanleihen nach denselben Kriterien.", "Täglich aktualisierte Daten, immer mit Datum."],
+    points: ["Rendite bis Fälligkeit, Duration und Risiko in einer Liste.", "Bundesanleihen, OAT, BTP und Unternehmensanleihen nach denselben Kriterien.", "Jeden Montag aktualisierte Daten, immer mit Datum."],
     govId: "gov-de", govTitle: "Bundesanleihen heute", compareTitle: "Anleihen vergleichen", guidesTitle: "Ratgeber zu den Kennzahlen",
     plansTitle: "Tarife", plans: [
       { name: "Kostenlos", price: "0 €", text: "Mit Konto: 10 Einzelanleihe- und 3 Portfolio-Suchen pro Woche, die komplette Top 10 mit Emittent, Rendite, Risiko und Duration." },
@@ -61,9 +61,9 @@ export const GUIDES_HUB: Record<Locale, Hub> = {
   de: { title: "Anleihen-Ratgeber · 10BONDS", description: "Ratgeber auf Deutsch zu Bundesanleihen, Rendite bis Fälligkeit, Duration, Rating und Kreditrisiko.", h1: "Ratgeber für Anleihen", lead: "Klare Erklärungen zu den Kennzahlen, auf die es ankommt: Rendite, Duration, Rating und Risiko." },
 };
 export const BONDS_HUB: Record<Locale, Hub> = {
-  it: { title: "Obbligazioni a confronto: BTP, corporate, scadenze · 10BONDS", description: "Confronta obbligazioni in euro per tipo di emittente, rischio, rendimento, duration e scadenza. Dati aggiornati ogni giorno.", h1: "Obbligazioni a confronto", lead: "Pagine di confronto costruite sui nostri dati giornalieri: scegli un tema, poi usa lo strumento per la tua selezione." },
-  fr: { title: "Comparatifs d'obligations : OAT, entreprises, échéances · 10BONDS", description: "Comparez les obligations en euros par type d'émetteur, risque, rendement, duration et échéance. Données quotidiennes.", h1: "Comparatifs d'obligations", lead: "Des comparatifs construits sur nos données quotidiennes : choisissez un thème, puis utilisez l'outil pour votre sélection." },
-  de: { title: "Anleihen im Vergleich: Bund, Unternehmen, Laufzeiten · 10BONDS", description: "Vergleichen Sie Euro-Anleihen nach Emittent, Risiko, Rendite, Duration und Fälligkeit. Täglich aktualisierte Daten.", h1: "Anleihen im Vergleich", lead: "Vergleichsseiten auf Basis unserer täglichen Daten: Wählen Sie ein Thema und nutzen Sie dann den Anleihen-Finder für Ihre Auswahl." },
+  it: { title: "Obbligazioni a confronto: BTP, corporate, scadenze · 10BONDS", description: "Confronta obbligazioni in euro per tipo di emittente, rischio, rendimento, duration e scadenza. Dati aggiornati ogni lunedì.", h1: "Obbligazioni a confronto", lead: "Pagine di confronto costruite sui nostri dati aggiornati ogni lunedì: scegli un tema, poi usa lo strumento per la tua selezione." },
+  fr: { title: "Comparatifs d'obligations : OAT, entreprises, échéances · 10BONDS", description: "Comparez les obligations en euros par type d'émetteur, risque, rendement, duration et échéance. Données mises à jour chaque lundi.", h1: "Comparatifs d'obligations", lead: "Des comparatifs construits sur nos données mises à jour chaque lundi : choisissez un thème, puis utilisez l'outil pour votre sélection." },
+  de: { title: "Anleihen im Vergleich: Bund, Unternehmen, Laufzeiten · 10BONDS", description: "Vergleichen Sie Euro-Anleihen nach Emittent, Risiko, Rendite, Duration und Fälligkeit. Jeden Montag aktualisierte Daten.", h1: "Anleihen im Vergleich", lead: "Vergleichsseiten auf Basis unserer jeden Montag aktualisierten Daten: Wählen Sie ein Thema und nutzen Sie dann den Anleihen-Finder für Ihre Auswahl." },
 };
 export const TEAM: Record<Locale, Hub & { empty: string; credentials: string; verified: string }> = {
   it: { title: "Redazione · 10BONDS", description: "Chi scrive e rivede le guide e le pagine di 10BONDS.", h1: "Redazione", lead: "Le persone che scrivono e rivedono i contenuti di 10BONDS.", empty: "I profili della redazione saranno pubblicati a breve.", credentials: "Qualifiche", verified: "Qualifiche verificate da 10BONDS" },
@@ -85,7 +85,7 @@ export const METHOD: Record<Locale, Method> = {
         "Il rendimento massimo che puoi chiedere per ogni duration è la media dei 10 emittenti con il rendimento più alto: oltre quel valore nessuna lista di 10 obbligazioni potrebbe raggiungerlo.",
       ] },
       { id: "sources", h2: "Fonti dei dati", paras: [
-        "Ogni giorno il sistema dati di 10BONDS calcola rendimenti e duration a partire dai prezzi di mercato delle obbligazioni e ne copia il risultato in un database separato, che questo sito legge in sola lettura. Ogni pagina mostra la data dei dati.",
+        "Il sistema dati di 10BONDS calcola rendimenti e duration a partire dai prezzi di mercato delle obbligazioni e ogni lunedì ne copia il risultato in un database separato, che questo sito legge in sola lettura. Ogni pagina mostra la data dei dati.",
         "Il rischio da 1 (più basso) a 10 (più alto) è una valutazione interna di 10BONDS, solo a titolo informativo: non è un rating di credito. Verifica sempre i rating ufficiali presso le agenzie di rating, l'emittente e il tuo consulente finanziario.",
       ] },
       { id: "calculations", h2: "Calcoli", paras: [
@@ -112,7 +112,7 @@ export const METHOD: Record<Locale, Method> = {
         "Le rendement maximal que vous pouvez demander pour chaque duration est la moyenne des 10 émetteurs les mieux rémunérés : au-delà, aucune liste de 10 obligations ne pourrait l'atteindre.",
       ] },
       { id: "sources", h2: "Sources des données", paras: [
-        "Chaque jour, le système de données de 10BONDS calcule rendements et durations à partir des prix de marché des obligations et copie le résultat dans une base séparée, que ce site lit en lecture seule. Chaque page indique la date des données.",
+        "Le système de données de 10BONDS calcule rendements et durations à partir des prix de marché des obligations et copie le résultat chaque lundi dans une base séparée, que ce site lit en lecture seule. Chaque page indique la date des données.",
         "Le risque de 1 (le plus faible) à 10 (le plus élevé) est une évaluation interne de 10BONDS, à titre informatif uniquement : ce n'est pas une notation de crédit. Vérifiez toujours les notations officielles auprès des agences de notation, de l'émetteur et de votre conseiller financier.",
       ] },
       { id: "calculations", h2: "Calculs", paras: [
@@ -139,7 +139,7 @@ export const METHOD: Record<Locale, Method> = {
         "Die höchste wählbare Zielrendite je Duration ist der Durchschnitt der 10 renditestärksten Emittenten: Darüber könnte keine Liste aus 10 Anleihen das Ziel erreichen.",
       ] },
       { id: "sources", h2: "Datenquellen", paras: [
-        "Das Datensystem von 10BONDS berechnet täglich Renditen und Durationen aus Marktpreisen und kopiert das Ergebnis in eine separate Datenbank, die diese Website nur lesen kann. Jede Seite zeigt den Datenstand.",
+        "Das Datensystem von 10BONDS berechnet Renditen und Durationen aus Marktpreisen und kopiert das Ergebnis jeden Montag in eine separate Datenbank, die diese Website nur lesen kann. Jede Seite zeigt den Datenstand.",
         "Das Risiko von 1 (am geringsten) bis 10 (am höchsten) ist eine interne Einschätzung von 10BONDS, nur zur Information: Es ist kein Kreditrating. Prüfen Sie offizielle Ratings immer bei den Ratingagenturen, beim Emittenten und bei Ihrem Finanzberater.",
       ] },
       { id: "calculations", h2: "Berechnungen", paras: [

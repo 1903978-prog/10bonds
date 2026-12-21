@@ -29,9 +29,9 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
         ],
       },
       {
-        title: "Data: previous day, not real time",
+        title: "Data: updated every Monday, not real time",
         paragraphs: [
-          "Our data is refreshed once a night from third-party and public sources. It is not live and usually reflects prices at the close of the previous trading day, or earlier. We do not check the data and have no duty to do so. It may be incomplete, delayed, interrupted or wrong, and we make no promise about its accuracy or completeness. Always confirm the price with your broker or bank before you trade.",
+          "Our data is refreshed once a week, every Monday, from third-party and public sources. It is not live and usually reflects prices at the close of the last trading day before the update, or earlier, so it can be about a week old. We do not check the data and have no duty to do so. It may be incomplete, delayed, interrupted or wrong, and we make no promise about its accuracy or completeness. Always confirm the price with your broker or bank before you trade.",
         ],
       },
       {
@@ -79,9 +79,9 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
         ],
       },
       {
-        title: "Dati: del giorno prima, non in tempo reale",
+        title: "Dati: aggiornati ogni lunedì, non in tempo reale",
         paragraphs: [
-          "I dati vengono aggiornati una volta per notte da fonti terze e pubbliche. Non sono in tempo reale e di solito riflettono i prezzi alla chiusura della seduta precedente, o anteriori. Non verifichiamo i dati e non abbiamo alcun obbligo di farlo. Possono essere incompleti, in ritardo, interrotti o errati, e non garantiamo che siano esatti o completi. Verifica sempre il prezzo con il tuo broker o la tua banca prima di operare.",
+          "I dati vengono aggiornati una volta alla settimana, ogni lunedì, da fonti terze e pubbliche. Non sono in tempo reale e di solito riflettono i prezzi alla chiusura dell'ultima seduta prima dell'aggiornamento, o anteriori, quindi possono risalire a circa una settimana prima. Non verifichiamo i dati e non abbiamo alcun obbligo di farlo. Possono essere incompleti, in ritardo, interrotti o errati, e non garantiamo che siano esatti o completi. Verifica sempre il prezzo con il tuo broker o la tua banca prima di operare.",
         ],
       },
       {
@@ -129,9 +129,9 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
         ],
       },
       {
-        title: "Données : de la veille, pas en temps réel",
+        title: "Données : mises à jour chaque lundi, pas en temps réel",
         paragraphs: [
-          "Nos données sont mises à jour une fois par nuit à partir de sources tierces et publiques. Elles ne sont pas en temps réel et reflètent en général les prix à la clôture de la séance précédente, ou plus anciens. Nous ne vérifions pas les données et n'en avons aucune obligation. Elles peuvent être incomplètes, retardées, interrompues ou erronées, et nous ne garantissons ni leur exactitude ni leur exhaustivité. Vérifiez toujours le prix auprès de votre courtier ou de votre banque avant d'agir.",
+          "Nos données sont mises à jour une fois par semaine, chaque lundi, à partir de sources tierces et publiques. Elles ne sont pas en temps réel et reflètent en général les prix à la clôture de la dernière séance avant la mise à jour, ou plus anciens, et peuvent donc dater d'environ une semaine. Nous ne vérifions pas les données et n'en avons aucune obligation. Elles peuvent être incomplètes, retardées, interrompues ou erronées, et nous ne garantissons ni leur exactitude ni leur exhaustivité. Vérifiez toujours le prix auprès de votre courtier ou de votre banque avant d'agir.",
         ],
       },
       {
@@ -179,9 +179,9 @@ export const DISCLAIMER: Record<DisclaimerLang, Disclaimer> = {
         ],
       },
       {
-        title: "Daten: vom Vortag, nicht in Echtzeit",
+        title: "Daten: jeden Montag aktualisiert, nicht in Echtzeit",
         paragraphs: [
-          "Unsere Daten werden einmal pro Nacht aus Drittquellen und öffentlichen Quellen aktualisiert. Sie sind nicht in Echtzeit und zeigen in der Regel die Kurse zum Schluss des vorherigen Handelstags oder ältere. Wir prüfen die Daten nicht und sind dazu nicht verpflichtet. Sie können unvollständig, verzögert, unterbrochen oder falsch sein, und wir übernehmen keine Gewähr für ihre Richtigkeit oder Vollständigkeit. Prüfen Sie den Kurs immer bei Ihrem Broker oder Ihrer Bank, bevor Sie handeln.",
+          "Unsere Daten werden einmal pro Woche, jeden Montag, aus Drittquellen und öffentlichen Quellen aktualisiert. Sie sind nicht in Echtzeit und zeigen in der Regel die Kurse zum Schluss des letzten Handelstags vor der Aktualisierung oder ältere, können also etwa eine Woche alt sein. Wir prüfen die Daten nicht und sind dazu nicht verpflichtet. Sie können unvollständig, verzögert, unterbrochen oder falsch sein, und wir übernehmen keine Gewähr für ihre Richtigkeit oder Vollständigkeit. Prüfen Sie den Kurs immer bei Ihrem Broker oder Ihrer Bank, bevor Sie handeln.",
         ],
       },
       {

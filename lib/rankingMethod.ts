@@ -56,7 +56,7 @@ export const RANKING_TEXT: Record<MethodLang, RankingText> = {
       ["Portfolio risk: probability of at least one issuer default", "For each bond we take its historical chance of defaulting in year 1, year 2 and so on until it matures; together they give its chance of defaulting before maturity. The list loses nothing only if every bond survives every year, so the probability of at least one default = 1 − (survival of bond 1 × survival of bond 2 × … × survival of bond 10), treating bonds as independent. Below the slider maximum we pick the 10 bonds with the lowest modelled probability of at least one issuer default that still reach your target return, and the results show its expected loss: the average default chance × 60%, as % of the money invested over the bonds' life. A mix of very safe and very risky bonds therefore scores worse than a spread of middle-risk bonds with the same average return."],
       ["Your target return", "The list's average return must reach your target and should not overshoot it by more than half a point, and no single bond may return more than 2 points above it. A lower target therefore gives a safer list."],
     ],
-    note: "Information only, not investment advice. Returns and the Bund curve come from our daily data copy and can be wrong or out of date.",
+    note: "Information only, not investment advice. Returns and the Bund curve come from our weekly data copy (updated every Monday) and can be wrong or out of date.",
   },
   it: {
     title: "Metodologia della classifica",
@@ -93,7 +93,7 @@ export const RANKING_TEXT: Record<MethodLang, RankingText> = {
       ["Rischio del portafoglio: probabilità di perdita", "Per ogni obbligazione prendiamo la probabilità storica di default nell'anno 1, nell'anno 2 e così via fino alla scadenza; insieme danno la probabilità di default prima della scadenza. La lista non perde nulla solo se ogni obbligazione sopravvive ogni anno, quindi probabilità di perdita = 1 − (sopravvivenza obbligazione 1 × sopravvivenza obbligazione 2 × … × sopravvivenza obbligazione 10), considerando le obbligazioni indipendenti. Sotto il massimo scegliamo le 10 obbligazioni con la probabilità di perdita più bassa che raggiungono ancora il tuo obiettivo, e i risultati mostrano la perdita attesa: probabilità media di default × 60%, in % del capitale investito sulla vita delle obbligazioni. Un mix di obbligazioni molto sicure e molto rischiose risulta quindi peggiore di obbligazioni a rischio intermedio con lo stesso rendimento medio."],
       ["Il tuo rendimento obiettivo", "Il rendimento medio della lista deve raggiungere l'obiettivo senza superarlo di più di mezzo punto, e nessuna obbligazione può rendere più di 2 punti sopra. Un obiettivo più basso dà quindi una lista più sicura."],
     ],
-    note: "Solo informazione, non consulenza finanziaria. Rendimenti e curva del Bund provengono dalla nostra copia giornaliera dei dati e possono essere errati o non aggiornati.",
+    note: "Solo informazione, non consulenza finanziaria. Rendimenti e curva del Bund provengono dalla nostra copia settimanale dei dati (aggiornata ogni lunedì) e possono essere errati o non aggiornati.",
   },
   fr: {
     title: "Méthodologie du classement",
@@ -130,7 +130,7 @@ export const RANKING_TEXT: Record<MethodLang, RankingText> = {
       ["Risque du portefeuille : probabilité de perte", "Pour chaque obligation, nous prenons sa probabilité historique de défaut l'année 1, l'année 2 et ainsi de suite jusqu'à l'échéance ; ensemble, elles donnent sa probabilité de défaut avant l'échéance. La liste ne perd rien que si chaque obligation survit chaque année, donc probabilité de perte = 1 − (survie de l'obligation 1 × survie de l'obligation 2 × … × survie de l'obligation 10), les obligations étant supposées indépendantes. Sous le maximum, nous retenons les 10 obligations à la probabilité de perte la plus faible qui atteignent encore votre objectif, et les résultats affichent sa perte attendue : probabilité moyenne de défaut × 60 %, en % du capital investi sur la durée des obligations. Un mélange d'obligations très sûres et très risquées est donc moins bien noté que des obligations de risque moyen au même rendement moyen."],
       ["Votre rendement cible", "Le rendement moyen de la liste doit atteindre la cible sans la dépasser de plus d'un demi-point, et aucune obligation ne peut rapporter plus de 2 points au-dessus. Une cible plus basse donne donc une liste plus sûre."],
     ],
-    note: "Information uniquement, pas un conseil en investissement. Rendements et courbe du Bund viennent de notre copie quotidienne des données et peuvent être erronés ou dépassés.",
+    note: "Information uniquement, pas un conseil en investissement. Rendements et courbe du Bund viennent de notre copie hebdomadaire des données (mise à jour chaque lundi) et peuvent être erronés ou dépassés.",
   },
   de: {
     title: "Ranking-Methodik",
@@ -167,7 +167,7 @@ export const RANKING_TEXT: Record<MethodLang, RankingText> = {
       ["Portfoliorisiko: Verlustwahrscheinlichkeit", "Für jede Anleihe nehmen wir die historische Ausfallwahrscheinlichkeit in Jahr 1, Jahr 2 usw. bis zur Fälligkeit; zusammen ergeben sie die Ausfallwahrscheinlichkeit vor Fälligkeit. Die Liste verliert nur dann nichts, wenn jede Anleihe jedes Jahr überlebt, also Verlustwahrscheinlichkeit = 1 − (Überleben Anleihe 1 × Überleben Anleihe 2 × … × Überleben Anleihe 10), wobei die Anleihen als unabhängig gelten. Unter dem Maximum wählen wir die 10 Anleihen mit der geringsten Verlustwahrscheinlichkeit, die Ihr Ziel noch erreichen, und die Ergebnisse zeigen den erwarteten Verlust: durchschnittliche Ausfallwahrscheinlichkeit × 60 %, in % des angelegten Betrags über die Laufzeit. Eine Mischung aus sehr sicheren und sehr riskanten Anleihen schneidet daher schlechter ab als Anleihen mittleren Risikos mit derselben Durchschnittsrendite."],
       ["Ihre Zielrendite", "Die Durchschnittsrendite der Liste muss das Ziel erreichen und soll es um höchstens einen halben Punkt übersteigen; keine Anleihe darf mehr als 2 Punkte darüber liegen. Ein niedrigeres Ziel ergibt also eine sicherere Liste."],
     ],
-    note: "Nur zur Information, keine Anlageberatung. Renditen und Bund-Kurve stammen aus unserer täglichen Datenkopie und können falsch oder veraltet sein.",
+    note: "Nur zur Information, keine Anlageberatung. Renditen und Bund-Kurve stammen aus unserer wöchentlichen Datenkopie (jeden Montag aktualisiert) und können falsch oder veraltet sein.",
   },
 };
 

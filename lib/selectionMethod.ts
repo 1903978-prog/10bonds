@@ -22,7 +22,7 @@ export const SELECTION_TEXT: Record<MethodLang, SelectionText> = {
     intro: "A transparent, rules-based process: clean the data, measure each bond's chance of default year by year, then choose, for the risk band of your slider position, the 10 bonds with the highest average return.",
     stepsHead: "The process",
     steps: [
-      ["Universe", "Bonds from our daily data copy in your currency and minimum order size, with a 10BONDS risk score no higher than your limit. Unscored bonds never appear."],
+      ["Universe", "Bonds from our weekly data copy (updated every Monday) in your currency and minimum order size, with a 10BONDS risk score no higher than your limit. Unscored bonds never appear."],
       ["Clean-up", "Subordinated, junior, hybrid, AT1, CoCo, Tier 1/2 and perpetual debt is removed using the seniority field of the data (the bond name is a second check), then statistical return outliers (step 2 of the formulas)."],
       ["Horizon window", "Duration within ±{window}% of your horizon, widened in half-year steps (at most 2 years) until 10 different issuers are available."],
       ["One per issuer", "Each issuer group can appear once. No more than 3 bonds come from one sector, at most 2 are rated B+ or lower, and no single bond may carry more than 25% of the list's expected loss, so the list is spread across 10 different credits."],
@@ -61,7 +61,7 @@ export const SELECTION_TEXT: Record<MethodLang, SelectionText> = {
     intro: "Un processo trasparente e basato su regole: puliamo i dati, misuriamo anno per anno la probabilità di default di ogni obbligazione e scegliamo, per la fascia di rischio della tua posizione sul cursore, le 10 obbligazioni con il rendimento medio più alto.",
     stepsHead: "Il processo",
     steps: [
-      ["Universo", "Obbligazioni della nostra copia dati giornaliera nella tua valuta e taglio minimo, con un punteggio di rischio 10BONDS non superiore al tuo limite. Le obbligazioni senza punteggio non compaiono mai."],
+      ["Universo", "Obbligazioni della nostra copia dati settimanale (aggiornata ogni lunedì) nella tua valuta e taglio minimo, con un punteggio di rischio 10BONDS non superiore al tuo limite. Le obbligazioni senza punteggio non compaiono mai."],
       ["Pulizia", "Escludiamo il debito subordinato, junior, ibrido, AT1, CoCo, Tier 1/2 e perpetuo in base al campo di anzianità dei dati (il nome dell'obbligazione è un secondo controllo), poi i rendimenti anomali (formula 2)."],
       ["Finestra di orizzonte", "Duration entro ±{window}% del tuo orizzonte, allargata di mezzo anno alla volta (massimo 2 anni) finché ci sono 10 emittenti diversi."],
       ["Un'obbligazione per emittente", "Ogni gruppo emittente compare una sola volta. Al massimo 3 obbligazioni dallo stesso settore, al massimo 2 con rating B+ o inferiore e nessuna obbligazione può pesare per più del 25% sulla perdita attesa della lista: la lista è distribuita su 10 crediti diversi."],
@@ -100,7 +100,7 @@ export const SELECTION_TEXT: Record<MethodLang, SelectionText> = {
     intro: "Un processus transparent et fondé sur des règles : nous nettoyons les données, mesurons année après année la probabilité de défaut de chaque obligation, puis choisissons, pour la tranche de risque de votre position sur le curseur, les 10 obligations au rendement moyen le plus élevé.",
     stepsHead: "Le processus",
     steps: [
-      ["Univers", "Obligations de notre copie de données quotidienne dans votre devise et votre montant minimum, avec un score de risque 10BONDS au plus égal à votre limite. Les obligations sans score n'apparaissent jamais."],
+      ["Univers", "Obligations de notre copie de données hebdomadaire (mise à jour chaque lundi) dans votre devise et votre montant minimum, avec un score de risque 10BONDS au plus égal à votre limite. Les obligations sans score n'apparaissent jamais."],
       ["Nettoyage", "Les dettes subordonnées, juniors, hybrides, AT1, CoCo, Tier 1/2 et perpétuelles sont exclues d'après le champ d'ancienneté des données (le nom de l'obligation sert de second contrôle), puis les rendements aberrants (formule 2)."],
       ["Fenêtre d'horizon", "Duration à ±{window} % de votre horizon, élargie par demi-années (2 ans au plus) jusqu'à 10 émetteurs différents."],
       ["Une obligation par émetteur", "Chaque groupe d'émetteurs n'apparaît qu'une fois. Au plus 3 obligations d'un même secteur, au plus 2 notées B+ ou moins, et aucune obligation ne peut porter plus de 25 % de la perte attendue de la liste : la liste est répartie sur 10 crédits différents."],
@@ -139,7 +139,7 @@ export const SELECTION_TEXT: Record<MethodLang, SelectionText> = {
     intro: "Ein transparenter, regelbasierter Prozess: Wir bereinigen die Daten, messen Jahr für Jahr die Ausfallwahrscheinlichkeit jeder Anleihe und wählen dann für das Risikoband Ihrer Reglerposition die 10 Anleihen mit der höchsten Durchschnittsrendite.",
     stepsHead: "Der Ablauf",
     steps: [
-      ["Universum", "Anleihen aus unserer täglichen Datenkopie in Ihrer Währung und Mindestanlage, mit einem 10BONDS-Risikowert bis zu Ihrem Limit. Anleihen ohne Wert erscheinen nie."],
+      ["Universum", "Anleihen aus unserer wöchentlichen Datenkopie (jeden Montag aktualisiert) in Ihrer Währung und Mindestanlage, mit einem 10BONDS-Risikowert bis zu Ihrem Limit. Anleihen ohne Wert erscheinen nie."],
       ["Bereinigung", "Nachrangige, Junior-, Hybrid-, AT1-, CoCo-, Tier-1/2- und ewige Anleihen werden anhand des Rangfelds der Daten entfernt (der Anleihename ist eine zweite Kontrolle), danach statistische Renditeausreißer (Formel 2)."],
       ["Horizontfenster", "Duration innerhalb von ±{window} % Ihres Horizonts, in Halbjahresschritten (höchstens 2 Jahre) erweitert, bis 10 verschiedene Emittenten verfügbar sind."],
       ["Eine pro Emittent", "Jede Emittentengruppe erscheint nur einmal. Höchstens 3 Anleihen aus einem Sektor, höchstens 2 mit B+ oder schlechter, und keine Anleihe darf mehr als 25 % des erwarteten Verlusts der Liste tragen: Die Liste verteilt sich auf 10 verschiedene Schuldner."],
