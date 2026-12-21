@@ -610,7 +610,8 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
   // Once the answer for this position is on screen (worked out on the spot, or a stored list served on today's prices), the tiles show
   // that list's own figures, the same as the list, the Chart and Multi-year views and the phone sheet: one figure per label on one screen.
   const bandPos = simple && mode === "portfolio" ? positions?.[mix - 1] : undefined;
-  const num1 = (x: number) => x.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  // Same decimal point as every other figure in the finder (5.10%, 0.95%), so one strip never mixes "." and ",".
+  const num1 = (x: number) => x.toFixed(1);
   const bandCaption: ReactNode | undefined = bandPos?.band
     ? (() => {
         const b = data?.band?.k === mix ? data.band : undefined;
@@ -835,6 +836,12 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
               setRerun((n) => n + 1);
               if (window.matchMedia("(max-width: 639px)").matches) setSheet(true);
               else if (window.matchMedia("(max-width: 1023px)").matches) resultsBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              else {
+                // Desktop: the list is already beside the button, so a short highlight shows that it is the answer.
+                const box = resultsBox.current;
+                box?.classList.add("ring-2", "ring-accent", "transition-shadow");
+                window.setTimeout(() => box?.classList.remove("ring-2", "ring-accent"), 900);
+              }
             }}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 text-[15px] font-semibold text-white transition hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
           >
@@ -878,7 +885,7 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
             <div className="flex min-h-[340px] min-w-0 flex-col">
               <div className="relative min-h-0 flex-1" data-testid="loss-chart">
                 {viewLocked ? (
-                  <LockedChart kind={view === "heat" ? "heat" : view === "multi" ? "multi" : "chart"} reason={t.chartReason} label={signedIn ? t.chartLock : t.chartSignUp} href={signedIn ? "/pricing" : signupHref(lang)} />
+                  <LockedChart kind={view === "heat" ? "heat" : view === "multi" ? "multi" : "chart"} reason={t.chartReason} label={signedIn ? t.chartLock : t.chartSignUp} href="/pricing" />
                 ) : showHeat && canHeat ? (
                   <HeatMapChart plain={!isAdmin} shortlists={shortlistDots} map={heatMap} method={heatMethod} onMethod={setHeatMethod} blacklist={heatBl} onBlacklist={setHeatBl} retLabel={t.chartX} yearsLabel="yrs" legend={{ loss: NAV_TEXT[lang].heatLoss, best: NAV_TEXT[lang].heatBest }} picked={heatPick} onPick={(c) => { setTouched(true); setHeatPick(c); }} />
                 ) : showAll && canMulti ? (

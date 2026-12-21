@@ -43,10 +43,8 @@ export default function LangSwitch({ inline = false }: { inline?: boolean }) {
   useEffect(() => {
     setHrefs({ it: targetFor("it"), fr: targetFor("fr"), de: targetFor("de") });
     setEnHref(current ? englishTarget() : pathname);
-    // Only a language site is remembered on its own: opening a shared English page (sign-up, pricing) keeps the
-    // visitor's language, so e-mails go out in it. Choosing EN is remembered by its click.
-    if (current) remember(current);
-    else if (pathname === "/") remember("en");
+    // Nothing is stored by just opening a page: the language cookie is set only by a click in this menu, as the cookie
+    // policy says. (Before 21 Dec 2026 every IT/FR/DE page set it, which drew later English pages half-translated.)
   }, [pathname, current]);
 
   const [open, setOpen] = useState(false);
