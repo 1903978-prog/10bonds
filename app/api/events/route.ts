@@ -25,7 +25,9 @@ export async function POST(req: Request) {
     // The owner's own visits never count in the stats, signed in or not (devices that opened /admin carry a cookie);
     // anything this browser sent before goes too.
     const ownerDevice = (await cookies()).get(OWNER_COOKIE)?.value === "1";
-    if (user?.isAdmin || ownerDevice) { await forgetVisitor(batch.visitorId); return done; }
+    // Only a signed-in admin may erase a visitor's history: the device cookie is not signed, so it only stops counting.
+    if (user?.isAdmin) { await forgetVisitor(batch.visitorId); return done; }
+    if (ownerDevice) return done;
     const tz = batch.events.map((e) => e.detail?.tz).find((v) => typeof v === "string");
     queueEvents(batch.events.map((e) => ({ visitorId: batch.visitorId, userId: user?.id ?? null, ...e })), geoOf(req.headers, tz));
   } catch {

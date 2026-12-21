@@ -9,13 +9,14 @@ import { sendConfirmation } from "@/lib/confirm";
 import { normaliseCode } from "@/lib/codes";
 import { geoOf } from "@/lib/geo";
 import { requestLang } from "@/lib/welcomeEmail";
+import { isLocale } from "@/lib/seo/locales";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   if (!accountsConfigured()) return NextResponse.json({ error: "Free accounts open very soon." }, { status: 503 });
   if (!allow(`signup:${clientIp(req)}`, 5)) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
-  const { email, password, username, acceptTerms, challenge, nonce, website, code: rawCode, newsletter, tz } = await readCredentials(req);
+  const { email, password, username, acceptTerms, challenge, nonce, website, code: rawCode, newsletter, tz, lang } = await readCredentials(req);
   // "website" is a hidden field people never see; scripts that fill every field do.
   if (website || !checkSolution(challenge, nonce))
     return NextResponse.json({ error: "The robot check did not pass. Please reload the page and try again." }, { status: 400 });
@@ -52,7 +53,9 @@ export async function POST(req: Request) {
     await setUserCountry(user.id, geo.country, geo.source).catch(() => {});
     const redeemed = code ? await redeemTrialCode(user.id, code) : null;
     const premiumUntil = redeemed && typeof redeemed === "object" ? redeemed.premiumUntil : user.premiumUntil;
-    const emailed = await sendConfirmation(user.id, user.email, u, requestLang(req));
+    // The language chosen in the menu wins; otherwise the page language the form sent (the page the visitor was reading); then the browser's.
+    const mailLang = /(?:^|;\s*)tb_lang=/.test(req.headers.get("cookie") ?? "") || !isLocale(lang) ? requestLang(req) : lang;
+    const emailed = await sendConfirmation(user.id, user.email, u, mailLang);
     return withSession(user.id, {
       ok: true,
       plan: user.plan,

@@ -1,5 +1,6 @@
 "use client";
 
+import { safeNext } from "@/lib/safeNext";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { solveChallenge } from "@/lib/solveChallenge";
@@ -14,6 +15,13 @@ const AGREE = {
   de: ["Mit der Registrierung stimme ich den ", "Allgemeinen Geschäftsbedingungen", " zu und habe die ", "Datenschutzerklärung", " gelesen"],
 } as const;
 type AgreeLang = keyof typeof AGREE;
+// Shown under the greyed-out button until the Terms box is ticked, so a click that does nothing is explained.
+const TICK_HINT: Record<AgreeLang, string> = {
+  en: "Tick the box above to accept the Terms and Privacy Policy.",
+  it: "Spunta la casella qui sopra per accettare i Termini e l'Informativa privacy.",
+  fr: "Cochez la case ci-dessus pour accepter les Conditions et la Politique de confidentialité.",
+  de: "Setzen Sie oben das Häkchen, um AGB und Datenschutzerklärung zu akzeptieren.",
+};
 
 const NET_MSG = "We couldn't reach the server. Please check your connection and try again in a moment.";
 
@@ -45,20 +53,25 @@ export default function AuthForm({ mode }: { mode: "signup" | "login" }) {
   const signup = mode === "signup";
   const [lang, setLang] = useState<AgreeLang>("en");
   useEffect(() => {
+    // The language picked in the menu; otherwise the language of the page that sent the visitor here (the "next" page or a
+    // same-site referrer), so the form and its e-mails are in the language they were reading, without storing anything.
     const c = document.cookie.match(/(?:^|; )tb_lang=(\w+)/)?.[1];
-    if (c && c in AGREE) setLang(c as AgreeLang);
+    const fromPath = (p: string | null | undefined) => p?.match(/^\/(it|fr|de)(?:\/|$|\?)/)?.[1];
+    let ref: string | undefined;
+    try { const r = document.referrer ? new URL(document.referrer) : null; if (r && r.origin === window.location.origin) ref = r.pathname; } catch {}
+    const l = c ?? fromPath(new URLSearchParams(window.location.search).get("next")) ?? fromPath(ref);
+    if (l && l in AGREE) setLang(l as AgreeLang);
   }, []);
   // After sign-in, back to the page that asked for it (same site only).
   const after = () => {
-    const n = new URLSearchParams(window.location.search).get("next");
-    return n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/";
+    return safeNext(new URLSearchParams(window.location.search).get("next"), window.location.origin) ?? "/";
   };
 
   // Keep the chosen plan when switching between sign-up and sign-in (set after load, so server and browser HTML match).
   const [nq, setNq] = useState("");
   useEffect(() => {
-    const n = new URLSearchParams(window.location.search).get("next");
-    if (n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\")) setNq(`?next=${encodeURIComponent(n)}`);
+    const n = safeNext(new URLSearchParams(window.location.search).get("next"), window.location.origin);
+    if (n) setNq(`?next=${encodeURIComponent(n)}`);
   }, []);
   const nextQ = () => nq;
 
@@ -96,7 +109,7 @@ export default function AuthForm({ mode }: { mode: "signup" | "login" }) {
       const res = await sturdyFetch(`/api/auth/${mode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(signup ? { email, password, acceptTerms: accept, newsletter, website, code: code.trim() || undefined, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, ...check } : { email, password }),
+        body: JSON.stringify(signup ? { email, password, acceptTerms: accept, newsletter, website, code: code.trim() || undefined, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang, ...check } : { email, password }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "Something went wrong.");
@@ -252,6 +265,7 @@ export default function AuthForm({ mode }: { mode: "signup" | "login" }) {
         >
           {busy ? step ?? "Please wait…" : signup ? "Create free account" : "Sign in"}
         </button>
+        {signup && !accept && !busy && <p className="-mt-2 text-center text-xs text-mute" data-testid="signup-tick-hint">{TICK_HINT[lang]}</p>}
       </form>
       <p className="mt-5 text-center text-sm text-mute">
         {signup ? (
