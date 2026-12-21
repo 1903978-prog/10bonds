@@ -48,7 +48,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   const intro = landingFirst((await searchParams)?.intro, hd.get("referer"), hd.get("x-forwarded-host") ?? hd.get("host"));
   const h = HOME[l];
   const t = T[l];
-  const [{ pages, asOf, source }, guides, freeDaily] = await Promise.all([comparisonPages(), publishedGuides(l), accountsConfigured() ? loadFreeLimits().then((x) => x.daily) : SEARCH_LIMITS.free.daily]);
+  const [{ pages, asOf, source }, guides, freeDaily] = await Promise.all([comparisonPages(), publishedGuides(l), accountsConfigured() ? loadFreeLimits().then((x) => x.daily).catch(() => SEARCH_LIMITS.free.daily) : SEARCH_LIMITS.free.daily]);
   const gov = pages.find((p) => p.def.id === h.govId);
   const featured = COMPARISONS.filter((d) => d.home?.includes(l) && d.id !== h.govId)
     .concat(COMPARISONS.filter((d) => d.id.startsWith("gov-") && d.id !== h.govId))
