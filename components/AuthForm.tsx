@@ -54,7 +54,7 @@ export default function AuthForm({ mode }: { mode: "signup" | "login" }) {
   const [lang, setLang] = useState<AgreeLang>("en");
   useEffect(() => {
     // The language picked in the menu; otherwise the language of the page that sent the visitor here (the "next" page or a
-    // same-site referrer), so e-mails go out in the language they were reading without storing anything.
+    // same-site referrer), so the form and its e-mails are in the language they were reading, without storing anything.
     const c = document.cookie.match(/(?:^|; )tb_lang=(\w+)/)?.[1];
     const fromPath = (p: string | null | undefined) => p?.match(/^\/(it|fr|de)(?:\/|$|\?)/)?.[1];
     let ref: string | undefined;
@@ -109,7 +109,7 @@ export default function AuthForm({ mode }: { mode: "signup" | "login" }) {
       const res = await sturdyFetch(`/api/auth/${mode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(signup ? { email, password, acceptTerms: accept, newsletter, website, code: code.trim() || undefined, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, ...check } : { email, password }),
+        body: JSON.stringify(signup ? { email, password, acceptTerms: accept, newsletter, website, code: code.trim() || undefined, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang, ...check } : { email, password }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "Something went wrong.");

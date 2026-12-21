@@ -27,6 +27,8 @@ export function allow(key: string, max = 10, windowMs = 15 * 60_000, now = Date.
 
 export function clientIp(req: Request): string {
   const ip = req.headers.get("fly-client-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const mapped = ip.match(/^(?:\[)?::ffff:(\d{1,3}(?:\.\d{1,3}){3})(?:\])?$/i);
+  if (mapped) return mapped[1]; // an IPv4 address written in IPv6 form counts as that IPv4 address
   return ip.includes(":") ? ipv6Prefix(ip) : ip;
 }
 

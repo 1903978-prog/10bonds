@@ -22,5 +22,7 @@ describe("rateLimit", () => {
     expect(ipv6Prefix("2001:0db8:0001:0002:0:0:0:9")).toBe("2001:db8:1:2::/64");
     expect(clientIp(new Request("https://x", { headers: { "fly-client-ip": "1.2.3.4" } }))).toBe("1.2.3.4");
     expect(clientIp(new Request("https://x", { headers: { "fly-client-ip": "2001:db8:1:2:3:4:5:6" } }))).toBe("2001:db8:1:2::/64");
+    expect(clientIp(new Request("https://x", { headers: { "fly-client-ip": "::ffff:1.2.3.4" } }))).toBe("1.2.3.4");
+    expect(clientIp(new Request("https://x", { headers: { "x-forwarded-for": "::ffff:5.6.7.8, 10.0.0.1" } }))).toBe("5.6.7.8");
   });
 });
