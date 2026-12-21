@@ -1,5 +1,6 @@
 "use client";
 
+import { safeNext } from "@/lib/safeNext";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { solveChallenge } from "@/lib/solveChallenge";
@@ -50,15 +51,14 @@ export default function AuthForm({ mode }: { mode: "signup" | "login" }) {
   }, []);
   // After sign-in, back to the page that asked for it (same site only).
   const after = () => {
-    const n = new URLSearchParams(window.location.search).get("next");
-    return n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/";
+    return safeNext(new URLSearchParams(window.location.search).get("next"), window.location.origin) ?? "/";
   };
 
   // Keep the chosen plan when switching between sign-up and sign-in (set after load, so server and browser HTML match).
   const [nq, setNq] = useState("");
   useEffect(() => {
-    const n = new URLSearchParams(window.location.search).get("next");
-    if (n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\")) setNq(`?next=${encodeURIComponent(n)}`);
+    const n = safeNext(new URLSearchParams(window.location.search).get("next"), window.location.origin);
+    if (n) setNq(`?next=${encodeURIComponent(n)}`);
   }, []);
   const nextQ = () => nq;
 

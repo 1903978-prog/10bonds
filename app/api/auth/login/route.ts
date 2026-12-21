@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { accountsConfigured, findUserByLogin, touchLogin } from "@/lib/accounts";
 import { readCredentials, withSession } from "@/lib/authResponse";
-import { verifyPassword } from "@/lib/password";
+import { burnPasswordCheck, verifyPassword } from "@/lib/password";
 import { loginTicket, needsCodeAtLogin } from "@/lib/twoFactor";
 import { allow, blocked, clearHits, clientIp, record } from "@/lib/rateLimit";
 
@@ -22,7 +22,12 @@ export async function POST(req: Request) {
   if (!e || typeof password !== "string") return NextResponse.json({ error: WRONG }, { status: 401 });
   try {
     const user = await findUserByLogin(e);
-    if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    if (!user) {
+      await burnPasswordCheck(password);
+      if (e) { record(failKey); record(`loginfail:${who}`); }
+      return NextResponse.json({ error: WRONG }, { status: 401 });
+    }
+    if (!(await verifyPassword(password, user.passwordHash))) {
       if (e) { record(failKey); record(`loginfail:${who}`); }
       return NextResponse.json({ error: WRONG }, { status: 401 });
     }
