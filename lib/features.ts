@@ -105,9 +105,17 @@ export function planLines(
   for (const g of GROUPS) if (g.keys.some(fresh)) lines.push(g.partial && mine.has(g.keys[0]) && g.keys.slice(1).every((k) => !mine.has(k)) ? g.partial[lang] : g.label[lang]);
   const grouped = new Set(GROUPS.flatMap((g) => g.keys));
   if (FEATURES.some((f) => f.built && !grouped.has(f.key) && fresh(f.key))) lines.push(MORE[lang]);
-  if (plan === "free" && !mine.has("loss_chart")) lines.push(BLURRED[lang]);
   // A plan without unlimited searches says how many it has a day, one shared number (once: the next plans say "everything in").
   const capped = (k: FeatureKey) => !mine.has(k) && (i === 0 || prev.has(k));
   if (capped("unlimited_single") || capped("unlimited_portfolio")) lines.push(words.limit(limits.daily));
   return lines;
+}
+
+/**
+ * What a plan does NOT include, shown under its checklist without a tick (audit 19 Dec 2026: "Charts blurred on Free"
+ * carried a ✓ as if it were a feature). Today only the Free card has one: its charts are blurred.
+ */
+export function planLimitLines(m: Matrix, plan: FeaturePlan, lang: Lang): string[] {
+  const mine = new Set(featuresOf(m, plan));
+  return plan === "free" && !mine.has("loss_chart") ? [BLURRED[lang]] : [];
 }

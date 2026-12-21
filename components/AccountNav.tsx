@@ -8,10 +8,13 @@ import { useEffect, useState } from "react";
 import { goAuth, isReportPath } from "@/lib/reportReturn";
 import { OPEN_EVENT } from "@/components/report/ReportAuth";
 import { loadMe, trialDaysLeft, type Me } from "@/lib/me";
+import { navText } from "@/lib/navText";
 
 export default function AccountNav({ hasSession = false }: { hasSession?: boolean }) {
   const [me, setMe] = useState<Me | undefined>(undefined);
-  const onReport = isReportPath(usePathname());
+  const pathname = usePathname();
+  const onReport = isReportPath(pathname);
+  const w = navText(pathname);
   useEffect(() => {
     loadMe().then(setMe);
   }, []);
@@ -28,8 +31,8 @@ export default function AccountNav({ hasSession = false }: { hasSession?: boolea
   if (!me)
     return (
       <>
-        <span className="whitespace-nowrap"><NavLink href="/login">Sign in</NavLink></span>
-        <Link href="/signup" className="whitespace-nowrap rounded-full bg-accent px-3 py-1.5 font-medium sm:px-3.5 text-white hover:bg-[#0077ed]"><span className="sm:hidden">Sign up</span><span className="hidden sm:inline">Sign up free</span></Link>
+        <span className="whitespace-nowrap"><NavLink href="/login">{w.signIn}</NavLink></span>
+        <Link href="/signup" className="whitespace-nowrap rounded-full bg-accent px-3 py-1.5 font-medium sm:px-3.5 text-white hover:bg-[#0077ed]"><span className="sm:hidden">{w.signUp}</span><span className="hidden sm:inline">{w.signUpFree}</span></Link>
       </>
     );
   // The admin has full access for good: no trial badge.

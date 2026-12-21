@@ -10,7 +10,7 @@ import { cookies } from "next/headers";
 import { LANG_COOKIE } from "@/lib/seo/locales";
 import { PRICING_TEXT, pricingLang } from "@/lib/pricingText";
 import { loadMatrix } from "@/lib/planFeatures";
-import { MAX_PLAN_LINES, planLines } from "@/lib/features";
+import { MAX_PLAN_LINES, planLimitLines, planLines } from "@/lib/features";
 import { activePromo } from "@/lib/promoServer";
 import { promoCents, promoEndLabel, promoLine } from "@/lib/promo";
 import { loadFreeLimits } from "@/lib/searchLimits";
@@ -37,7 +37,7 @@ export default async function Pricing({ searchParams }: { searchParams: Promise<
   // Each card lists what the admin's feature table (/admin/features) ticks for that plan.
   const matrix = await loadMatrix();
   const freeLimits = await loadFreeLimits();
-  const PLANS = PLAN_KEYS.map((key) => ({ key, ...t.plans[key], lines: [...planLines(matrix, key, lang, t, freeLimits), ...t.plans[key].extra].slice(0, MAX_PLAN_LINES), highlight: key === "plus" }));
+  const PLANS = PLAN_KEYS.map((key) => ({ key, ...t.plans[key], lines: [...planLines(matrix, key, lang, t, freeLimits), ...t.plans[key].extra].slice(0, MAX_PLAN_LINES), limits: planLimitLines(matrix, key, lang), highlight: key === "plus" }));
   // Yearly is not sold for now (the owner, 26/10/2026): the page is always monthly, even with ?billing=year.
   const interval = "month" as Interval;
   const promo = await activePromo();
@@ -68,7 +68,8 @@ export default async function Pricing({ searchParams }: { searchParams: Promise<
         )}
       </div>
       {/* The Monthly/Yearly toggle is hidden until yearly prices exist: a "Yearly" option nobody could pick is not shown (10 Dec 2026). */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Centred on wide screens (audit 19 Dec 2026: the cards sat off-centre at 1366 px). */}
+      <div className="mx-auto mt-4 grid max-w-6xl justify-center gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {PLANS.map((p) => (
           <div
             key={p.name}
@@ -96,14 +97,19 @@ export default async function Pricing({ searchParams }: { searchParams: Promise<
                   {f}
                 </li>
               ))}
+              {/* What the plan does not include: muted, with a dash, never a tick. */}
+              {p.limits.map((f) => (
+                <li key={f} className="flex gap-2 text-mute" data-testid={`plan-limit-${p.key}`}>
+                  <span aria-hidden>–</span>
+                  {f}
+                </li>
+              ))}
             </ul>
+            {/* Features that do not exist yet: one small muted line under the list, apart from what is included. */}
             {p.soon.length > 0 && (
-              <div className="mt-3 rounded-lg border border-dashed border-line px-2.5 py-2 text-[11.5px] leading-snug text-mute" data-testid={`coming-soon-${p.key}`}>
-                <p className="font-medium">{t.comingSoonLabel}</p>
-                <ul className="mt-0.5 space-y-0.5">
-                  {p.soon.map((f) => <li key={f}>{f}</li>)}
-                </ul>
-              </div>
+              <p className="mt-2 text-[11px] leading-snug text-mute" data-testid={`coming-soon-${p.key}`}>
+                <span className="font-medium">{t.comingSoonLabel}:</span> {p.soon.join(" · ")}
+              </p>
             )}
             {p.key === "free" ? (
               !user ? (

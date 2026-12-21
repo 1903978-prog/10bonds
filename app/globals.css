@@ -137,9 +137,9 @@ html:has(.report) body { overflow-x: clip; }
 
 /* Landing carousel, phones: the heat map is a small picture, without figures or legend text. */
 @media (max-width: 639px) {
-  .heat-mini > div { font-size: 9px !important; }
+  .heat-mini [data-testid="heat-map"] { font-size: 9px !important; }
   .heat-mini [data-testid="heat-cell"] { font-size: 0 !important; }
-  .heat-mini > div > div:last-child { display: none; }
+  .heat-mini [data-testid="heat-map"] > div:last-child { display: none; }
 }
 
 /* Phones (the owner, 29/10/2026): the landing page fits one screen with no scrolling. The page is exactly one dynamic viewport tall,
@@ -149,6 +149,10 @@ html:has(.report) body { overflow-x: clip; }
   body:has([data-landing-fit]) > main { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding-top: 0.25rem; padding-bottom: 0.25rem; width: 100%; }
   body:has([data-landing-fit]) > footer { padding-top: 0.5rem; padding-bottom: 0.5rem; }
   body:has([data-landing-fit]) [data-testid="intro-skip"] { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  /* The language homes (/it, /fr, /de) carry more sections under the landing, so their content runs past the one-screen body and under
+     the footer (seen 19 Dec 2026, also live). There the legal links stay unpositioned, so they never paint over that content. */
+  body:has([data-landing-fit] ~ *) [data-testid="footer-legal"] > * { position: static; }
+  body:has([data-landing-fit] ~ *) [data-testid="footer-legal"] > *::before { content: none; }
 }
 /* Short phones (iPhone SE and the like, 667 px or less): tighter spacing so the same one screen still fits. */
 @media (max-width: 639px) and (max-height: 720px) {
@@ -157,10 +161,15 @@ html:has(.report) body { overflow-x: clip; }
   body:has([data-landing-fit]) [data-landing-fit] h1 { font-size: 24px !important; }
   body:has([data-landing-fit]) [data-testid="intro-skip"] { padding-top: 0.625rem; padding-bottom: 0.625rem; }
   body:has([data-landing-fit]) [data-testid="landing-carousel"] { min-height: 110px; }
+  /* The legal links keep their compact rows here (their taller phone tap rows, FooterNote.tsx, would push the home page off a short screen). */
+  body:has([data-landing-fit]) [data-testid="footer-legal"] { row-gap: 0; padding-top: 0; padding-bottom: 0; }
+  body:has([data-landing-fit]) [data-testid="footer-legal"] > *::before { top: 0; bottom: 0; }
 }
 
 /* Phones: the ETF comparison card keeps its result in view (components/Landing.tsx, useFitHeight): small print first, then the explanatory line. */
 .cmp-fit[data-fit="1"] [data-testid="compare-fine"], .cmp-fit[data-fit="2"] [data-testid="compare-fine"], .cmp-fit[data-fit="2"] [data-testid="compare-sub"] { display: none; }
+/* Tightest level: the figure rows sit a little closer, so the "ETF data as of" line (audit, 19 Dec 2026) still leaves the result in view. */
+.cmp-fit[data-fit="2"] dl { margin-top: 0.375rem; padding-top: 0.375rem; }
 
 /* Keyboard users always see where they are (WCAG 2.4.7): a clear ring on whatever has focus. */
 :where(a, button, summary, input, select, textarea, [role="button"], [tabindex]):focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }

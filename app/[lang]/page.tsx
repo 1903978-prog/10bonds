@@ -16,6 +16,8 @@ import { SITE_URL } from "@/lib/seo/crawl";
 import { CALCULATORS } from "@/lib/seo/calculators";
 import { isLocale, LOCALE, pathOf, T, type Locale } from "@/lib/seo/locales";
 import { HOME } from "@/lib/seo/pagesText";
+import { loadFreeLimits } from "@/lib/searchLimits";
+import { SEARCH_LIMITS } from "@/lib/limits";
 import { alternates, comparisonPages, publishedGuides, shown } from "@/lib/seo/site";
 import { OG_IMAGES } from "@/lib/ogImage";
 
@@ -46,7 +48,7 @@ export default async function LocaleHome({ params, searchParams }: Props) {
   const intro = landingFirst((await searchParams)?.intro, hd.get("referer"), hd.get("x-forwarded-host") ?? hd.get("host"));
   const h = HOME[l];
   const t = T[l];
-  const [{ pages, asOf, source }, guides] = await Promise.all([comparisonPages(), publishedGuides(l)]);
+  const [{ pages, asOf, source }, guides, freeDaily] = await Promise.all([comparisonPages(), publishedGuides(l), accountsConfigured() ? loadFreeLimits().then((x) => x.daily) : SEARCH_LIMITS.free.daily]);
   const gov = pages.find((p) => p.def.id === h.govId);
   const featured = COMPARISONS.filter((d) => d.home?.includes(l) && d.id !== h.govId)
     .concat(COMPARISONS.filter((d) => d.id.startsWith("gov-") && d.id !== h.govId))
@@ -100,7 +102,8 @@ export default async function LocaleHome({ params, searchParams }: Props) {
             <div key={p.name} className="rounded-lg border border-line bg-white p-5">
               <p className="font-semibold">{p.name}</p>
               <p className="mt-1 font-semibold">{p.price}</p>
-              <p className="mt-2 text-sm text-mute">{p.text}</p>
+              <p className="mt-2 text-sm text-mute">{p.text.replace("{n}", String(freeDaily))}</p>
+              {p.soon && <p className="mt-1.5 text-[11.5px] leading-snug text-mute">{p.soon}</p>}
             </div>
           ))}
         </div>

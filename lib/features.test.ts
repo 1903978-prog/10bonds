@@ -83,3 +83,14 @@ describe("exact_year feature", () => {
     expect(plus.length).toBeLessThanOrEqual(7);
   });
 });
+
+describe("plan limitations", () => {
+  it("lists the Free card's blurred charts as a limitation, not as a ticked feature", async () => {
+    const { defaultMatrix, planLines, planLimitLines } = await import("./features");
+    const m = defaultMatrix();
+    const t = PRICING_TEXT.en;
+    expect(planLines(m, "free", "en", t, { daily: 10 })).not.toContain("Charts blurred on Free");
+    if (!m.loss_chart.free) expect(planLimitLines(m, "free", "en")).toEqual(["Charts blurred on Free"]);
+    for (const p of ["plus", "premium", "pro"] as const) expect(planLimitLines(m, p, "en")).toEqual([]);
+  });
+});
