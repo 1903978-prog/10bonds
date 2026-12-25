@@ -73,6 +73,14 @@ export async function loadCreditAnalyses(): Promise<Record<string, CreditRow>> {
   return Object.fromEntries(rows.map((r) => [String(r.isin), toRow(r)]));
 }
 
+/** Only the effective grade per ISIN (two small columns). The bond-table reload needs nothing else; `select *` also pulled the `detail` JSON (~69 MB of ~80 MB per reload, 25 Dec 2026). */
+export async function loadEffectiveGrades(): Promise<Record<string, { effectiveGrade: string | null }>> {
+  const s = await sql();
+  const rows = await s<Raw[]>`select isin, effective_grade from app.bond_credit_analysis where effective_grade is not null`;
+  return Object.fromEntries(rows.map((r) => [String(r.isin), { effectiveGrade: String(r.effective_grade) }]));
+}
+export const effectiveGradesOrNone = () => loadEffectiveGrades().catch((e) => { console.error("[credit]", (e as Error).message); return {} as Record<string, { effectiveGrade: string | null }>; });
+
 export async function loadCreditAnalysis(isin: string): Promise<CreditRow | null> {
   const s = await sql();
   const [r] = await s<Raw[]>`select * from app.bond_credit_analysis where isin = ${isin}`;
