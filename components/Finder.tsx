@@ -49,7 +49,7 @@ import { BondNoteFoot } from "@/components/BondNoteFoot";
 import { isinText, parseGptRatings } from "@/lib/gptRatings";
 import { saveGptRatings, useGptRatings } from "@/lib/gptStore";
 import { GptRate, BR_HEAD, IR_HEAD } from "./GptRate";
-import { formatDate } from "@/lib/formatDate";
+import { formatDate, formatDateTime } from "@/lib/formatDate";
 import { GptCalcAll } from "./GptCalcAll";
 import { Spread, SPREAD_HEAD, SPREAD_NOTE, RiskPayCell, RISKPAY_HEAD, RISKPAY_NOTE } from "./Spread";
 import { couponTypeLabel } from "@/lib/bondFacts";
@@ -1997,6 +1997,8 @@ function dataFacts(data: Response | null, lang: FinderLang, currency: string): s
 function plainDate(iso: string, lang: FinderLang): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
+  // English follows the date rule (CLAUDE.md): "03 Nov 2026, 06:16". The IT/FR/DE pages keep their own month names until Livio decides.
+  if (lang === "en") return formatDateTime(d, "Europe/Rome");
   const loc = { en: "en-GB", it: "it-IT", fr: "fr-FR", de: "de-DE" }[lang] ?? "en-GB";
   return d.toLocaleString(loc, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
 }
