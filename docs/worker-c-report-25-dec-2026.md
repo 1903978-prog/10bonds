@@ -18,3 +18,7 @@ Run it again: `node scripts/e2e-roles.mjs` (needs the local site on :3311 and `s
 ## Passed
 
 Role matrix (visitor, Free, Plus, Premium, Pro, admin, admin 2FA not entered, admin in "view as user"): every `/admin/*` page and `/api/admin/*` route refused for all non-admins (404/redirect, no data); gated bond APIs by plan; export holds only own data; forged cookie and borrowed 2FA cookie give nothing; admin is never charged; Pro checkout only for an approved professional; sign-up, sign-in, wrong password, forgot password (same answer for known and unknown address), sign-out (old cookie dead), double-click on sign-up and sign-in (one account), redeem code race (one winner), sign-up race (one account), no sideways scroll at 390 and 1400 px.
+
+## Note on CI
+
+The first CI run of this branch failed in `lib/setupLock.db.test.ts` ("releases the lock after setup", database lock still held by another session). This branch changes only scripts and this file, so it is an existing timing weakness of that test, not of this change; the other Worker C PRs ran the same database tests and one passed. Not edited here (existing tests are not changed to get green); Livio decides whether a separate fix is wanted.
