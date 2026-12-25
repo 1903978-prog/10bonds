@@ -300,10 +300,11 @@ describe("wiring", () => {
     const { activeActivation, policyHash } = await lib();
     const md = read("docs/livio-asks.md");
     const act = activeActivation(md, policyText);
-    // Either still waiting, or ACTIVE with the approver's name, a date and a real press message id.
+    // Either still waiting, or ACTIVE with the approver's name, a date and the press: a coordinator card's message id, or (Livio,
+    // 21 Dec 2026) the exact label of a one-click GO card pressed in the project session, as release approvals are recorded.
     const row = md.split("\n").find((l) => l.startsWith("| DEL-0001 |")) ?? "";
     const pending = row.includes("| PENDING-GO |");
-    const recorded = /\| Livio, \d{2} [A-Z][a-z]{2} \d{4} \(one-click GO, card press cmsg_[A-Za-z0-9]{20,}\) \| ACTIVE \|$/.test(row);
+    const recorded = /\| Livio, \d{2} [A-Z][a-z]{2} \d{4} \((?:one-click GO, card press cmsg_[A-Za-z0-9]{20,}|one-click GO card in project session: "GO: turn on delegation")\) \| ACTIVE \|$/.test(row);
     expect(pending || recorded).toBe(true);
     if (act) {
       expect(recorded).toBe(true);
