@@ -1,14 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+
+// The browser bar colour follows the theme (it was always light grey). Re-applied after page changes, which can reset it.
+const setBar = (dark: boolean) => document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#121214" : "#f5f5f7");
 
 // Light / dark switch (header). Light is the default; the choice is kept in this browser only (key tb_theme) and applied before first paint by THEME_INIT in app/layout.tsx.
 export default function ThemeToggle() {
   const [dark, setDark] = useState(false);
-  useEffect(() => { setDark(document.documentElement.classList.contains("dark")); }, []);
+  const path = usePathname();
+  useEffect(() => { const d = document.documentElement.classList.contains("dark"); setDark(d); setBar(d); }, [path]);
   function flip() {
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
+    setBar(next);
     try { localStorage.setItem("tb_theme", next ? "dark" : "light"); } catch { /* private mode: the choice lasts until the page closes */ }
   }
   return (
