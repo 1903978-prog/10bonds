@@ -3,6 +3,7 @@ import { setStripeCustomer } from "@/lib/accounts";
 import { currentUser } from "@/lib/currentUser";
 import { siteUrl } from "@/lib/email";
 import { allow } from "@/lib/rateLimit";
+import { customerForUser } from "@/lib/stripeCustomer";
 import { isInterval, isPaidPlan } from "@/lib/plans";
 import { proStatus } from "@/lib/pro";
 import { activePromo } from "@/lib/promoServer";
@@ -31,12 +32,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "You already have a subscription. Change plan on your profile page." }, { status: 409 });
   try {
     const { prices } = await ensureStripePrices();
-    let customer = user.stripeCustomerId;
-    if (!customer) {
-      const c = await stripe("POST", "/customers", { email: user.email, metadata: { user_id: user.id, app: "10bonds" } });
-      customer = c.id as string;
-      await setStripeCustomer(user.id, customer);
-    }
+    // One customer per account, also when the button is clicked twice at once (lib/stripeCustomer.ts).
+    const customer = await customerForUser(user, {
+      create: async (u) => (await stripe("POST", "/customers", { email: u.email, metadata: { user_id: u.id, app: "10bonds" } })).id as string,
+      save: setStripeCustomer,
+    });
     // During the promo the discount is applied by Stripe itself (first period only); promo codes cannot be combined with it.
     const promo = interval === "month" ? await activePromo() : null;
     let coupon: string | null = null;
