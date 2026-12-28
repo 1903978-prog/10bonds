@@ -893,8 +893,16 @@ const toReq = (r: Record<string, unknown>): RefreshRequest => ({
   note: (r.note as string) ?? null,
 });
 
+/** Ends pending/running requests nobody picked up within 24 hours as 'failed' with a note. Returns how many were closed. */
+export async function closeStaleRefreshRequests(sql: (s: TemplateStringsArray, ...v: unknown[]) => PromiseLike<unknown[]>): Promise<number> {
+  const closed = await sql`update app.refresh_requests set status = 'failed', finished_at = now(), note = coalesce(note, 'closed automatically: not picked up within 24 hours') where status in ('pending','running') and requested_at < now() - interval '24 hours' returning id`;
+  return closed.length;
+}
+
 export async function listRefreshRequests(limit = 5): Promise<RefreshRequest[]> {
   const sql = await accountsSql();
+  // Also closed on every admin read (25 Dec 2026): row 1 stayed "pending" since 24 Oct 2026 because the close ran only when someone clicked "refresh".
+  await closeStaleRefreshRequests(sql as never).catch(() => 0);
   const rows = await sql`select * from app.refresh_requests order by id desc limit ${limit}`;
   return rows.map(toReq);
 }
@@ -903,7 +911,7 @@ export async function listRefreshRequests(limit = 5): Promise<RefreshRequest[]> 
 export async function requestRefresh(by: string): Promise<{ request: RefreshRequest; created: boolean }> {
   const sql = await accountsSql();
   // A request nobody picked up for a day is closed as failed (09 Dec 2026): the one from 24 Oct 2026 stayed "pending" for 46 days and, because only one request may be open, blocked every new click.
-  await sql`update app.refresh_requests set status = 'failed', finished_at = now(), note = coalesce(note, 'closed automatically: not picked up within 24 hours') where status in ('pending','running') and requested_at < now() - interval '24 hours'`;
+  await closeStaleRefreshRequests(sql as never);
   const [open] = await sql`select * from app.refresh_requests where status in ('pending','running') order by id desc limit 1`;
   if (open) return { request: toReq(open), created: false };
   const [row] = await sql`insert into app.refresh_requests (requested_by) values (${by}) returning *`;

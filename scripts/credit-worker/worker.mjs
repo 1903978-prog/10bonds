@@ -21,7 +21,7 @@ const OLLAMA = (process.env.OLLAMA_URL ?? "http://127.0.0.1:11434").replace(/\/$
 export const ONLY_MODEL = "qwen3:8b";
 const MODEL = ONLY_MODEL;
 const ID = process.env.WORKER_ID ?? `worker-${hostname().replace(/[^A-Za-z0-9._-]/g, "")}`.slice(0, 60);
-export const WORKER_VERSION = "2026-11-12.2";
+export const WORKER_VERSION = "2026-12-25.1";
 let NET_DIAG = null;
 const IDLE_MS = Number(process.env.IDLE_SECONDS ?? 60) * 1000;
 const MAX_DOCS = Number(process.env.MAX_DOCS ?? 6);
@@ -607,7 +607,7 @@ export function parseJsonReply(text) {
 /** Official-number results join the model's: a worse colour from the model stays; evidence urls must be sources that were retrieved. */
 export function mergeDeterministic(result, det) {
   if (!det) return result;
-  const risks = [...(result.risks ?? [])];
+  const risks = Array.isArray(result.risks) ? [...result.risks] : []; // the model sometimes answers an object or text here: ignore it instead of crashing (4 failed runs in 7 days)
   const sev = { GREY: 0, GREEN: 1, AMBER: 2, RED: 3 };
   for (const d of det.risks) {
     const i = risks.findIndex((r) => r.key === d.key);
@@ -615,7 +615,7 @@ export function mergeDeterministic(result, det) {
     if (i < 0) risks.push(entry);
     else if ((sev[risks[i].color] ?? 0) <= sev[d.color]) risks[i] = { ...entry, explanation: `${d.explanation}${risks[i].explanation ? ` Model note: ${risks[i].explanation}` : ""}`.slice(0, 600) };
   }
-  const metrics = { ...(result.metrics ?? {}) };
+  const metrics = result.metrics && typeof result.metrics === "object" ? { ...result.metrics } : {};
   for (const [k, v] of Object.entries(det.metrics)) if (metrics[k] == null) metrics[k] = v;
   return { ...result, risks, metrics };
 }
