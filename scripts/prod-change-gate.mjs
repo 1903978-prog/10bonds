@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 // Every workflow/script that can change production data must be listed here with the files whose content defines the change.
 export const GUARDED = {
   "db-link-repair": ["scripts/db-link-repair.ts", "scripts/db-link-repair-sql.ts", "lib/dbLinks.ts", "lib/dbLinkRepairSql.ts", ".github/workflows/db-link-repair.yml", "scripts/prod-change-gate.mjs", "scripts/prod-change-claim.mjs", "scripts/accounts-url.mjs", "lib/pgUrl.ts", "vitest.config.ts", "package.json", "package-lock.json"],
+  "drop-bond-prices-daily": ["scripts/drop-bond-prices-daily.ts", ".github/workflows/drop-bond-prices-daily.yml", "scripts/prod-change-gate.mjs", "scripts/prod-change-claim.mjs", "scripts/accounts-url.mjs", "lib/pgUrl.ts", "vitest.config.ts", "package.json", "package-lock.json"],
 };
 const HEADER = ["id", "exact change", "workflow", "code hash", "est. rows", "reversible", "backup + restore evidence", "rollback plan", "approved by / date", "status"];
 

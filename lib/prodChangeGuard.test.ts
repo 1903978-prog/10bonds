@@ -42,6 +42,20 @@ describe("production change gate fails closed", () => {
     expect(y).toContain("group: prod-change");
     expect(y.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n")).not.toContain("--allow-deletes");
   });
+  it("the drop workflow: gate, environment approval, evidence, claim, then the drop, in that order; never cascade", () => {
+    const y = readFileSync(".github/workflows/drop-bond-prices-daily.yml", "utf8");
+    expect(y).not.toMatch(/\$\{\{\s*inputs\.[a-z_]+\s*\}\}"/);
+    const a = y.slice(y.indexOf("  apply:"));
+    expect(a).toContain("environment: production-change");
+    const order = ["prod-change-gate.mjs", "/approvals", "backup.yml", "prod-change-claim.mjs", "drop-bond-prices-daily.ts --apply"].map((t2) => a.indexOf(t2));
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect([...order].sort((x, y2) => x - y2)).toEqual(order);
+    expect(y).toContain("group: prod-change");
+    expect(y).not.toMatch(/schedule:|push:/);
+    const s = readFileSync("scripts/drop-bond-prices-daily.ts", "utf8");
+    expect(s).not.toMatch(/cascade\s*[`'"]/i);
+    expect(s).toContain("GITHUB_REF !== \"refs/heads/main\"");
+  });
   it("the claim step needs both backup and restore freshness and a single-use insert", () => {
     const c = readFileSync("scripts/prod-change-claim.mjs", "utf8");
     for (const t of ["backup_last_ok_at", "backup_restore_test_ok_at", "on conflict (key) do nothing", "GITHUB_RUN_ATTEMPT"]) expect(c).toContain(t);
@@ -69,7 +83,7 @@ const files = (d: string): string[] => readdirSync(d).flatMap((n) => { const p =
 describe("no destructive SQL slips into app or script code", () => {
   const all = ["lib", "scripts", "app"].flatMap(files);
   it("no DROP TABLE/SCHEMA/COLUMN or TRUNCATE (restore scratch script only)", () => {
-    const bad = all.filter((f) => f !== "scripts/backup-accounts.sh" && /\b(drop\s+(table|schema|column)|truncate\s+(table\s+)?(app\.|[a-z_]+\s*[;`'"]))/i.test(readFileSync(f, "utf8")));
+    const bad = all.filter((f) => f !== "scripts/backup-accounts.sh" && f !== "scripts/drop-bond-prices-daily.ts" && /\b(drop\s+(table|schema|column)|truncate\s+(table\s+)?(app\.|[a-z_]+\s*[;`'"]))/i.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);
   });
   it("every DELETE and UPDATE statement has a WHERE", () => {
