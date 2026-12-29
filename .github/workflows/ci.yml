@@ -92,7 +92,10 @@ jobs:
         if: steps.fast.outputs.fast != 'true'
         run: |
           if [ "${{ steps.scope.outputs.full }}" = "true" ]; then npm test
-          else npx vitest run --changed "${{ github.event.pull_request.base.sha }}" --passWithNoTests
+          else
+            npx vitest run --changed "${{ github.event.pull_request.base.sha }}" --passWithNoTests
+            # The database rules read files, not imports, so --changed never picks them: always run them.
+            npx vitest run lib/schemaGuard.test.ts
           fi
       - name: Build
         if: steps.fast.outputs.fast != 'true' && steps.scope.outputs.ui == 'true'
