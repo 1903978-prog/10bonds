@@ -96,3 +96,59 @@ describe("no destructive SQL slips into app or script code", () => {
     expect(bad).toEqual([]);
   });
 });
+
+// Strict, mutation-checked rules for the drop workflow (DEC-0005). `dropProblems` returns what is wrong; the real files must have none,
+// and every mutation below (what a careless edit could do) must be caught.
+const dropProblems = (y: string, s: string): string[] => {
+  const p: string[] = [];
+  const lines = y.split("\n").filter((l) => !l.trim().startsWith("#"));
+  const code = lines.join("\n");
+  const on = code.slice(code.indexOf("\non:") + 1, code.indexOf("\nconcurrency:"));
+  const keys = [...on.matchAll(/^  ([a-z_]+):/gm)].map((m) => m[1]);
+  if (keys.join(",") !== "workflow_dispatch") p.push(`on: must be exactly workflow_dispatch, got ${keys.join(",")}`);
+  if (/^\s*(schedule|push|pull_request\w*|workflow_run|workflow_call):/m.test(on)) p.push("extra trigger");
+  const a = code.slice(code.indexOf("\n  apply:"));
+  if (!/^ {4}if: inputs\.mode == 'apply'$/m.test(a)) p.push("apply job lacks if: inputs.mode == 'apply'");
+  if (!/^ {4}environment: production-change$/m.test(a)) p.push("apply job lacks environment");
+  if ((code.match(/prod-change-gate\.mjs --workflow drop-bond-prices-daily --approval "\$APPROVAL_ID"$/gm) ?? []).length !== 2) p.push("gate must run twice, with nothing appended");
+  if (!/\[ "\$n" -ge 1 \] \|\| \{ echo "BLOCKED: no environment approval recorded for this run"; exit 1; \}$/m.test(a)) p.push("approvals must be -ge 1 and block");
+  if (!/\[ "\$age" -le 93600 \] \|\| \{ echo "BLOCKED: backup older than 26 h"; exit 1; \}$/m.test(a)) p.push("backup limit must be 93600 s and block");
+  if (/\|\|\s*true|continue-on-error|set \+e/.test(code)) p.push("failure is swallowed");
+  if (!/^ {2}group: prod-change$/m.test(code) || !/cancel-in-progress: false/.test(code)) p.push("concurrency");
+  if (!/^const TABLE = "app\.bond_prices_daily";$/m.test(s)) p.push('TABLE must be the literal "app.bond_prices_daily"');
+  if (/process\.env\.[A-Z_]*(TABLE|NAME)/.test(s)) p.push("table name must not come from the environment");
+  if (!s.includes("const unsafe = !before.present || before.rows !== 0 || before.links !== 0 || before.views !== 0;")) p.push("pre-check lost a condition");
+  if (!s.includes("if (inTx.rows !== 0 || inTx.links !== 0 || inTx.views !== 0) throw")) p.push("in-transaction check lost a condition");
+  if (!s.includes('GITHUB_REF !== "refs/heads/main"') || !s.includes("process.env.GITHUB_ACTIONS !== \"true\"")) p.push("apply guard");
+  if (/cascade\s*[`'"]/i.test(s)) p.push("cascade");
+  if ((s.match(/drop table \$\{TABLE\}/g) ?? []).length !== 1) p.push("exactly one drop statement on TABLE");
+  return p;
+};
+describe("drop workflow guard is strict (mutation-checked)", () => {
+  const y = readFileSync(".github/workflows/drop-bond-prices-daily.yml", "utf8");
+  const s = readFileSync("scripts/drop-bond-prices-daily.ts", "utf8");
+  const swap = (src: string, from: string | RegExp, to: string) => { const out = src.replace(from, to); expect(out, `mutation did not apply: ${String(from)}`).not.toBe(src); return out; };
+  it("the real files have no problems", () => expect(dropProblems(y, s)).toEqual([]));
+  const wf: Array<[string, (t: string) => string]> = [
+    ["pull_request trigger added", (t) => swap(t, "on:\n  workflow_dispatch:", "on:\n  pull_request:\n  workflow_dispatch:")],
+    ["schedule added", (t) => swap(t, "on:\n  workflow_dispatch:", "on:\n  schedule:\n    - cron: '0 3 * * *'\n  workflow_dispatch:")],
+    ["backup limit raised", (t) => swap(t, "93600", "9360000")],
+    ["approvals -ge 0", (t) => swap(t, '"$n" -ge 1', '"$n" -ge 0')],
+    ["|| true on the gate call", (t) => swap(t, /(--approval "\$APPROVAL_ID")\n/, '$1 || true\n')],
+    ["apply job runs on check", (t) => swap(t, "    if: inputs.mode == 'apply'\n", "")],
+    ["environment click removed", (t) => swap(t, "    environment: production-change\n", "")],
+    ["concurrency cancels", (t) => swap(t, "cancel-in-progress: false", "cancel-in-progress: true")],
+  ];
+  for (const [name, f] of wf) it(`workflow mutation is caught: ${name}`, () => expect(dropProblems(f(y), s).length).toBeGreaterThan(0));
+  const sc: Array<[string, (t: string) => string]> = [
+    ["rows guard removed (pre-check)", (t) => swap(t, "before.rows !== 0 || ", "")],
+    ["views guard removed (pre-check)", (t) => swap(t, " || before.views !== 0;", ";")],
+    ["links guard removed (in transaction)", (t) => swap(t, "inTx.links !== 0 || ", "")],
+    ["rows guard removed (in transaction)", (t) => swap(t, "inTx.rows !== 0 || ", "")],
+    ["table name from the environment", (t) => swap(t, 'const TABLE = "app.bond_prices_daily";', 'const TABLE = process.env.DROP_TABLE ?? "app.bond_prices_daily";')],
+    ["another table", (t) => swap(t, 'const TABLE = "app.bond_prices_daily";', 'const TABLE = "app.users";')],
+    ["cascade added", (t) => swap(t, "drop table ${TABLE}`", "drop table ${TABLE} cascade`")],
+    ["main-only guard removed", (t) => swap(t, 'process.env.GITHUB_REF !== "refs/heads/main" || ', "")],
+  ];
+  for (const [name, f] of sc) it(`script mutation is caught: ${name}`, () => expect(dropProblems(y, f(s)).length).toBeGreaterThan(0));
+});
