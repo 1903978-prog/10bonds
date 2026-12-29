@@ -280,7 +280,7 @@ const curveAt = (end: [number, number], u: number) => {
   return [end[0] * u, k] as const;
 };
 
-export function MultiYearScreen({ sub, subShort, insightShort, yLabel, xLabel, insightK, insight }: { sub: string; subShort: string; insightShort: string; yLabel: string; xLabel: string; insightK: string; insight: string }) {
+export function MultiYearScreen({ example, sub, subShort, insightShort, yLabel, xLabel, insightK, insight }: { example: string; sub: string; subShort: string; insightShort: string; yLabel: string; xLabel: string; insightK: string; insight: string }) {
   const [box, size] = useBoxSize<HTMLDivElement>({ w: 600, h: 300 }, { w: 200, h: 120 });
   const narrow = size.w < 520;
   const F = narrow ? 12 : 12;
@@ -309,7 +309,7 @@ export function MultiYearScreen({ sub, subShort, insightShort, yLabel, xLabel, i
         </svg>
       </div>
       <div className="mt-2 shrink-0 rounded-[10px] bg-[#EDF6F1] px-3 py-2 text-[12px] leading-snug text-[#132D3B] sm:text-[13px]">
-        <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#127052]">{insightK}</span>
+        <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#127052]">{insightK} · {example}</span>
         <span className="sm:hidden">{insightShort}</span><span className="hidden sm:inline">{insight}</span>
       </div>
     </div>
@@ -332,7 +332,7 @@ const HEAT_SAMPLE: HeatMap = {
 // Phones get the sample without its emptiest rows and columns, so the small picture is not a field of grey "n/a" cells (audit, 19 Dec 2026).
 const HEAT_SAMPLE_PHONE = trimHeatMap(HEAT_SAMPLE);
 
-export function HeatMapScreen({ sub, subShort, insightShort, insightK, insight, retLabel, yrs, legend }: { sub: string; subShort: string; insightShort: string; insightK: string; insight: string; retLabel: string; yrs: string; legend?: { loss: string; best: string } }) {
+export function HeatMapScreen({ example, sub, subShort, insightShort, insightK, insight, retLabel, yrs, legend }: { example: string; sub: string; subShort: string; insightShort: string; insightK: string; insight: string; retLabel: string; yrs: string; legend?: { loss: string; best: string } }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p className="hidden text-[13px] text-[#52666F] sm:block sm:text-[14px]"><span className="sm:hidden">{subShort}</span><span className="hidden sm:inline">{sub}</span></p>
@@ -342,7 +342,7 @@ export function HeatMapScreen({ sub, subShort, insightShort, insightK, insight, 
         <div className="hidden h-full sm:block"><HeatMapChart plain map={HEAT_SAMPLE} method="m1" onMethod={() => {}} retLabel={retLabel} yearsLabel={yrs} blacklist={false} onBlacklist={() => {}} legend={legend} /></div>
       </div>
       <div className="mt-2 shrink-0 rounded-[10px] bg-[#EDF6F1] px-3 py-2 text-[12px] leading-snug text-[#132D3B] sm:text-[13px]">
-        <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#127052]">{insightK}</span>
+        <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#127052]">{insightK} · {example}</span>
         <span className="sm:hidden">{insightShort}</span><span className="hidden sm:inline">{insight}</span>
       </div>
     </div>

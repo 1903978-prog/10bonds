@@ -16,6 +16,12 @@ describe("bond calculator", () => {
       expect(r.netYtm).toBeCloseTo(3, 6);
     }
   });
+  it("accrued interest paid to the seller is not taxed again in the first coupon", () => {
+    const on = bondYield({ price: 100, coupon: 5, frequency: 1, maturity: "2027-06-01", settlement: "2026-06-01", taxRate: 26 });
+    const after = bondYield({ price: 100, coupon: 5, frequency: 1, maturity: "2027-06-01", settlement: "2026-06-02", taxRate: 26 });
+    expect(on.netYtm).toBeCloseTo(3.7, 2);
+    expect(after.netYtm).toBeCloseTo(3.7, 1);
+  });
   it("tax at 12.5% on a par bond takes 12.5% of the yield", () => {
     const r = bondYield({ price: 100, coupon: 4, frequency: 1, maturity: "2031-06-01", settlement: "2026-06-01", taxRate: 12.5 });
     expect(r.netYtm).toBeCloseTo(3.5, 1);
