@@ -69,6 +69,14 @@ export default function AdminPanel() {
     <div className="space-y-6">
       <h1 className="text-[32px] font-semibold tracking-tight">Admin</h1>
       <p className="-mt-4 text-sm text-mute">Only you can see this page. Every admin page is listed below.</p>
+      <div className="flex flex-wrap gap-3" data-testid="admin-downloads">
+        {([["/api/admin/download/code", "</>", "↓ Download code"], ["/api/admin/download/db", "⛁", "↓ Download DB"]] as const).map(([href, icon, label]) => (
+          <a key={href} href={href} download className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium hover:border-ink">
+            <span aria-hidden="true">{icon}</span>
+            {label}
+          </a>
+        ))}
+      </div>
       <nav aria-label="Admin pages" data-testid="admin-index" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ADMIN_PAGES.map((p) => (
           <Link key={p.href} href={p.href} className="rounded-lg border border-line bg-white p-4 hover:border-ink">
