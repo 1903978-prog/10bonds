@@ -28,3 +28,5 @@ After the drop, edit the wording in `docs/fk-register.md` (counts 83 to 82 produ
 
 ## Risk
 Very low: empty, unused, no dependents, `DROP` without CASCADE fails safely. Cost: one workflow run, no Neon extra branches.
+
+_29 Dec 2026: the drop workflow is in PR 615; nothing is dropped until its own approval record, backup, production-change click and claim exist._

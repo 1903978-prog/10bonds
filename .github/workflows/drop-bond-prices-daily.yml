@@ -1,0 +1,112 @@
+# Drops the empty, unused table app.bond_prices_daily (DEC-0005). MANUAL ONLY: no schedule, no push trigger. INERT until Livio's own exact-SHA GO is recorded
+# as an APPROVED CHG row in docs/livio-asks.md (bound to the code hash printed by `node scripts/prod-change-gate.mjs --workflow drop-bond-prices-daily --hash`).
+#   mode=check  (default) read-only: rows, foreign keys, views, table count. Nothing is written.
+#   mode=apply  gate + environment click + fresh backup and restore test + single-use claim, then the drop in ONE transaction (no cascade).
+name: Drop bond_prices_daily (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check (read-only) or apply (drop the table)"
+        type: choice
+        options: [check, apply]
+        default: check
+      approval_id:
+        description: "apply only: approval ID (CHG-0000) recorded as APPROVED in docs/livio-asks.md for this exact code"
+        type: string
+        required: false
+concurrency:
+  group: prod-change
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  precheck:
+    # No secrets here. An unapproved apply fails in this job, before any environment approval is requested.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MODE: ${{ inputs.mode }}
+      APPROVAL_ID: ${{ inputs.approval_id }}
+      RUN_ATTEMPT: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate inputs and recorded approval (read from origin/main)
+        run: |
+          case "$MODE" in check|apply) ;; *) echo "BLOCKED: bad mode"; exit 1;; esac
+          if [ "$MODE" = "apply" ]; then
+            [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "BLOCKED: production changes run only from main"; exit 1; }
+            [ "$RUN_ATTEMPT" = "1" ] || { echo "BLOCKED: a rerun cannot reuse an approval"; exit 1; }
+            node scripts/prod-change-gate.mjs --workflow drop-bond-prices-daily --approval "$APPROVAL_ID"
+          fi
+  check:
+    needs: precheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci   # no secrets in this step
+      - run: git rev-parse HEAD
+      - name: Read-only check
+        env:
+          ACCOUNTS_DATABASE_URL: ${{ secrets.ACCOUNTS_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          export REPAIR_DATABASE_URL="$(node scripts/accounts-url.mjs)"
+          echo "::add-mask::$REPAIR_DATABASE_URL"
+          echo "::add-mask::$(node -e 'console.log(new URL(process.argv[1]).host)' "$REPAIR_DATABASE_URL")"
+          npx vite-node -c vitest.config.ts scripts/drop-bond-prices-daily.ts
+  apply:
+    if: inputs.mode == 'apply'
+    needs: [precheck, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Required reviewer on this environment = the independent approval click (Settings > Environments > production-change).
+    environment: production-change
+    env:
+      APPROVAL_ID: ${{ inputs.approval_id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci   # no secrets in this step
+      - name: Recorded approval matches this exact code
+        run: node scripts/prod-change-gate.mjs --workflow drop-bond-prices-daily --approval "$APPROVAL_ID"
+      - name: Independent approval evidence (a recorded reviewer click on this run)
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq '[.[] | select(.state=="approved" and .user.login=="1903978-prog")] | length')
+          echo "approvals recorded by GitHub for this run: $n"
+          [ "$n" -ge 1 ] || { echo "BLOCKED: no environment approval recorded for this run"; exit 1; }
+      - name: Newest successful backup run (GitHub record, includes the restore test) is under 26 h old
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "BLOCKED: production changes run only from main"; exit 1; }
+          last=$(gh run list -R "$GITHUB_REPOSITORY" -w backup.yml --status success --limit 1 --json createdAt -q '.[0].createdAt')
+          [ -n "$last" ] || { echo "BLOCKED: no successful backup run"; exit 1; }
+          age=$(( $(date +%s) - $(date -d "$last" +%s) )); echo "backup run age: $((age/60)) min"
+          [ "$age" -le 93600 ] || { echo "BLOCKED: backup older than 26 h"; exit 1; }
+      - name: Fresh backup + restore test, then claim the approval (single-use)
+        env:
+          ACCOUNTS_DATABASE_URL: ${{ secrets.ACCOUNTS_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          export REPAIR_DATABASE_URL="$(node scripts/accounts-url.mjs)"
+          echo "::add-mask::$REPAIR_DATABASE_URL"
+          echo "::add-mask::$(node -e 'console.log(new URL(process.argv[1]).host)' "$REPAIR_DATABASE_URL")"
+          REPAIR_DATABASE_URL="$REPAIR_DATABASE_URL" node scripts/prod-change-claim.mjs
+      - name: Drop the table (one transaction, no cascade)
+        env:
+          ACCOUNTS_DATABASE_URL: ${{ secrets.ACCOUNTS_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          export REPAIR_DATABASE_URL="$(node scripts/accounts-url.mjs)"
+          echo "::add-mask::$REPAIR_DATABASE_URL"
+          echo "::add-mask::$(node -e 'console.log(new URL(process.argv[1]).host)' "$REPAIR_DATABASE_URL")"
+          npx vite-node -c vitest.config.ts scripts/drop-bond-prices-daily.ts --apply
