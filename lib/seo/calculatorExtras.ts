@@ -101,7 +101,7 @@ export const CALC_EXTRA_HTML: Record<CalcLocale, string> = {
 <h3>Does the calculator work for Treasury notes, gilts, Bunds and BTPs?</h3>
 <p>Yes, for any fixed-coupon bond: enter its price, coupon, payment frequency and maturity. Use the example buttons to start with typical conventions, then replace the numbers with your bond's.</p>
 <h3>How is yield after tax calculated?</h3>
-<p>Each coupon is reduced by the tax rate you type, and at maturity a gain over the purchase price is taxed at the same rate. Losses are not offset. The result is an estimate, not tax advice.</p>
+<p>Each coupon is reduced by the tax rate you type (the first one only on the interest earned while you hold the bond), and at maturity a gain over the purchase price is taxed at the same rate. Losses are not offset. The result is an estimate, not tax advice.</p>
 <h3>Is my data stored?</h3>
 <p>No. The calculation runs in your browser. The only trace is the address of the page, which holds your inputs so you can share or bookmark a result.</p>
 <h2 id="related">Related guides</h2>

@@ -145,7 +145,7 @@ ${note}`,
 <h2 id="model">The simple model</h2>
 <p>The calculator uses the plainest version that is still useful:</p>
 <ul>
-<li>each coupon is reduced by the tax rate you enter when it is paid;</li>
+<li>each coupon is reduced by the tax rate you enter when it is paid (the first one only on the interest earned while you hold the bond);</li>
 <li>at maturity, if you bought below 100, the difference (100 minus the purchase price) is taxed at the same rate;</li>
 <li>a loss, if you bought above 100, is not offset against anything.</li>
 </ul>

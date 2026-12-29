@@ -2,7 +2,7 @@
 // Conventions (kept simple and stated on the page): coupons on the maturity day's anniversaries, ACT/ACT time in years,
 // accrued interest added to the clean price. The yield is the quoted (street) convention: the yield per coupon period
 // times the coupons per year, so a bond bought at par on a coupon date yields exactly its coupon. Tax: coupons are taxed at the chosen
-// rate when paid; at maturity the gain (100 - clean price) is taxed at the same rate when positive. Losses are
+// rate when paid (the first one less the accrued interest the buyer paid); at maturity the gain (100 - clean price) is taxed at the same rate when positive. Losses are
 // not offset (they could be against other gains, which the calculator cannot know).
 
 export type BondInput = {

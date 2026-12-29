@@ -53,10 +53,13 @@ export async function POST(req: Request) {
     }
     // One payable checkout per account: one at a time, ask Stripe (the webhook may not be stored yet), close older open ones.
     const session = await serialByKey(`checkout:${user.id}`, async () => {
+      // Close first, look for a subscription second: a payment finishing in between is then still seen.
+      const open = await stripe("GET", "/checkout/sessions", { customer, status: "open", limit: 100 });
+      let expireError: unknown;
+      for (const o of open.data as { id: string }[]) await stripe("POST", `/checkout/sessions/${o.id}/expire`).catch((e) => { expireError = e; });
       const subs = await stripe("GET", "/subscriptions", { customer, status: "all", limit: 100 });
       if ((subs.data as { status: string }[]).some((x) => ["active", "trialing", "past_due"].includes(x.status))) return null;
-      const open = await stripe("GET", "/checkout/sessions", { customer, status: "open", limit: 100 });
-      for (const o of open.data as { id: string }[]) await stripe("POST", `/checkout/sessions/${o.id}/expire`);
+      if (expireError) throw expireError; // an older page may still be payable: do not open another
       return stripe("POST", "/checkout/sessions", {
         mode: "subscription",
         customer,
