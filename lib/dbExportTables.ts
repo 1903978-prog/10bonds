@@ -21,9 +21,15 @@ async function* schemaFiles(sql: Sql, schema: string): AsyncGenerator<ExportFile
       chunks: async function* () {
         yield "\uFEFF" + csvLine(columns);
         const open = columns.includes("key") ? sql`where "key"::text !~* ${PRIVATE_KEY.source}` : sql``;
-        for await (const rows of sql`select ${sql(columns)} from ${sql(`${schema}.${table}`)} ${open}`.cursor(500)) {
+        // Plain FETCH statements, not the library's cursor iterator: that one ends quietly when the connection drops, which would
+        // leave a table cut short in a zip that looks complete. A dropped connection makes the next FETCH fail instead.
+        await sql`declare export_rows no scroll cursor for select ${sql(columns)} from ${sql(`${schema}.${table}`)} ${open}`;
+        for (;;) {
+          const rows = await sql`fetch 500 from export_rows`;
+          if (!rows.length) break;
           yield rows.map((r) => csvLine(columns.map((c) => r[c]))).join("");
         }
+        await sql`close export_rows`;
       },
     };
   }
@@ -39,7 +45,7 @@ export async function* databaseFiles(env: NodeJS.ProcessEnv = process.env): Asyn
   for (const [schema, url] of sources) {
     const sql = open(url);
     try {
-      // one snapshot per database, so linked tables agree with each other; a stuck download is cut off by the database
+      // one snapshot per database, so linked tables agree with each other; a download stuck between reads is cut off by the database
       await sql`begin isolation level repeatable read read only`;
       await sql`set local idle_in_transaction_session_timeout = '5min'`;
       yield* schemaFiles(sql, schema);

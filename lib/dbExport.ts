@@ -17,7 +17,7 @@ export function csvCell(v: unknown): string {
   let s = v instanceof Date ? (Number.isNaN(v.getTime()) ? "" : v.toISOString()) : Buffer.isBuffer(v) ? v.toString("base64") : typeof v === "object" ? JSON.stringify(v) : String(v);
   // A spreadsheet would run text starting like a formula (some of it is typed by the public): an apostrophe keeps it as text.
   if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s)) s = `'${s}`;
-  return /[",\r\n]/.test(s) || s === "" ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",;\r\n]/.test(s) || s === "" ? `"${s.replace(/"/g, '""')}"` : s;
 }
 export const csvLine = (cells: unknown[]) => cells.map(csvCell).join(",") + "\r\n";
 

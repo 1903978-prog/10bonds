@@ -7,18 +7,20 @@ import { databaseFiles } from "@/lib/dbExportTables";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-let running = false; // one export at a time: each one reads the whole database
+let running = 0; // one export at a time (each reads the whole database): the number of the one running, 0 = none
+let started = 0;
 
 export async function GET() {
   if (!(await canDownload())) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (running) return NextResponse.json({ error: "A database download is already running. Try again when it has finished." }, { status: 429 });
-  running = true;
+  const mine = (running = ++started);
+  const release = () => { if (running === mine) running = 0; }; // a late close never frees a newer download's turn
   // A failure part-way breaks the download (the browser reports it failed), never a file that looks complete.
   const stream = Readable.from(zipStream(databaseFiles()), { objectMode: false });
   // A download that stalls must not block the next one for ever.
-  const limit = setTimeout(() => stream.destroy(new Error("took longer than 20 minutes")), 20 * 60_000);
+  const limit = setTimeout(() => { release(); stream.destroy(new Error("took longer than 20 minutes")); }, 20 * 60_000);
   limit.unref();
-  stream.on("close", () => { clearTimeout(limit); running = false; });
+  stream.on("close", () => { clearTimeout(limit); release(); });
   console.log("[db-download] started by the admin");
   stream.on("error", (e) => console.error("[db-download] failed:", e.message));
   const stamp = new Date().toISOString().slice(2, 10).replace(/-/g, "");
