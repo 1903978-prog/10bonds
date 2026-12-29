@@ -34,6 +34,7 @@ From a terminal instead: `flyctl releases -a 10bonds --image` then `flyctl deplo
 - The admin's two-factor key is stored encrypted with a key derived from `SESSION_SECRET` (Fly secret), so a backup
   alone does not reveal it. Do not change `SESSION_SECRET`: everyone would be signed out and the admin would need a
   backup code to sign in and set two-factor up again.
+- Admin page, **Download DB**: a one-off data copy (one CSV per table) without passwords, two-step codes, access tokens, secret settings and promo codes. It is not a restore file and does not replace a backup. **Download code** gives the zip of the running commit.
 
 ## Data watch
 `.github/workflows/data-watch.yml` runs every morning (07:30 UTC) and reads `/api/health/data` and
