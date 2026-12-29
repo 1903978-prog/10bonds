@@ -37,7 +37,7 @@ export const SEED_GUIDES_CALC: SeedGuide[] = [
 <h2 id="esempio">Un esempio</h2>
 <p>Un titolo con cedola annua del 3%, cinque anni alla scadenza, comprato a 95. Ogni anno incassi 3 ogni 100; alla fine ti restituiscono 100, cinque punti più di quanto hai speso. Il rendimento a scadenza è del <strong>4,13%</strong> annuo, il corrente del 3,16%. La differenza è lo sconto che recuperi a scadenza, spalmato sugli anni. A 100 i due numeri coinciderebbero, al 3%.</p>
 <h2 id="lordo-netto">Dal lordo al netto</h2>
-<p>Scrivi la tua aliquota nel campo apposito: ogni cedola viene ridotta e il guadagno a scadenza (100 meno il prezzo di acquisto) è tassato con la stessa aliquota. Con il 26% l'esempio sopra scende al 3,07%, con il 12,5% al 3,62%. Quale aliquota si applichi al tuo caso lo dice la fonte ufficiale, non questa pagina: per i dettagli vedi <a href="/it/guide/rendimento-netto-obbligazioni">rendimento netto delle obbligazioni</a>.</p>
+<p>Scrivi la tua aliquota nel campo apposito: ogni cedola viene ridotta (la prima solo sugli interessi maturati da quando possiedi il titolo) e il guadagno a scadenza (100 meno il prezzo di acquisto) è tassato con la stessa aliquota. Con il 26% l'esempio sopra scende al 3,07%, con il 12,5% al 3,62%. Quale aliquota si applichi al tuo caso lo dice la fonte ufficiale, non questa pagina: per i dettagli vedi <a href="/it/guide/rendimento-netto-obbligazioni">rendimento netto delle obbligazioni</a>.</p>
 <h2 id="limiti">I limiti del calcolo</h2>
 <ul>
 <li>Il rendimento a scadenza presume che tu tenga il titolo fino alla fine e che l'emittente paghi tutto. Non misura il rischio di credito.</li>
@@ -109,7 +109,7 @@ ${notaIt}`,
 <p><strong>In breve:</strong> il rendimento che leggi sui listini è lordo, cioè quello di un mondo senza fisco. Il netto è ciò che resta dopo le tasse su cedole e su un eventuale guadagno a scadenza. Due titoli con lo stesso lordo possono lasciarti in tasca cifre diverse, e per questo la riga delle tasse in un calcolatore non è un soprammobile.</p>
 <h2 id="modello">Il modello semplice</h2>
 <ul>
-<li>ogni cedola è ridotta dell'aliquota che scegli, nel giorno in cui viene pagata;</li>
+<li>ogni cedola è ridotta dell'aliquota che scegli, nel giorno in cui viene pagata (la prima solo sugli interessi maturati da quando possiedi il titolo);</li>
 <li>a scadenza, se hai comprato sotto 100, la differenza tra 100 e il prezzo di acquisto è tassata con la stessa aliquota;</li>
 <li>una minusvalenza, se hai comprato sopra 100, non viene compensata con nulla: dipende da altri tuoi redditi, che un calcolatore non può conoscere.</li>
 </ul>
@@ -199,7 +199,7 @@ ${notaIt}`,
 <h2 id="exemple">Un exemple</h2>
 <p>Une obligation à coupon annuel de 3 %, cinq ans à courir, achetée 95. Chaque année vous touchez 3 pour 100 ; à la fin on vous rend 100, cinq points de plus que ce que vous avez payé. Le rendement actuariel est de <strong>4,13 %</strong> par an, le rendement courant de 3,16 %. L'écart est la décote récupérée à l'échéance, étalée sur les années. À 100, les deux chiffres seraient égaux, à 3 %.</p>
 <h2 id="brut-net">Du brut au net</h2>
-<p>Saisissez votre taux d'imposition : chaque coupon est réduit et le gain à l'échéance (100 moins le prix d'achat) est imposé au même taux. Avec 26 %, l'exemple tombe à 3,07 % ; avec 12,5 %, à 3,62 %. Le taux applicable à votre cas dépend de la source officielle, pas de cette page : voir <a href="/fr/guides/rendement-net-obligation">rendement net d'une obligation</a>.</p>
+<p>Saisissez votre taux d'imposition : chaque coupon est réduit (le premier seulement sur les intérêts acquis depuis votre achat) et le gain à l'échéance (100 moins le prix d'achat) est imposé au même taux. Avec 26 %, l'exemple tombe à 3,07 % ; avec 12,5 %, à 3,62 %. Le taux applicable à votre cas dépend de la source officielle, pas de cette page : voir <a href="/fr/guides/rendement-net-obligation">rendement net d'une obligation</a>.</p>
 <h2 id="limites">Les limites</h2>
 <ul>
 <li>Le rendement actuariel suppose que vous gardez le titre jusqu'au bout et que l'émetteur paie tout. Il ne mesure pas le risque de crédit.</li>
@@ -315,7 +315,7 @@ ${notaFr}`,
 <h2 id="beispiel">Ein Beispiel</h2>
 <p>Eine Anleihe mit 3 % Jahreskupon, fünf Jahre Laufzeit, gekauft zu 95. Jedes Jahr fließen 3 je 100; am Ende gibt es 100 zurück, fünf Punkte mehr, als Sie bezahlt haben. Die Rendite bis Fälligkeit beträgt <strong>4,13 %</strong> pro Jahr, die laufende Rendite 3,16 %. Die Lücke ist der Abschlag, den Sie bei Fälligkeit einstreichen, auf die Jahre verteilt. Bei einem Kurs von 100 wären beide Zahlen gleich, nämlich 3 %.</p>
 <h2 id="steuern">Von brutto zu netto</h2>
-<p>Tragen Sie Ihren Steuersatz ein: Jeder Kupon wird gekürzt, der Kursgewinn bei Fälligkeit (100 minus Kaufkurs) wird mit demselben Satz besteuert. Bei 26 % fällt das Beispiel auf 3,07 %, bei 12,5 % auf 3,62 %. Welcher Satz für Sie gilt, sagt die offizielle Quelle, nicht diese Seite: siehe <a href="/de/ratgeber/anleihe-rendite-nach-steuern">Anleihe-Rendite nach Steuern</a>.</p>
+<p>Tragen Sie Ihren Steuersatz ein: Jeder Kupon wird gekürzt (der erste nur auf die seit Ihrem Kauf angefallenen Zinsen), der Kursgewinn bei Fälligkeit (100 minus Kaufkurs) wird mit demselben Satz besteuert. Bei 26 % fällt das Beispiel auf 3,07 %, bei 12,5 % auf 3,62 %. Welcher Satz für Sie gilt, sagt die offizielle Quelle, nicht diese Seite: siehe <a href="/de/ratgeber/anleihe-rendite-nach-steuern">Anleihe-Rendite nach Steuern</a>.</p>
 <h2 id="grenzen">Die Grenzen</h2>
 <ul>
 <li>Die Rendite bis Fälligkeit unterstellt, dass Sie die Anleihe bis zum Ende halten und der Emittent alles zahlt. Das Kreditrisiko misst sie nicht.</li>
