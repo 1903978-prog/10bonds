@@ -1,7 +1,7 @@
 // Every table of the accounts schema "app", plus the public bond copy, each as a CSV file. Read only.
 import postgres from "postgres";
 import { accountsUrl, cleanPgUrl } from "./pgUrl";
-import { csvLine, PRIVATE_COLUMN, type ExportFile } from "./dbExport";
+import { csvLine, PRIVATE_COLUMN, PRIVATE_KEY, PRIVATE_TABLE_COLUMNS, type ExportFile } from "./dbExport";
 
 type Sql = ReturnType<typeof postgres>;
 
@@ -13,14 +13,15 @@ async function* schemaFiles(sql: Sql, schema: string): AsyncGenerator<ExportFile
   const tables = new Map<string, string[]>();
   for (const r of cols) {
     if (!tables.has(r.t)) tables.set(r.t, []);
-    if (!PRIVATE_COLUMN.test(r.c)) tables.get(r.t)!.push(r.c);
+    if (!PRIVATE_COLUMN.test(r.c) && !PRIVATE_TABLE_COLUMNS[`${schema}.${r.t}`]?.includes(r.c)) tables.get(r.t)!.push(r.c);
   }
   for (const [table, columns] of tables) {
     yield {
       name: `${schema}.${table}.csv`,
       chunks: async function* () {
         yield "\uFEFF" + csvLine(columns);
-        for await (const rows of sql`select ${sql(columns)} from ${sql(`${schema}.${table}`)}`.cursor(500)) {
+        const open = columns.includes("key") ? sql`where "key"::text !~* ${PRIVATE_KEY.source}` : sql``;
+        for await (const rows of sql`select ${sql(columns)} from ${sql(`${schema}.${table}`)} ${open}`.cursor(500)) {
           yield rows.map((r) => csvLine(columns.map((c) => r[c]))).join("");
         }
       },
@@ -34,10 +35,13 @@ export async function* databaseFiles(env: NodeJS.ProcessEnv = process.env): Asyn
   const open = (url: string) => postgres(url, { ssl: url.includes("localhost") ? false : "require", max: 1, prepare: false, onnotice: () => {} });
   const sources: [string, string][] = [["app", accountsUrl(accounts, env.DATABASE_URL)]];
   if (env.DATABASE_URL) sources.push(["public", cleanPgUrl(env.DATABASE_URL)]);
-  yield { name: "README.txt", chunks: async function* () { yield `10BONDS database, ${new Date().toISOString()}\r\nOne CSV file per table. Passwords, two-step codes and access tokens are left out, so this is a data copy, not a restore file.\r\n`; } };
+  yield { name: "README.txt", chunks: async function* () { yield `10BONDS database, ${new Date().toISOString()}\r\nOne CSV file per table. Passwords, two-step codes, access tokens, secret settings and promo codes are left out, so this is a data copy, not a restore file.\r\n`; } };
   for (const [schema, url] of sources) {
     const sql = open(url);
     try {
+      // one snapshot per database, so linked tables agree with each other; a stuck download is cut off by the database
+      await sql`begin isolation level repeatable read read only`;
+      await sql`set local idle_in_transaction_session_timeout = '5min'`;
       yield* schemaFiles(sql, schema);
     } finally {
       await sql.end({ timeout: 5 });

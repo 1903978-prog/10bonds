@@ -15,7 +15,11 @@ export async function GET() {
   running = true;
   // A failure part-way breaks the download (the browser reports it failed), never a file that looks complete.
   const stream = Readable.from(zipStream(databaseFiles()), { objectMode: false });
-  stream.on("close", () => { running = false; });
+  // A download that stalls must not block the next one for ever.
+  const limit = setTimeout(() => stream.destroy(new Error("took longer than 20 minutes")), 20 * 60_000);
+  limit.unref();
+  stream.on("close", () => { clearTimeout(limit); running = false; });
+  console.log("[db-download] started by the admin");
   stream.on("error", (e) => console.error("[db-download] failed:", e.message));
   const stamp = new Date().toISOString().slice(2, 10).replace(/-/g, "");
   return new Response(Readable.toWeb(stream) as ReadableStream, {

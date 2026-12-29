@@ -5,11 +5,18 @@ import { pipeline, Readable } from "node:stream";
 /** Sign-in secrets are never put in the download: password hashes, two-step codes and access tokens. */
 export const PRIVATE_COLUMN = /^(password_hash|totp_secret|totp_pending_secret|totp_backup|token_hash)$|secret|(^|_)token$/i;
 
+/** Settings are stored as key/value rows, so a secret there is found by the row's key (e.g. stripe_webhook_secret_live, seo linkedin_token). */
+export const PRIVATE_KEY = /secret|token|password|credential|api_?key/i;
+/** Unused codes still give free days or discounts, so the codes themselves stay out. */
+export const PRIVATE_TABLE_COLUMNS: Record<string, string[]> = { "app.trial_codes": ["code"], "app.discount_codes": ["code"] };
+
 export type ExportFile = { name: string; chunks: () => AsyncIterable<string> };
 
 export function csvCell(v: unknown): string {
   if (v === null || v === undefined) return "";
-  const s = v instanceof Date ? v.toISOString() : Buffer.isBuffer(v) ? v.toString("base64") : typeof v === "object" ? JSON.stringify(v) : String(v);
+  let s = v instanceof Date ? (Number.isNaN(v.getTime()) ? "" : v.toISOString()) : Buffer.isBuffer(v) ? v.toString("base64") : typeof v === "object" ? JSON.stringify(v) : String(v);
+  // A spreadsheet would run text starting like a formula (some of it is typed by the public): an apostrophe keeps it as text.
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) || s === "" ? `"${s.replace(/"/g, '""')}"` : s;
 }
 export const csvLine = (cells: unknown[]) => cells.map(csvCell).join(",") + "\r\n";
@@ -31,7 +38,7 @@ export async function* zipStream(files: AsyncIterable<ExportFile>, now = new Dat
     yield out(Buffer.concat([u32(0x04034b50), u16(20), flags, method, time, date, u32(0), u32(0), u32(0), u16(name.length), u16(0), name]));
     let crc = 0, size = 0, packed = 0;
     const source = Readable.from((async function* () {
-      for await (const text of file.chunks()) { const b = Buffer.from(text); crc = crc32(b, crc); size += b.length; yield b; }
+      for await (const text of file.chunks()) { const b = Buffer.from(text); crc = crc32(b, crc); size += b.length; if (size > 0xffffffff) throw new Error("a table is larger than 4 GB"); yield b; }
     })(), { objectMode: false });
     const deflate = createDeflateRaw();
     pipeline(source, deflate, () => {}); // an error destroys `deflate`, so the loop below throws it

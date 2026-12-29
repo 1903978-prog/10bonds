@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { inflateRawSync, crc32 } from "node:zlib";
-import { csvCell, PRIVATE_COLUMN, zipStream, type ExportFile } from "./dbExport";
+import { csvCell, PRIVATE_COLUMN, PRIVATE_KEY, zipStream, type ExportFile } from "./dbExport";
 
 async function read(files: ExportFile[]) {
   const parts: Buffer[] = [];
@@ -37,6 +37,13 @@ describe("database download", () => {
   it("leaves sign-in secrets out and keeps ordinary columns", () => {
     for (const c of ["password_hash", "totp_secret", "totp_pending_secret", "totp_backup", "token_hash"]) expect(PRIVATE_COLUMN.test(c)).toBe(true);
     for (const c of ["email", "tokens_in", "tokens_out", "result_hash", "totp_enabled_at", "code"]) expect(PRIVATE_COLUMN.test(c)).toBe(false);
+  });
+  it("leaves secret settings out by their key", () => {
+    for (const k of ["stripe_webhook_secret_live", "stripe_webhook_secret_test", "seo_linkedin_token"]) expect(PRIVATE_KEY.test(k)).toBe(true);
+    for (const k of ["price_history_since", "best_bonds_caps", "seo_listing_done"]) expect(PRIVATE_KEY.test(k)).toBe(false);
+  });
+  it("keeps spreadsheet formulas as text and numbers as numbers", () => {
+    expect([csvCell("=1+1"), csvCell("@x"), csvCell("-0.45"), csvCell(-3)]).toEqual(["'=1+1", "'@x", "-0.45", "-3"]);
   });
   it("quotes CSV cells", () => {
     expect([csvCell(null), csvCell(""), csvCell('a,"b"'), csvCell({ a: 1 })]).toEqual(["", '""', '"a,""b"""', '"{""a"":1}"']);
