@@ -106,7 +106,7 @@ The permanent sequence (owner-GO releases, `REL-*`):
 Resource rules: optimise billed runner minutes and Neon use first, elapsed time second; report both. Targeted local checks before marking ready; batch edits before a push that triggers CI; one test owner per scope. Never re-run a green commit; reuse CI and review for the exact same SHA and scope (any code change invalidates them). Use the disposable local Postgres for ordinary database tests; no extra Neon wakes, branches or backups. No four-shard CI by default (it raises runner minutes). Waits are bounded: if something runs longer than expected, read the actual job log first, never a sleep loop. Compatible low-risk changes go in one release; RED changes stay separately verifiable.
 Everything else (RED classes, one-click card, gate, single-use claim, exact-SHA GO, manual deploy only) is unchanged.
 
-## Backups go only to OneDrive (Livio, 29 Dec 2026, permanent; wins over any older rule or doc)
+## Backups go only to OneDrive (Livio, 29 Dec 2026, permanent; no Dropbox; wins over any older rule or doc)
 - Every backup of this repo's code and data goes to OneDrive, folder `CLAUDE WEEKLY B-UP`. Dropbox is discontinued.
 - Never add a Dropbox upload, secret or restore step. Older Dropbox code, workflows and docs are obsolete: move them to OneDrive, do not extend them.
 - Before switching an old backup off, check that the OneDrive copy covers it. Never delete existing backup files because of this rule.

@@ -29,7 +29,7 @@ Times Bangkok. Add a row for every new ask and its outcome.
 | 2026-10-28 | Confirm 30 or fewer shown snapshot rows (public hides identical repeats) | Snapshots 28-31 show fewer than 30 | Kept hidden; ask only if he wants all 30 |
 | 2026-10-29 | Headline wording (Mathematics-based vs AI-based) | Pasted audits disagreed | Livio 13:38: "AI-based Bond portfolios", final; live 14:42 |
 | 2026-10-29 | Time-protection rules failed again | Rules lived in an optional skill | Moved into CLAUDE.md top block plus Stop hook (this change) |
-| 2026-12-29 | Save the "backups only to OneDrive, no Dropbox" rule in CLAUDE.md (question card) | His order: valid permanently for each repo | Answered "Yes, save it" |
+| 2026-12-29 | Save the "backups only to OneDrive, no Dropbox" rule in CLAUDE.md (question card) | His order: valid permanently for each repo | Answered "Yes, save it" on the card |
 
 ## Standing delegation
 
