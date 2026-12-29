@@ -859,6 +859,23 @@ export async function setStripeCustomer(userId: number, customerId: string) {
   await sql`update app.users set stripe_customer_id = ${customerId} where id = ${userId} and stripe_customer_id is null`;
 }
 
+/** The customer id stored for this account right now (a fresh read, never a copy read earlier in the request). */
+export async function storedStripeCustomer(userId: number): Promise<string | null> {
+  const { sql, ready } = db();
+  await ready;
+  const [r] = await sql<{ stripe_customer_id: string | null }[]>`select stripe_customer_id from app.users where id = ${userId}`;
+  return r?.stripe_customer_id ?? null;
+}
+
+/** Stores the customer only if none is stored yet, and returns the one that won (ours, or the one another request or machine stored first). */
+export async function claimStripeCustomer(userId: number, customerId: string): Promise<string> {
+  const { sql, ready } = db();
+  await ready;
+  const [won] = await sql<{ stripe_customer_id: string }[]>`update app.users set stripe_customer_id = ${customerId} where id = ${userId} and stripe_customer_id is null returning stripe_customer_id`;
+  if (won) return won.stripe_customer_id;
+  return (await storedStripeCustomer(userId)) ?? customerId;
+}
+
 /** Apply a Stripe subscription to the account it belongs to. Returns the user id, or null when none matches. */
 export async function applySubscription(s: {
   customerId: string; userId: number | null; subscriptionId: string; status: string; plan: StoredPlan; interval?: string | null; renewsAt: Date | null; cancelAtEnd: boolean;

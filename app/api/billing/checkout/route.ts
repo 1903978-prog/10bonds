@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { setStripeCustomer } from "@/lib/accounts";
+import { claimStripeCustomer, storedStripeCustomer } from "@/lib/accounts";
 import { currentUser } from "@/lib/currentUser";
 import { siteUrl } from "@/lib/email";
 import { allow } from "@/lib/rateLimit";
@@ -35,7 +35,8 @@ export async function POST(req: Request) {
     // One customer per account, also when the button is clicked twice at once (lib/stripeCustomer.ts).
     const customer = await customerForUser(user, {
       create: async (u) => (await stripe("POST", "/customers", { email: u.email, metadata: { user_id: u.id, app: "10bonds" } })).id as string,
-      save: setStripeCustomer,
+      stored: storedStripeCustomer,
+      claim: claimStripeCustomer,
     });
     // During the promo the discount is applied by Stripe itself (first period only); promo codes cannot be combined with it.
     const promo = interval === "month" ? await activePromo() : null;
