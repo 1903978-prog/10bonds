@@ -41,6 +41,14 @@ describe("credit worker helpers", () => {
     expect(m.risks.find((r) => r.key === "macro_fx_energy")?.color).toBe("GREEN");
     expect(m.metrics.debtToGdpPct).toBe(60);
   });
+  it("does not crash when the model answers risks as an object or text", async () => {
+    const w = await worker();
+    const det = { risks: [{ key: "macro_fx_energy", color: "GREEN", explanation: "x", evidenceUrls: ["https://a"] }], metrics: {} };
+    for (const bad of [{}, "none", null, undefined]) {
+      const m = w.mergeDeterministic({ risks: bad, metrics: bad } as never, det as never) as { risks: { key: string }[] };
+      expect(m.risks.map((r) => r.key)).toEqual(["macro_fx_energy"]);
+    }
+  });
   it("keeps the passages with credit facts", async () => {
     const w = await worker();
     const long = "Revenue grew. ".repeat(500) + "Net debt / EBITDA was 3.1x and Fitch rated the issuer A-. " + "Filler text. ".repeat(500);

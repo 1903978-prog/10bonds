@@ -1,6 +1,7 @@
 import { SEARCH_LIMITS, SEARCH_SESSION_MINUTES, type SearchKind } from "./limits";
 import type { User } from "./accounts";
 import { loadFreeLimits } from "./searchLimits";
+import { serialByKey } from "./serialByKey";
 
 export type Quota = { kind: SearchKind; limit: number | null; used: number; resetsAt: string | null };
 export type Decision = Quota & { allowed: boolean; record: boolean };
@@ -52,10 +53,13 @@ async function todays(userId: string | number) {
 export async function consumeSearch(user: Pick<User, "id" | "plan" | "isAdmin">, kind: SearchKind, unlimited?: boolean): Promise<Decision> {
   const limit = limitFor(user, kind, unlimited, (await loadFreeLimits()).daily);
   try {
-    const { sql, rows } = await todays(user.id);
-    const d = decideSearch(rows.map((r) => r.at), new Date(), limit, kind, undefined, rows.filter((r) => r.kind === kind).map((r) => r.at));
-    if (d.record && !user.isAdmin) await sql`insert into app.search_usage (user_id, kind) values (${user.id}, ${kind})`;
-    return d;
+    // One account at a time: 25 searches started together used to be all counted from zero and recorded 15 rows against a limit of 10.
+    return await serialByKey(`quota:${user.id}`, async () => {
+      const { sql, rows } = await todays(user.id);
+      const d = decideSearch(rows.map((r) => r.at), new Date(), limit, kind, undefined, rows.filter((r) => r.kind === kind).map((r) => r.at));
+      if (d.record && !user.isAdmin) await sql`insert into app.search_usage (user_id, kind) values (${user.id}, ${kind})`;
+      return d;
+    });
   } catch (e) {
     console.error("[searchQuota]", (e as Error).message);
     return { kind, limit, used: 0, resetsAt: null, allowed: true, record: false };
