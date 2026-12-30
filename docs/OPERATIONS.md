@@ -26,6 +26,8 @@ From a terminal instead: `flyctl releases -a 10bonds --image` then `flyctl deplo
     empty Postgres and compares every table's row count with the live one. It keeps **no file**: nothing is uploaded to GitHub
     (30 Dec 2026). The kept copies are the Monday OneDrive backup and Neon's restore history below; before a risky change use Neon's
     history (note the time first) to go back.
+    A green run is a restore TEST, not a kept backup: the production-change guards and the 24-hour check still read it, so a change
+    that relies on them must write down the Neon restore time (within 7 days) as its way back.
   - **To restore** an older encrypted `accounts-*.dump.enc` file you already hold:
     `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'<key>' -in accounts-YYYY-MM-DD.dump.enc -out app.dump`
     then `pg_restore --dbname='<target link>' --no-owner --no-privileges app.dump` (never straight over the live database without a copy).

@@ -2,6 +2,9 @@
 
 Plain-language checklist. Names only, never secret values. Keep the actual values in a password manager.
 
+> **Out of date (30 Dec 2026):** sections 1 and 6 describe the old nightly GitHub/Dropbox backup. Backups now go only to OneDrive
+> (Monday, central lm-op-model backup); `backup.yml` keeps no file. See `docs/OPERATIONS.md` > Backups.
+
 ## 1. What is backed up (Dropbox folder "App backups / 10bonds")
 Made every night by `.github/workflows/backup.yml` (02:15 UTC), newest 14 of each kept:
 - `10bonds-code-DATE.zip`: all the code as of that night.

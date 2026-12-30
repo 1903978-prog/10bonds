@@ -33,6 +33,10 @@ section gets the new period, before it is switched on.
 Links kept only in code until 07 Nov 2026 are now foreign keys too (`lib/dbLinks.ts`, which lists each link, why, and the ones left in code on purpose). Links between records are enforced by the database (foreign keys): deleting an account removes its searches and Pro
 request and blanks it in stats and codes. Every table has a primary key; allowed values are checked by the database.
 
+## Sign-in lock (account-wide, in the database since 30 Dec 2026)
+
+`app.users.login_fail_count` and `login_fail_window_start` (lib/loginLockout.ts): 20 failed passwords in 15 minutes lock that account for the rest of the window, and the lock survives a restart. A correct password or a password reset by e-mail link clears it. Only existing accounts are written. Columns are additive; undoing = `alter table app.users drop column login_fail_count, drop column login_fail_window_start` (older code ignores them).
+
 ## Held outside the database
 
 | Where | What | Why | Kept |
@@ -40,7 +44,7 @@ request and blanks it in stats and codes. Every table has a primary key; allowed
 | Stripe | customer (e-mail, name and address the payer types), subscription, invoices, card details (never seen by us) | paid plans | as tax law requires, also after the account is deleted (Stripe's records) |
 | Resend | each e-mail sent (recipient, subject, body: confirmation and reset links) | account e-mails | Resend's own log retention |
 | Fly.io logs | request logs and the app's `console` output (e-mail addresses in Resend errors are masked, `maskEmails`) | operation and security | Fly's short log retention |
-| Server memory | client IP as the key of the sign-in / sign-up rate limit (`lib/rateLimit.ts`) | stop password guessing | only the last 15 minutes count; the entry stays in memory until the machine restarts or the table reaches 5,000 keys |
+| Server memory | client IP as the key of the sign-in / sign-up rate limit (`lib/rateLimit.ts`); per-address failed-password count; failed passwords for e-mails that are not accounts | stop password guessing | only the last 15 minutes count; the entry stays in memory until the machine restarts or the table reaches 20,000 keys |
 
 ## Processors and their data-processing terms
 
@@ -52,7 +56,6 @@ Same list as the privacy page (`app/privacy/page.tsx`, section 7):
 | Neon, Inc. (Databricks) | this database | https://neon.com/dpa |
 | Stripe Payments Europe, Ltd. | payments | https://stripe.com/legal/dpa |
 | Resend (Plus Five Five, Inc.) | account e-mails | https://resend.com/legal/dpa |
-| GitHub, Inc. | encrypted backups (Actions artifacts) | https://github.com/customer-terms/github-data-protection-agreement |
 
 ## How the design is tracked
 
