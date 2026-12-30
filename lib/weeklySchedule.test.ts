@@ -65,4 +65,3 @@ describe("backup.yml keeps no file on GitHub", () => {
     expect(readFileSync(".github/workflows/backup.yml", "utf8")).not.toContain("upload-artifact");
   });
 });
-
