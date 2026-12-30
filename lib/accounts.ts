@@ -105,6 +105,9 @@ async function setup(sql: ReturnType<typeof postgres>) {
   await sql`create unique index if not exists users_stats_bonus_visitor_key on app.users (stats_bonus_visitor) where stats_bonus_visitor is not null`;
   // Sessions issued before this moment are refused (set on logout and password change/reset).
   await sql`alter table app.users add column if not exists sessions_valid_after timestamptz`;
+  // Sign-in lock (lib/loginLockout.ts): failed passwords on this account in the current 15-minute window. Kept here so a server restart does not clear a lock.
+  await sql`alter table app.users add column if not exists login_fail_count integer not null default 0`;
+  await sql`alter table app.users add column if not exists login_fail_window_start timestamptz`;
   // Paid plans (Stripe). The plan column follows the subscription; these keep the link to Stripe.
   await sql`alter table app.users add column if not exists stripe_customer_id text`;
   await sql`alter table app.users add column if not exists stripe_subscription_id text`;
