@@ -45,7 +45,6 @@ request and blanks it in stats and codes. Every table has a primary key; allowed
 | Resend | each e-mail sent (recipient, subject, body: confirmation and reset links) | account e-mails | Resend's own log retention |
 | Fly.io logs | request logs and the app's `console` output (e-mail addresses in Resend errors are masked, `maskEmails`) | operation and security | Fly's short log retention |
 | Server memory | client IP as the key of the sign-in / sign-up rate limit (`lib/rateLimit.ts`); per-address failed-password count; failed passwords for e-mails that are not accounts | stop password guessing | only the last 15 minutes count; the entry stays in memory until the machine restarts or the table reaches 20,000 keys |
-| GitHub Actions artifacts | encrypted nightly dump of schema `app` (`.github/workflows/backup.yml`) | restore after a failure | 30 days |
 
 ## Processors and their data-processing terms
 
@@ -57,7 +56,6 @@ Same list as the privacy page (`app/privacy/page.tsx`, section 7):
 | Neon, Inc. (Databricks) | this database | https://neon.com/dpa |
 | Stripe Payments Europe, Ltd. | payments | https://stripe.com/legal/dpa |
 | Resend (Plus Five Five, Inc.) | account e-mails | https://resend.com/legal/dpa |
-| GitHub, Inc. | encrypted backups (Actions artifacts) | https://github.com/customer-terms/github-data-protection-agreement |
 
 ## How the design is tracked
 

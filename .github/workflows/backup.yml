@@ -1,11 +1,11 @@
-name: Manual backup of the accounts database (restore test, 30 days)
+name: Manual restore test of the accounts database (no file kept)
 # MANUAL ONLY since 16 Dec 2026 (Livio's backup policy: Monday only, OneDrive only, one attempt, no retries). The scheduled backups of
 # the 10bonds database, including schema "app", are made by the central lm-op-model backup every Monday to OneDrive. This workflow
 # no longer has a schedule; run it by hand ("Run workflow") only when a guarded production change needs a fresh backup + restore test
 # (scripts/prod-change-claim.mjs reads the two timestamps it writes) or before a risky manual repair. Each run reads the whole schema app
 # (about 150-190 MB of Neon transfer), so do not run it routinely.
 # It copies schema "app" out of Neon, encrypts it, restores that encrypted copy into an empty database and checks every table came back.
-# The encrypted file is kept 30 days under this run's Artifacts. Key: secret BACKUP_KEY if set, otherwise the accounts database secret itself.
+# No file is kept: nothing is uploaded to GitHub (backups go only to OneDrive, Livio 29 Dec 2026). Key for the throw-away file: secret BACKUP_KEY if set, otherwise the accounts database secret.
 # Restore steps: docs/OPERATIONS.md > Backups.
 on:
   workflow_dispatch:
@@ -43,15 +43,7 @@ jobs:
           export OUT="accounts-$(date -u +%Y-%m-%d).dump.enc"
           echo "OUT=$OUT" >> "$GITHUB_ENV"
           bash scripts/backup-accounts.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: accounts-backup-${{ github.run_id }}
-          path: |
-            ${{ env.OUT }}
-            ${{ env.OUT }}.sha256
-          retention-days: 30
-          if-no-files-found: error
-      # Only reached when the backup, the restore test and the upload all passed. secval's database check reads these two
+      # Only reached when the backup and the restore test both passed. secval's database check reads these two
       # times (GET /api/secval/db-health, lib/secvalDbHealth.ts); a missed night shows there as an old backup.
       - name: Record the good backup and restore test
         run: |

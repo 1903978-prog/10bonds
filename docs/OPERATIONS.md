@@ -22,14 +22,15 @@ From a terminal instead: `flyctl releases -a 10bonds --image` then `flyctl deplo
 - Policy (Livio, 16 Dec 2026): backups run Monday only, to OneDrive only, one attempt, no retries. The 10bonds database, including schema `app`, is backed up every Monday by the central lm-op-model backup (status: `centralBackup.apps.10bonds` there). The repository's own GitHub backup below has NO schedule since that date; it is a manual tool.
 - Dropbox copy: switched off on 28/10 (Livio's decision, no extra secrets).
 - Accounts database (schema `app`: accounts, plans, codes, Pro requests, stats, guides, broker data):
-  - **Manual backup with a restore test** (`.github/workflows/backup.yml`, run by hand only; scheduled runs removed 16 Dec 2026, existing artifacts kept): dumps schema `app`, encrypts
-    it (AES-256), decrypts that file again, restores it into an empty Postgres and compares every table's row count with
-    the live one. A red run means there is no good backup for that night. The encrypted file is kept 30 days under the
-    run's Artifacts. Key: repo secret `BACKUP_KEY` if set, otherwise the `ACCOUNTS_DATABASE_URL` secret's value
-    (whoever has that value can open the database itself). If that secret changes, keep its old value to open older files.
-  - **To restore** a night's file into a database you choose (never straight over the live one without a copy):
+  - **Manual restore test** (`.github/workflows/backup.yml`, run by hand only): dumps schema `app`, encrypts it, restores it into an
+    empty Postgres and compares every table's row count with the live one. It keeps **no file**: nothing is uploaded to GitHub
+    (30 Dec 2026). The kept copies are the Monday OneDrive backup and Neon's restore history below; before a risky change use Neon's
+    history (note the time first) to go back.
+    A green run is a restore TEST, not a kept backup: the production-change guards and the 24-hour check still read it, so a change
+    that relies on them must write down the Neon restore time (within 7 days) as its way back.
+  - **To restore** an older encrypted `accounts-*.dump.enc` file you already hold:
     `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'<key>' -in accounts-YYYY-MM-DD.dump.enc -out app.dump`
-    then `pg_restore --dbname='<target link>' --no-owner --no-privileges app.dump`.
+    then `pg_restore --dbname='<target link>' --no-owner --no-privileges app.dump` (never straight over the live database without a copy).
   - Neon also keeps its own restore history (point-in-time restore): 7 days since 21 Dec 2026 (Livio, one-click "Yes extend to 7 days"; was 1 day). Neon console > Branches > Restore.
 - The admin's two-factor key is stored encrypted with a key derived from `SESSION_SECRET` (Fly secret), so a backup
   alone does not reveal it. Do not change `SESSION_SECRET`: everyone would be signed out and the admin would need a
