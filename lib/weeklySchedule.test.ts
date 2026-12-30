@@ -59,3 +59,10 @@ describe("weekly schedule and night window (Bangkok = UTC+7)", () => {
     expect(readFileSync("instrumentation-node.ts", "utf8")).not.toMatch(/setInterval/);
   });
 });
+
+describe("backup.yml keeps no file on GitHub", () => {
+  it("uploads nothing: backups go only to OneDrive", () => {
+    expect(readFileSync(".github/workflows/backup.yml", "utf8")).not.toContain("upload-artifact");
+  });
+});
+

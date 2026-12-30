@@ -41,7 +41,6 @@ request and blanks it in stats and codes. Every table has a primary key; allowed
 | Resend | each e-mail sent (recipient, subject, body: confirmation and reset links) | account e-mails | Resend's own log retention |
 | Fly.io logs | request logs and the app's `console` output (e-mail addresses in Resend errors are masked, `maskEmails`) | operation and security | Fly's short log retention |
 | Server memory | client IP as the key of the sign-in / sign-up rate limit (`lib/rateLimit.ts`) | stop password guessing | only the last 15 minutes count; the entry stays in memory until the machine restarts or the table reaches 5,000 keys |
-| GitHub Actions artifacts | encrypted nightly dump of schema `app` (`.github/workflows/backup.yml`) | restore after a failure | 30 days |
 
 ## Processors and their data-processing terms
 
