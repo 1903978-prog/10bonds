@@ -29,6 +29,9 @@ const MUTE = "var(--land-mute, #52666F)";
 type Bench = { ret: number; risk: number; duration: number; portfolio: { ytm: number; avgRisk: number; duration: number | null; bonds?: BenchmarkBond[]; asOf?: string | null; position?: number } | null };
 
 /** First-visit landing page, kept minimal (the owner, 24/10/2026): the headline, a 2-portfolio comparison, the free test plus sign up / sign in. */
+// The two charts below use fixed sample shapes, so they say so (audit, 29 Dec 2026).
+const EXAMPLE: Record<FinderLang, string> = { en: "Example, not real figures", it: "Esempio, non dati reali", fr: "Exemple, chiffres non réels", de: "Beispiel, keine echten Werte" };
+
 export default function Landing({ lang, heading = true, onClose }: { lang: FinderLang; heading?: boolean; onClose: (choice?: StartChoice) => void }) {
   const t = LANDING_TEXT[lang];
   const Title = heading ? "h1" : "h2";
@@ -93,8 +96,8 @@ export default function Landing({ lang, heading = true, onClose }: { lang: Finde
                 <Comparison t={t} lang={lang} num={num} bench={bench} asOf={etfAsOf} />
               </div>
             ) }] : []),
-            { key: "multi", node: <ScreenSlide title={actionTitle(t.carousel.multi.title)}><MultiYearScreen sub={t.carousel.multi.sub} subShort={t.carousel.multi.subShort} insightShort={t.carousel.multi.insightShort} yLabel={t.carousel.multi.y} xLabel={t.carousel.multi.x} insightK={t.carousel.multi.insightK} insight={t.carousel.multi.insight} /></ScreenSlide> },
-            { key: "heat", node: <ScreenSlide title={actionTitle(t.carousel.heat.title)}><HeatMapScreen sub={t.carousel.heat.sub} subShort={t.carousel.heat.subShort} insightShort={t.carousel.heat.insightShort} insightK={t.carousel.multi.insightK} insight={t.carousel.heat.insight} retLabel={t.carousel.multi.y} yrs={t.carousel.yrs} legend={{ loss: NAV_TEXT[lang].heatLoss, best: NAV_TEXT[lang].heatBest }} /></ScreenSlide> },
+            { key: "multi", node: <ScreenSlide title={actionTitle(t.carousel.multi.title)}><MultiYearScreen example={EXAMPLE[lang]} sub={t.carousel.multi.sub} subShort={t.carousel.multi.subShort} insightShort={t.carousel.multi.insightShort} yLabel={t.carousel.multi.y} xLabel={t.carousel.multi.x} insightK={t.carousel.multi.insightK} insight={t.carousel.multi.insight} /></ScreenSlide> },
+            { key: "heat", node: <ScreenSlide title={actionTitle(t.carousel.heat.title)}><HeatMapScreen example={EXAMPLE[lang]} sub={t.carousel.heat.sub} subShort={t.carousel.heat.subShort} insightShort={t.carousel.heat.insightShort} insightK={t.carousel.multi.insightK} insight={t.carousel.heat.insight} retLabel={t.carousel.multi.y} yrs={t.carousel.yrs} legend={{ loss: NAV_TEXT[lang].heatLoss, best: NAV_TEXT[lang].heatBest }} /></ScreenSlide> },
             { key: "list", node: <ScreenSlide title={t.carousel.act.list[1]}><ListScreen lang={lang} bonds={live?.bonds ?? (snap.bonds.length ? snap.bonds : undefined)} mix={live?.position ?? snap.position} asOf={(live ? live.asOf : snap.asOf) ? formatDate((live ? live.asOf! : snap.asOf!).slice(0, 10) + "T12:00:00Z", "UTC") : undefined} /></ScreenSlide> },
             { key: "one", node: <ScreenSlide title={actionTitle(t.carousel.act.curve)}><OneBondScreen lang={lang} data={ONE_BOND} locale={LANDING_NUM[lang]} asOf={formatDate(ONE_BOND.asOf.slice(0, 10) + "T12:00:00Z", "UTC")} /></ScreenSlide> },
           ]} />

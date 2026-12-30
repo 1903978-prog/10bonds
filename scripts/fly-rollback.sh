@@ -3,7 +3,8 @@
 # Nothing is rebuilt and no data is touched. Used by rollback.yml (one click) and by deploy.yml when the checks
 # after a deploy fail. Needs FLY_API_TOKEN and flyctl.
 set -euo pipefail
-image=$(flyctl releases -a 10bonds --image --json | jq -r '[.[] | select(.Status == "complete" or .Status == "succeeded")][1].ImageRef // empty')
+# Older than the first time the running image was released, so a second rollback never brings back the release just left.
+image=$(flyctl releases -a 10bonds --image --json | jq -r '[.[] | select(.Status == "complete" or .Status == "succeeded") | .ImageRef] | . as $all | $all[0] as $now | $all[(($all | indices([$now]) | last) // 0) + 1:] | map(select(. != $now)) | .[0] // empty')
 if [ -z "$image" ]; then echo "No earlier release found."; exit 1; fi
 # Releases since 10B-0007 are labelled sha-<commit>; older images give "unknown", which the release audit reports.
 sha=$(printf '%s' "$image" | sed -nE 's/.*:sha-([0-9a-f]{40})$/\1/p')

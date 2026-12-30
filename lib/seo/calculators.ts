@@ -36,7 +36,7 @@ export const CALCULATORS: Record<Locale, CalculatorText> = {
       h2: "Come viene calcolato",
       paras: [
         "Il rendimento a scadenza è il tasso annuo che rende il prezzo pagato (prezzo secco più rateo) uguale al valore attuale di cedole e rimborso.",
-        "Nel netto, ogni cedola è ridotta dell'aliquota scelta; a scadenza la differenza tra 100 e il prezzo di acquisto, se positiva, è tassata con la stessa aliquota. Le minusvalenze non sono compensate, perché dipendono dalla tua situazione.",
+        "Nel netto, ogni cedola è ridotta dell'aliquota scelta (la prima solo sugli interessi maturati da quando possiedi il titolo); a scadenza la differenza tra 100 e il prezzo di acquisto, se positiva, è tassata con la stessa aliquota. Le minusvalenze non sono compensate, perché dipendono dalla tua situazione.",
         "È una stima semplificata (date cedola calcolate a ritroso dalla scadenza; rendimento nominale annuo: tasso per periodo × cedole all'anno), non una consulenza.",
       ],
     },
@@ -60,7 +60,7 @@ export const CALCULATORS: Record<Locale, CalculatorText> = {
       h2: "Méthode de calcul",
       paras: [
         "Le rendement actuariel est le taux annuel qui égalise le prix payé (prix plus coupon couru) et la valeur actuelle des coupons et du remboursement.",
-        "En net, chaque coupon est réduit du taux choisi ; à l'échéance, l'écart positif entre 100 et le prix d'achat est imposé au même taux. Les moins-values ne sont pas imputées.",
+        "En net, chaque coupon est réduit du taux choisi (le premier seulement sur les intérêts acquis depuis votre achat) ; à l'échéance, l'écart positif entre 100 et le prix d'achat est imposé au même taux. Les moins-values ne sont pas imputées.",
         "Estimation simplifiée (dates de coupon calculées à rebours depuis l'échéance, taux par période × coupons par an), pas un conseil.",
       ],
     },
@@ -84,7 +84,7 @@ export const CALCULATORS: Record<Locale, CalculatorText> = {
       h2: "So wird gerechnet",
       paras: [
         "Die Rendite bis Fälligkeit ist der jährliche Zinssatz, bei dem der gezahlte Kurs (plus Stückzinsen) dem Barwert aller Kupons und der Rückzahlung entspricht.",
-        "Nach Steuern wird jeder Kupon um den gewählten Satz gekürzt; bei Fälligkeit wird ein Kursgewinn (100 minus Kaufkurs) mit demselben Satz besteuert. Verluste werden nicht verrechnet.",
+        "Nach Steuern wird jeder Kupon um den gewählten Satz gekürzt (der erste nur auf die seit Ihrem Kauf angefallenen Zinsen); bei Fälligkeit wird ein Kursgewinn (100 minus Kaufkurs) mit demselben Satz besteuert. Verluste werden nicht verrechnet.",
         "Vereinfachte Schätzung (Kupontermine rückwärts ab Fälligkeit, Rendite je Periode × Kupons pro Jahr), keine Anlageberatung.",
       ],
     },

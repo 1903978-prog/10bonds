@@ -2,7 +2,7 @@
 // Conventions (kept simple and stated on the page): coupons on the maturity day's anniversaries, ACT/ACT time in years,
 // accrued interest added to the clean price. The yield is the quoted (street) convention: the yield per coupon period
 // times the coupons per year, so a bond bought at par on a coupon date yields exactly its coupon. Tax: coupons are taxed at the chosen
-// rate when paid; at maturity the gain (100 - clean price) is taxed at the same rate when positive. Losses are
+// rate when paid (the first one less the accrued interest the buyer paid); at maturity the gain (100 - clean price) is taxed at the same rate when positive. Losses are
 // not offset (they could be against other gains, which the calculator cannot know).
 
 export type BondInput = {
@@ -87,12 +87,11 @@ export function bondYield(b: BondInput): BondResult {
   const cashflows = dates.map((d, i) => {
     const last = i === dates.length - 1;
     const gross = coupon + (last ? 100 : 0);
-    const net = coupon * (1 - tax) + (last ? 100 - gain * tax : 0);
+    // The first coupon repays the accrued interest the buyer paid the seller, so only the part earned while holding is taxed.
+    const net = coupon * (1 - tax) + (i === 0 ? accrued * tax : 0) + (last ? 100 - gain * tax : 0);
     return { date: ymd(d), gross, net, t: firstFrac + i };
   });
   const grossYtm = solveYield(dirtyPrice, cashflows.map((c) => ({ t: c.t, amount: c.gross })), b.frequency);
-  // The buyer pays accrued interest to the seller and gets it back, taxed only on the part earned while holding:
-  // keep it simple and treat accrued as cost, the first coupon net as above.
   const netYtm = solveYield(dirtyPrice, cashflows.map((c) => ({ t: c.t, amount: c.net })), b.frequency);
   return {
     years: years(m),

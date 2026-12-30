@@ -3,6 +3,7 @@ import { claimStripeCustomer, storedStripeCustomer } from "@/lib/accounts";
 import { currentUser } from "@/lib/currentUser";
 import { siteUrl } from "@/lib/email";
 import { allow } from "@/lib/rateLimit";
+import { serialByKey } from "@/lib/serialByKey";
 import { customerForUser } from "@/lib/stripeCustomer";
 import { isInterval, isPaidPlan } from "@/lib/plans";
 import { proStatus } from "@/lib/pro";
@@ -50,26 +51,37 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "The launch offer could not be applied right now, so nothing was charged. Please try again in a few minutes." }, { status: 502 });
       }
     }
-    const session = await stripe("POST", "/checkout/sessions", {
-      mode: "subscription",
-      customer,
-      client_reference_id: String(user.id),
-      line_items: [{ price: prices[priceKey(plan, interval)], quantity: 1 }],
-      subscription_data: { metadata: { user_id: user.id, plan, interval, start_now_requested: "yes" } },
-      metadata: { user_id: user.id, plan },
-      ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
-      billing_address_collection: "auto",
-      // Plain card payment (Livio, 07 Dec 2026): no Stripe Link. Apple Pay / Google Pay are wallets of the card type and are switched in the Stripe Dashboard, not per session.
-      payment_method_types: ["card"],
-      wallet_options: { link: { display: "never" } },
-      // Always charge in EUR: no local-currency conversion (and no conversion fee) at checkout.
-      currency: "eur",
-      adaptive_pricing: { enabled: false },
-      // Business customers can add their VAT number, so the invoice is made out to the firm.
-      ...(plan === "pro" ? { tax_id_collection: { enabled: true }, customer_update: { name: "auto", address: "auto" } } : {}),
-      success_url: `${siteUrl()}/pricing?paid=1`,
-      cancel_url: `${siteUrl()}/pricing?cancelled=1`,
+    // One payable checkout per account: one at a time, ask Stripe (the webhook may not be stored yet), close older open ones.
+    const session = await serialByKey(`checkout:${user.id}`, async () => {
+      // Close first, look for a subscription second: a payment finishing in between is then still seen.
+      const open = await stripe("GET", "/checkout/sessions", { customer, status: "open", limit: 100 });
+      let expireError: unknown;
+      for (const o of open.data as { id: string }[]) await stripe("POST", `/checkout/sessions/${o.id}/expire`).catch((e) => { expireError = e; });
+      const subs = await stripe("GET", "/subscriptions", { customer, status: "all", limit: 100 });
+      if ((subs.data as { status: string }[]).some((x) => ["active", "trialing", "past_due"].includes(x.status))) return null;
+      if (expireError) throw expireError; // an older page may still be payable: do not open another
+      return stripe("POST", "/checkout/sessions", {
+        mode: "subscription",
+        customer,
+        client_reference_id: String(user.id),
+        line_items: [{ price: prices[priceKey(plan, interval)], quantity: 1 }],
+        subscription_data: { metadata: { user_id: user.id, plan, interval, start_now_requested: "yes" } },
+        metadata: { user_id: user.id, plan },
+        ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
+        billing_address_collection: "auto",
+        // Plain card payment (Livio, 07 Dec 2026): no Stripe Link. Apple Pay / Google Pay are wallets of the card type and are switched in the Stripe Dashboard, not per session.
+        payment_method_types: ["card"],
+        wallet_options: { link: { display: "never" } },
+        // Always charge in EUR: no local-currency conversion (and no conversion fee) at checkout.
+        currency: "eur",
+        adaptive_pricing: { enabled: false },
+        // Business customers can add their VAT number, so the invoice is made out to the firm.
+        ...(plan === "pro" ? { tax_id_collection: { enabled: true }, customer_update: { name: "auto", address: "auto" } } : {}),
+        success_url: `${siteUrl()}/pricing?paid=1`,
+        cancel_url: `${siteUrl()}/pricing?cancelled=1`,
+      });
     });
+    if (!session) return NextResponse.json({ error: "You already have a subscription. Change plan on your profile page." }, { status: 409 });
     return NextResponse.json({ url: session.url });
   } catch (e) {
     console.error("[checkout] failed:", (e as Error).message, (e as { code?: string }).code ?? "");

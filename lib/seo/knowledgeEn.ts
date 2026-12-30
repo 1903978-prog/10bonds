@@ -49,7 +49,7 @@ export const CALCULATOR_EN: CalculatorText = {
     h2: "How it is calculated",
     paras: [
       "The yield to maturity is the quoted annual rate (the rate per coupon period times the coupons a year) at which the price paid (plus accrued interest) equals the present value of all coupons and the redemption.",
-      "After tax, each coupon is reduced by the chosen rate; at maturity a gain (100 minus the purchase price) is taxed at the same rate. Losses are not offset.",
+      "After tax, each coupon is reduced by the chosen rate (the first one only on the interest earned while you hold the bond); at maturity a gain (100 minus the purchase price) is taxed at the same rate. Losses are not offset.",
     ],
   },
 };
