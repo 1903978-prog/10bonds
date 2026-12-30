@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { allowlistFingerprint, findCreatedTables, findUnreadableCreates, findTableUsers, namingBreak, parseDecisions, readSchema, ROOT, unlinkedReferenceColumns } from "./schemaParse";
 import { AREAS, REGISTER } from "./schemaRegister";
+import { FK_ALLOWLIST_BASELINE, UNAPPROVED_LEGACY_TABLES } from "./schemaBaseline";
 import { renderSchemaMap } from "./schemaMap";
 
 // The automatic block of SCHEMA-CHECKLIST / TABLE-GATE (CLAUDE.md). Needs no database: the schema is read from docs/database-schema.txt, which
@@ -79,6 +80,10 @@ describe("table register", () => {
     expect(Object.entries(REGISTER).filter(([, e]) => e.approval && !ok.has(e.approval)).map(([n, e]) => `${n}: ${e.approval}`)).toEqual([]);
   });
 
+  it("a table without a recorded approval is one of the old ones (TABLE-GATE)", () => {
+    expect(Object.entries(REGISTER).filter(([n, e]) => !e.approval && !UNAPPROVED_LEGACY_TABLES.includes(n)).map(([n]) => n)).toEqual([]);
+  });
+
   it("every table has code that reads or writes it, or a planned use recorded in the register", () => {
     const users = findTableUsers(tableNames);
     expect(tableNames.filter((t) => !users[t]?.length && !REGISTER[t]?.plannedUse)).toEqual([]);
@@ -122,6 +127,10 @@ describe("database links", () => {
 
   it("the allowlist holds no stale entry (a column that was dropped or now has a link must be removed from it)", () => {
     expect(FK_ALLOWLIST.filter((u) => !unlinked.includes(u))).toEqual([]);
+  });
+
+  it("the allowlist only shrinks: nothing outside the frozen baseline", () => {
+    expect(FK_ALLOWLIST.filter((u) => !FK_ALLOWLIST_BASELINE.includes(u))).toEqual([]);
   });
 
   it("the allowlist has no duplicates", () => {
