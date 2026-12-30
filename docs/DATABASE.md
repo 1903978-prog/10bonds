@@ -56,6 +56,9 @@ Same list as the privacy page (`app/privacy/page.tsx`, section 7):
 | Neon, Inc. (Databricks) | this database | https://neon.com/dpa |
 | Stripe Payments Europe, Ltd. | payments | https://stripe.com/legal/dpa |
 | Resend (Plus Five Five, Inc.) | account e-mails | https://resend.com/legal/dpa |
+| Microsoft Corporation | encrypted weekly backup (OneDrive, central lm-op-model backup; newest 4 copies) | https://www.microsoft.com/licensing/docs/view/Microsoft-Products-and-Services-Data-Protection-Addendum-DPA |
+| Render Services, Inc. | passes the encrypted weekly backup to OneDrive | https://render.com/dpa |
+| GitHub, Inc. | maintenance jobs and restore tests; no backup copy kept | https://github.com/customer-terms/github-data-protection-agreement |
 
 ## How the design is tracked
 
@@ -70,7 +73,7 @@ Same list as the privacy page (`app/privacy/page.tsx`, section 7):
 
 ## Backups
 
-See `docs/OPERATIONS.md` > Backups: nightly encrypted dump of schema `app` with an automatic restore test.
+See `docs/OPERATIONS.md` > Backups: weekly encrypted backup to OneDrive; the manual run is a restore test that keeps no file.
 
 ## Checks by secval (the owner's monitoring tool)
 
