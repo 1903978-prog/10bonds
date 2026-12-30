@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { COMPANY, LEGAL_DRAFT_DATE } from "@/lib/legal";
+import { COMPANY } from "@/lib/legal";
 import { euro, priceCents } from "@/lib/plans";
 import { OG_IMAGES } from "@/lib/ogImage";
 
@@ -22,7 +22,7 @@ export default function Privacy() {
   return (
     <article className="mx-auto max-w-6xl rounded-lg border border-line bg-white p-7 text-[15px] leading-relaxed sm:p-10" data-testid="privacy-page">
       <h1 className="text-3xl font-semibold tracking-tight">Privacy Policy</h1>
-      <p className="mt-2 text-mute">Last updated: {LEGAL_DRAFT_DATE}</p>
+      <p className="mt-2 text-mute">Last updated: 30 Dec 2026</p>
 
       <H>1. Introduction</H>
       <p className="mt-2">
@@ -94,7 +94,7 @@ export default function Privacy() {
         <li>Correction requests: while the request is handled and as a record of it; deleted on request (there is no automatic deletion yet).</li>
         <li>Usage statistics: 13 months, then deleted automatically.</li>
         <li>IP addresses for sign-in protection: only in the server&apos;s memory, for minutes; hosting logs are kept by Fly.io for a short period for operation and security.</li>
-        <li>Encrypted backups of the accounts database: 30 days, then deleted automatically.</li>
+        <li>Encrypted backups of the accounts database: made once a week; the newest four good copies are kept and older ones are removed after a later backup succeeds (a removed copy can stay in OneDrive&apos;s recycle bin for up to 93 days). The database host also keeps a 7-day restore history.</li>
         <li>Payment and invoice records: kept by Stripe for as long as tax law requires, even after you delete your account.</li>
       </ul>
 
@@ -104,11 +104,13 @@ export default function Privacy() {
         <table className="w-full min-w-[640px] text-left text-sm" data-testid="processors">
           <thead><tr><th className="px-3 py-2">Provider</th><th className="px-3 py-2">What for</th><th className="px-3 py-2">Where</th><th className="px-3 py-2">Data processing terms</th></tr></thead>
           <tbody>
-            <tr><td className={td}>Fly.io, Inc.</td><td className={td}>Hosting the website</td><td className={td}>Servers in Paris, France (EU); US company</td><td className={td}><a href="https://fly.io/compliance" className="text-accent" rel="noopener">Fly.io DPA (pre-signed, accepted in the Fly dashboard)</a></td></tr>
+            <tr><td className={td}>Fly.io, Inc.</td><td className={td}>Hosting the website and running the weekly backup job</td><td className={td}>Servers in Paris, France (EU); US company</td><td className={td}><a href="https://fly.io/compliance" className="text-accent" rel="noopener">Fly.io DPA (pre-signed, accepted in the Fly dashboard)</a></td></tr>
             <tr><td className={td}>Neon, Inc. (Databricks)</td><td className={td}>Database holding accounts and usage data</td><td className={td}>Cloud database; US company</td><td className={td}><a href="https://neon.com/dpa" className="text-accent" rel="noopener">Neon DPA</a></td></tr>
             <tr><td className={td}>Stripe Payments Europe, Ltd.</td><td className={td}>Payments, subscriptions, invoices</td><td className={td}>Ireland (EU), with transfers to Stripe, Inc. (US)</td><td className={td}><a href="https://stripe.com/legal/dpa" className="text-accent" rel="noopener">Stripe DPA</a></td></tr>
             <tr><td className={td}>Resend (Plus Five Five, Inc.)</td><td className={td}>Sending e-mails: account e-mails (confirmation, password reset), the welcome e-mail, and the weekly newsletter if you asked for it</td><td className={td}>US</td><td className={td}><a href="https://resend.com/legal/dpa" className="text-accent" rel="noopener">Resend DPA</a></td></tr>
-            <tr><td className={td}>GitHub, Inc.</td><td className={td}>Keeping the encrypted nightly backup of the accounts database (30 days)</td><td className={td}>US</td><td className={td}><a href="https://github.com/customer-terms/github-data-protection-agreement" className="text-accent" rel="noopener">GitHub DPA</a></td></tr>
+            <tr><td className={td}>Microsoft Corporation</td><td className={td}>Storing the encrypted weekly backup of the accounts database (OneDrive)</td><td className={td}>US company</td><td className={td}><a href="https://www.microsoft.com/licensing/docs/view/Microsoft-Products-and-Services-Data-Protection-Addendum-DPA" className="text-accent" rel="noopener">Microsoft DPA</a></td></tr>
+            <tr><td className={td}>Render Services, Inc.</td><td className={td}>Authorising the weekly backup uploads to OneDrive (it holds the OneDrive access)</td><td className={td}>US company</td><td className={td}><a href="https://render.com/dpa" className="text-accent" rel="noopener">Render DPA</a></td></tr>
+            <tr><td className={td}>GitHub, Inc.</td><td className={td}>Running maintenance jobs and restore tests on the accounts database; no backup copy is kept there</td><td className={td}>US</td><td className={td}><a href="https://github.com/customer-terms/github-data-protection-agreement" className="text-accent" rel="noopener">GitHub DPA</a></td></tr>
           </tbody>
         </table>
       </div>
