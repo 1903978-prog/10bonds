@@ -21,7 +21,7 @@ const OLLAMA = (process.env.OLLAMA_URL ?? "http://127.0.0.1:11434").replace(/\/$
 export const ONLY_MODEL = "qwen3:8b";
 const MODEL = ONLY_MODEL;
 const ID = process.env.WORKER_ID ?? `worker-${hostname().replace(/[^A-Za-z0-9._-]/g, "")}`.slice(0, 60);
-export const WORKER_VERSION = "2026-12-25.1";
+export const WORKER_VERSION = "2026-12-31.1";
 let NET_DIAG = null;
 const IDLE_MS = Number(process.env.IDLE_SECONDS ?? 60) * 1000;
 const MAX_DOCS = Number(process.env.MAX_DOCS ?? 6);
@@ -34,8 +34,17 @@ const log = (...a) => console.log(new Date().toISOString(), ...a);
 // ---- Knowledge kept between jobs (verified issuer websites, hosts that do not exist, period-tagged figures per issuer). Plain JSON in the worker's data folder. ----
 const DATA_DIR = process.env.WORKER_DATA ?? join(homedir(), "10bonds-worker");
 const KB_FILE = join(DATA_DIR, "knowledge.json");
-let KB = { domains: {}, dead: {}, financials: {} };
-async function loadKB() { try { KB = { domains: {}, dead: {}, financials: {}, ...JSON.parse(await readFile(KB_FILE, "utf8")) }; } catch { /* first run */ } }
+let KB = { domains: {}, dead: {}, miss: {}, financials: {} };
+// Pages that answered "not found" (404/410) are not asked again for 7 days (31 Dec 2026): the 12 investor-relations paths probed for every bond of an issuer almost always
+// answer the same. Only the page's own address is remembered, never a host, and only a clear "gone" answer; a timeout, a block or a server error is retried as before.
+export const MISS_DAYS = 7, MISS_MAX = 4000;
+export const isKnownMissing = (url, now = Date.now()) => { const t = KB.miss?.[url]; return !!t && now - Date.parse(t) < MISS_DAYS * 86400e3; };
+export function rememberMissing(url, now = Date.now()) {
+  const m = (KB.miss ??= {}); m[url] = new Date(now).toISOString();
+  const keys = Object.keys(m);
+  if (keys.length > MISS_MAX) for (const k of keys.sort((a, b) => Date.parse(m[a]) - Date.parse(m[b])).slice(0, keys.length - MISS_MAX)) delete m[k];
+}
+async function loadKB() { try { KB = { domains: {}, dead: {}, miss: {}, financials: {}, ...JSON.parse(await readFile(KB_FILE, "utf8")) }; } catch { /* first run */ } }
 async function saveKB() { try { await mkdir(DATA_DIR, { recursive: true }); await writeFile(KB_FILE, JSON.stringify(KB, null, 1)); } catch (e) { log("could not save knowledge file:", e.message); } }
 // ---- Shared memory on the website (verified issuer websites and cited figures per issuer): survives a new computer and is the same for every worker. The local file stays as the fallback. ----
 let kbWarned = false;
@@ -69,8 +78,8 @@ export async function kbPush(ikey, kb = KB, call = kbApi) {
 }
 const issuerKey = (job) => (job.identity?.lei || job.hints?.lei || (job.known?.issuer || job.known?.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-")).toString();
 // ---- Per-job counters for the stage summary: discovery, access, parsing, extraction, verification ----
-export const stats = { fetchOk: 0, blocked: {}, failedHosts: {}, pdfParsed: 0, pdfFailed: 0, ollamaMs: 0 };
-export const resetStats = () => { stats.fetchOk = 0; stats.blocked = {}; stats.failedHosts = {}; stats.pdfParsed = 0; stats.pdfFailed = 0; stats.ollamaMs = 0; };
+export const stats = { fetchOk: 0, blocked: {}, failedHosts: {}, pdfParsed: 0, pdfFailed: 0, ollamaMs: 0, skippedMissing: 0 };
+export const resetStats = () => { stats.fetchOk = 0; stats.blocked = {}; stats.failedHosts = {}; stats.pdfParsed = 0; stats.pdfFailed = 0; stats.ollamaMs = 0; stats.skippedMissing = 0; };
 
 // Inference must stay on this machine: refuse any Ollama address that is not loopback or a private network address.
 const host = new URL(OLLAMA).hostname;
@@ -132,10 +141,12 @@ async function get(url, asBytes = false) {
   if (!API_HOSTS.test(new URL(url).hostname) && !(await allowed(url))) { log("  skipped (robots.txt):", url.slice(0, 100)); return null; }
   const h = new URL(url).host;
   if (KB.dead[h] && Date.now() - Date.parse(KB.dead[h]) < 24 * 3600e3) return null; // did not resolve in the last 24 h: not retried meanwhile (a name that never existed is not guessed any more)
+  const apiHost = API_HOSTS.test(new URL(url).hostname);
+  if (!apiHost && isKnownMissing(url)) { stats.skippedMissing++; return null; }
   const wait = (lastHit.get(h) ?? 0) + 2000 - Date.now(); if (wait > 0) await sleep(wait); lastHit.set(h, Date.now());
   try {
     const r = await fetch(url, { headers: { "user-agent": UA }, redirect: "follow", signal: AbortSignal.timeout(25_000) });
-    if (!r.ok || Number(r.headers.get("content-length") ?? 0) > 30e6) { if (r.status !== 404) { (stats.blocked[h] ??= new Set()).add(r.status); if (stats.blocked[h].size === 1 && !(stats.blocked[h].logged)) { stats.blocked[h].logged = true; log(`  access refused (${r.status}) by ${h}`); } } return null; }
+    if (!r.ok || Number(r.headers.get("content-length") ?? 0) > 30e6) { if (r.status !== 404) { (stats.blocked[h] ??= new Set()).add(r.status); if (stats.blocked[h].size === 1 && !(stats.blocked[h].logged)) { stats.blocked[h].logged = true; log(`  access refused (${r.status}) by ${h}`); } } if ((r.status === 404 || r.status === 410) && !apiHost) rememberMissing(url); return null; }
     stats.fetchOk++;
     return asBytes ? Buffer.from(await r.arrayBuffer()) : await r.text();
   } catch (e) {
@@ -723,11 +734,13 @@ async function work(job) {
   resetStats(); embedStats.used = false; embedStats.chunks = 0; embedStats.fromCache = 0; await loadKB();
   const ikey0 = issuerKey(job); const pulled = await kbPull(ikey0); if (pulled) await saveKB();
   let stage = "collecting";
+  const t0 = Date.now(); const tm = {};                                   // step times, written to the local log only (31 Dec 2026: nothing measured them before)
   const beat = setInterval(() => api("heartbeat", { isin: job.isin, stage }).catch(() => {}), 120_000);
   try {
     await api("heartbeat", { isin: job.isin, stage });
     let docs = [];
     try { docs = await collect(job); } catch (e) { log(job.isin, "collection failed:", e.message); }
+    tm.collectMs = Date.now() - t0;
     log(job.isin, "sources:", docs.length);
     const fetchMore = async (target, round) => {
       const pool = (job.linkPool ?? []).filter((u) => !docs.some((d) => d.url === u) && target.words.test(u)).slice(0, 3);
@@ -749,6 +762,7 @@ async function work(job) {
     await saveKB(); await kbPush(ikey);
     const wbDebt = docs.find((d) => d.publisher === "World Bank" && /central government debt/.test(d.title));
     if (wbDebt && job.det?.metrics?.debtToGdpPct != null) figures.push({ parameter: "debtToGdpPct", value: job.det.metrics.debtToGdpPct, unit: "% of GDP", quote: wbDebt.text, url: wbDebt.url, period: wbDebt.period ?? null, reportingDate: wbDebt.period ? `${wbDebt.period}-12-31` : null }), (wbDebt.verified = true);
+    tm.figuresMs = Date.now() - t0 - tm.collectMs;
     log(job.isin, "figures with citations:", figures.map((f) => `${f.parameter}=${f.value}`).join(", ") || "none");
     let x = null, problem = docs.length ? "" : "no public sources found";
     if (docs.length) {
@@ -756,6 +770,7 @@ async function work(job) {
       await api("heartbeat", { isin: job.isin, stage });
       try { job.semantic = await semanticPick(docs, Math.floor((CTX * 2.5) / Math.max(1, docs.length))); x = await extract(job, docs); } catch (e) { problem = `extraction failed: ${e.message}`; log(job.isin, problem); }
     }
+    tm.extractMs = Date.now() - t0 - tm.collectMs - tm.figuresMs;
     // Two tries per bond; after that the site still gets a provisional assessment from the data it already holds (ratings, seniority),
     // marked "review required" with the gap listed, instead of the bond staying empty forever.
     if (!x && (job.attempts ?? 1) < 2) throw new Error(problem);
@@ -764,6 +779,7 @@ async function work(job) {
     const result = mergeDeterministic(result0, job.det);
     stage = "publishing";
     const res = await completeWithRetry(() => api("complete", { isin: job.isin, result }));
+    log(job.isin, "timings ms:", JSON.stringify({ ...tm, publishMs: Date.now() - t0 - tm.collectMs - tm.figuresMs - tm.extractMs, totalMs: Date.now() - t0, fetchOk: stats.fetchOk, skippedKnownMissing: stats.skippedMissing, llmMs: stats.ollamaMs }));
     log(job.isin, "complete", res.status, JSON.stringify({ ir: res.ir, br: res.br, status: res.status }));
     console.log(summaryBlock(job, docs, [...figures, ...cachedList.filter((c) => !figures.some((f) => f.parameter === c.parameter))], figConflicts, x, res));
     if (res.status >= 400 && res.status !== 409) throw new Error(`complete rejected: ${res.error}`);

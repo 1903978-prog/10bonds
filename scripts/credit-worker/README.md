@@ -28,7 +28,7 @@ Double-click `install-autostart.bat` once (it asks for administrator once). It r
 
 `run-worker.ps1` (started by the task) keeps one worker alive: it starts Ollama on 127.0.0.1 if it is not answering, restarts the worker with growing waits (10 s to 10 min, with jitter), pauses 30 min after 10 starts in 30 min, and writes `logs\worker.log` (5 MB, 3 old copies). It never downloads code.
 The worker claims no job while Ollama or `qwen3:8b` is missing (it never pulls a model) and reports that to the site; a rejected token makes it wait 5 min, doubling to 1 hour, instead of restarting every 20 s.
-To update: run the installer from the new release. To remove: `uninstall-autostart.bat`.
+To update: double-click `update-worker.bat` (asks for administrator once; downloads the current worker files, checks them against the SHA-256 pins, reinstalls and restarts the task, keeps the stored token, prints the new version), or run the installer from the new release. To remove: `uninstall-autostart.bat`.
 
 Check from anywhere: https://10bonds.com/api/credit-worker/status (connected, stage, jobs done, oldest queued job, alerts).
 
