@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, newNonce } from "@/lib/csp";
+import { crossSiteWrite } from "@/lib/sameOrigin";
 
 // Pages that look the same for every visitor without a cookie.
 const PUBLIC_PAGE = /^\/(?:(?:it|fr|de)(?:\/.*)?|pricing|about|how-we-calculate|disclaimer|selection-methodology|ranking-methodology|knowledge(?:\/.*)?|bonds\/[A-Za-z0-9]{12}|terms|privacy|cookies)?$/;
@@ -10,6 +11,9 @@ const PUBLIC_PAGE = /^\/(?:(?:it|fr|de)(?:\/.*)?|pricing|about|how-we-calculate|
 export function middleware(req: NextRequest) {
   const canonical = process.env.CANONICAL_HOST;
   const host = (req.headers.get("host") ?? "").toLowerCase().split(":")[0];
+  // A write sent from another website's page is refused before any route runs (CSRF guard; see lib/sameOrigin.ts).
+  if (crossSiteWrite(req.method, req.nextUrl.pathname, req.headers.get("origin"), req.headers.get("host"), canonical))
+    return NextResponse.json({ error: "Cross-site request refused" }, { status: 403, headers: { "Cache-Control": "no-store" } });
   const moves = canonical && host !== canonical && (host.endsWith(".fly.dev") || host === `www.${canonical}`)
     && !req.nextUrl.pathname.startsWith("/api/") && (req.method === "GET" || req.method === "HEAD");
   if (moves) return NextResponse.redirect(`https://${canonical}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
