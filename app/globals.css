@@ -99,6 +99,7 @@ html.dark :is(.bg-yellow-200, .bg-yellow-300) { color: #1d1d1f; }
 html.dark :is(.bg-yellow-200, .bg-yellow-300) .text-mute { color: #4a4a4f; }
 html.dark .bg-amber-500.text-white { color: #1d1d1f; }
 html.dark [data-testid="shortlist-tab"] .opacity-70 { opacity: 0.9; }
+html.dark :is([class*="bg-amber-50/"], [class*="bg-yellow-50/"]) { background-color: #2b2412; } /* the shortlist rows: the see-through pale amber had no dark rule (1.3:1) */
 
 /* Links inside running text are underlined, not only coloured, so they stand out without relying on colour (WCAG 1.4.1). */
 p a.text-accent:not([class*="rounded"]), li a.text-accent:not([class*="rounded"]) {
