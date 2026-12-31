@@ -1,4 +1,5 @@
 import { MAX_RISK_SPREAD, POSITIONS } from "./riskAnchors";
+import { STALE_DAYS } from "./staleRule";
 import { termOf } from "./limits";
 
 // THE portfolio specification (owner, 28/10/2026). One versioned config read by the optimiser (lib/netSpread/solve.ts, anchored.ts), the validator
@@ -27,8 +28,8 @@ export const PORTFOLIO_SPEC = {
   bondDurationWindow: { short: 0.2, mid: 0.2, long: 0.3 },
   /** No bond carries more than this share of the list's annual expected loss. */
   lossShare: 0.25,
-  /** A price older than this many trading days (Mon-Fri) behind the newest quote of the copy is stale and the bond is left out. The one stale rule of the site: lib/bonds.ts dropStale, the BES and the risk premium read it from here (owner, 29/10/2026: 10 to 5). */
-  staleTradingDays: 5,
+  /** A quote more than this many calendar days behind the newest quote of the copy is stale and the bond is left out. The ONE stale rule of the site (lib/staleRule.ts: weekly copy 7 days + 1 day margin): lib/bonds.ts dropStale, the BES, the risk premium, the net spread and the price checks read it. */
+  staleDays: STALE_DAYS,
   /** Stored results are read in under this many milliseconds; every position is solved in the nightly job. */
   readBudgetMs: 300,
   /** Nightly rebuild: 06:00 Asia/Bangkok = 23:00 UTC. */
@@ -74,9 +75,17 @@ export function tradingDaysBetween(older: string | Date, newer: string | Date): 
   return n;
 }
 
-/** True when a quote is more than `staleTradingDays` trading days older than the newest one. A bond with no quote date cannot be judged and is kept (as lib/bonds.ts dropStale does). */
+/** Whole calendar days from `older` to `newer` (by date, 0 when newer is not later). */
+export function calendarDaysBetween(older: string | Date, newer: string | Date): number {
+  const a = Date.parse(typeof older === "string" ? older.slice(0, 10) : older.toISOString().slice(0, 10));
+  const b = Date.parse(typeof newer === "string" ? newer.slice(0, 10) : newer.toISOString().slice(0, 10));
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return 0;
+  return Math.round((b - a) / DAY);
+}
+
+/** True when a quote is more than `staleDays` calendar days older than the newest one. A bond with no quote date cannot be judged and is kept (as lib/bonds.ts dropStale does). */
 export const priceStale = (asOf: string | null | undefined, newest: string | null | undefined): boolean =>
-  !!asOf && !!newest && tradingDaysBetween(asOf, newest) > PORTFOLIO_SPEC.staleTradingDays;
+  !!asOf && !!newest && calendarDaysBetween(asOf, newest) > PORTFOLIO_SPEC.staleDays;
 
 export const newestQuote = (bonds: { ytmAsOf?: string | null }[]): string | null => {
   let m: string | null = null;
