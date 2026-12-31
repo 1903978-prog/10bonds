@@ -4,6 +4,8 @@ import { globSync } from "node:fs";
 // Every route handler, called with no sign-in and with bad input (broken JSON, empty body, an array, odd query text), must answer with a clean
 // response: it must not throw, never answer 500, never put a stack trace in the body, and api routes answer in JSON. A 503 is allowed only where
 // the route says "not configured / not available" on purpose (list below). Runs against an empty test database (lib/testSupport/isolateDb.ts).
+// It calls routes that can send e-mail or talk to Stripe, so the test BLANKS every outside-service key before it starts (and restores them after).
+// Still, do not run it on a machine whose environment holds real production keys more than needed.
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set() {}, delete() {} }),
   headers: async () => new Headers(),
@@ -18,8 +20,22 @@ const ALLOWED_503 = [
 const HTML_BY_DESIGN = ["app/api/newsletter/unsubscribe/route.ts"];
 const STACK = /\bat [\w$.<>\[\] ]+ \(.*:\d+:\d+\)|node_modules|\/home\/|TypeError:|ReferenceError:|PostgresError/;
 
+const SERVICE_KEYS = ["RESEND_API_KEY", "EMAIL_FROM", "STRIPE_SECRET_KEY", "STRIPE_API_BASE", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "BING_WEBMASTER_API_KEY", "PAGESPEED_API_KEY", "GOOGLE_SERVICE_ACCOUNT_JSON", "LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET", "X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET", "INDEXNOW_KEY", "WORKER_TOKEN", "DATABASE_URL"];
+
 describe.skipIf(!url)("every route answers cleanly to bad input", () => {
   it("no throw, no 500, no stack trace, JSON for api routes", async () => {
+    const saved = Object.fromEntries(SERVICE_KEYS.map((k) => [k, process.env[k]]));
+    for (const k of SERVICE_KEYS) delete process.env[k];
+    try {
+      await run();
+    } finally {
+      for (const k of SERVICE_KEYS) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
+    }
+  }, 240_000);
+});
+
+async function run() {
+  {
     const { default: postgres } = await import("postgres");
     const admin = postgres(url!, { onnotice: () => {} });
     await admin`create schema if not exists app`;
@@ -49,5 +65,5 @@ describe.skipIf(!url)("every route answers cleanly to bad input", () => {
       }
     }
     expect(problems).toEqual([]);
-  }, 240_000);
-});
+  }
+}

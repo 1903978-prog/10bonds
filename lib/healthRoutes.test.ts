@@ -2,16 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // What the public health routes promise (docs/HEALTH.md): honest status codes, no internal detail in the body (a database error text can
 // name the host or schema), and the expensive self-check (/api/health/ranking) runs once at a time and is reused for 60 s.
-const state = vi.hoisted(() => ({ dataError: null as Error | null, loadCalls: 0, loadError: null as Error | null, emailError: null as Error | null }));
+const state = vi.hoisted(() => ({ dataError: null as Error | null, loadCalls: 0, loadError: null as Error | null, emailError: null as Error | null, unrated: false, slow: true }));
 const SECRET = "ep-secret-host-123.neon.tech password=hunter2";
 vi.mock("@/lib/bonds", () => ({
   bondDataHealth: async () => { if (state.dataError) throw state.dataError; return { ok: true, source: "live", rows: 10 }; },
-  loadBonds: async () => { state.loadCalls++; await new Promise((r) => setTimeout(r, 20)); if (state.loadError) throw state.loadError; return { bonds: [], source: "live", asOf: null }; },
+  loadBonds: async () => { state.loadCalls++; if (state.slow) await new Promise((r) => setTimeout(r, 20)); if (state.loadError) throw state.loadError; return { bonds: state.unrated ? [{ isin: "X1", issuer: "X", ratingSp: null, ratingMoodys: null, ratingFitch: null, ratingResolved: null }] : [], source: "live", asOf: null }; },
 }));
 vi.mock("@/lib/bestTable", async (orig) => ({ ...(await orig<typeof import("@/lib/bestTable")>()), bestTable: async () => ({ caps: {} }) }));
 vi.mock("@/lib/email", () => ({ emailStatus: async () => { if (state.emailError) throw state.emailError; return { keySet: true, fromSet: true, domain: "secret.example", domainVerified: true }; } }));
 
-beforeEach(() => { state.dataError = null; state.loadCalls = 0; state.loadError = null; state.emailError = null; vi.spyOn(console, "error").mockImplementation(() => {}); });
+beforeEach(() => { state.dataError = null; state.loadCalls = 0; state.loadError = null; state.emailError = null; state.unrated = false; state.slow = true; vi.spyOn(console, "error").mockImplementation(() => {}); });
 
 describe("/api/health (liveness) and /api/ready", () => {
   it("answer 200 JSON without touching any other module (no database, no Neon wake-up)", async () => {
@@ -77,4 +77,47 @@ describe("/api/health/ranking", () => {
     expect((await GET()).status).toBe(200);
     expect(state.loadCalls).toBe(1);
   });
+});
+
+describe("/api/health/ranking answer reuse (fake clock)", () => {
+  const fresh = async () => { vi.resetModules(); return (await import("@/app/api/health/ranking/route")).GET; };
+  const clock = (fn: () => Promise<void>) => async () => { vi.useFakeTimers(); state.slow = false; try { await fn(); } finally { vi.useRealTimers(); } };
+
+  it("a good answer is reused for 60 s and a new run starts after that", clock(async () => {
+    const GET = await fresh();
+    expect((await GET()).status).toBe(200);
+    expect(state.loadCalls).toBe(1);
+    vi.advanceTimersByTime(59_999);
+    expect((await GET()).status).toBe(200);
+    expect(state.loadCalls).toBe(1);
+    vi.advanceTimersByTime(2);
+    expect((await GET()).status).toBe(200);
+    expect(state.loadCalls).toBe(2);
+  }));
+
+  it("a failed check (500, an unrated bond) is also kept only for its 60 s window, then re-run and able to turn green", clock(async () => {
+    state.unrated = true;
+    const GET = await fresh();
+    const first = await GET();
+    expect(first.status).toBe(500);
+    expect((await first.json()).ok).toBe(false);
+    vi.advanceTimersByTime(30_000);
+    expect((await GET()).status).toBe(500);
+    expect(state.loadCalls).toBe(1);
+    state.unrated = false;
+    vi.advanceTimersByTime(30_001);
+    expect((await GET()).status).toBe(200);
+    expect(state.loadCalls).toBe(2);
+  }));
+
+  it("a run that could not run at all (503) is never kept: the very next call tries again", clock(async () => {
+    state.loadError = new Error("db down");
+    const GET = await fresh();
+    expect((await GET()).status).toBe(503);
+    expect((await GET()).status).toBe(503);
+    expect(state.loadCalls).toBe(2);
+    state.loadError = null;
+    expect((await GET()).status).toBe(200);
+    expect(state.loadCalls).toBe(3);
+  }));
 });
