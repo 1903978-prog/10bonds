@@ -3,14 +3,17 @@ import { countryCode, countryLabel, currencyCode, gradeLabel, issuerId, issuerLa
 
 describe("vocabulary helper", () => {
   it("tidies issuer names without touching mixed case", () => {
-    expect(issuerLabel("  LA   POSTE ")).toBe("La Poste");
-    expect(issuerLabel("Elis Sa")).toBe("Elis Sa");
+    expect(issuerLabel("  LA   POSTE ")).toBe("LA POSTE");
+    expect(issuerLabel("EBRD")).toBe("EBRD");
+    expect(issuerLabel("UBS GROUP AG")).toBe("UBS GROUP AG");
+    expect(issuerLabel("Elis S.A.")).toBe("Elis S.A.");
     expect(issuerLabel("UPM-Kymmene OYJ")).toBe("UPM-Kymmene OYJ");
     expect(issuerLabel("")).toBeNull();
     expect(issuerLabel(null)).toBeNull();
   });
   it("gives the spellings seen in production one issuer id", () => {
-    for (const pair of [["VINCI", "Vinci"], ["Elis SA", "Elis Sa"], ["CARMILA", "Carmila"], ["EBRD", "Ebrd"], ["LYB International Finance", "Lyb International Finance"]]) {
+    for (const pair of [["VINCI", "Vinci"], ["Elis SA", "Elis Sa"], ["CARMILA", "Carmila"], ["EBRD", "Ebrd"], ["LYB International Finance", "Lyb International Finance"], ["NRW Bank", "NRW.BANK"], ["UPM Kymmene Oyj", "UPM-Kymmene OYJ"],
+      ["Banque Fédérative du Crédit Mutuel S.A. (BFCM)", "Banque Fédérative du Crédit Mutuel S.A. [BFCM]"], ["CIMIC Finance", "Cimic Finance"]]) {
       expect(issuerId(pair[0])).toBe(issuerId(pair[1]));
     }
   });
@@ -26,6 +29,11 @@ describe("vocabulary helper", () => {
     expect(countryCode("Turkiye")).toBe("TR");
     expect(countryCode("germany")).toBe("DE");
     expect(countryCode("de")).toBe("DE");
+    for (const n of ["Turkey", "Türkiye", "Turkiye"]) expect(countryCode(n)).toBe("TR");
+    for (const n of ["Czech Republic", "Czechia"]) expect(countryCode(n)).toBe("CZ");
+    expect(countryCode("Namibia")).toBe("NA");
+    expect(countryCode("NA")).toBeNull();
+    expect(countryLabel("Turkiye")).toBe("Türkiye");
     expect(countryCode("FX")).toBeNull();
     expect(countryCode("XS")).toBeNull();
     expect(countryCode("Atlantis")).toBeNull();

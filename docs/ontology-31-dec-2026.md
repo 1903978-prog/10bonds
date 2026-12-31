@@ -44,16 +44,16 @@ Note: Livio's brief mentions `guide_keyword_links`. No such table exists; the re
 | Relationships between concepts | 6 | Bond→issuer→group→sector works at run time; nothing stored or checkable in the database |
 | Public structured data (JSON-LD) | 8 | Rich and truthful; no LEI because none exists |
 | Sitemaps / hreflang / canonical | 8 | Complete for bonds and guides with lastmod; several static pages carry no lastmod (no truthful date) |
-| llms.txt / robots | 8 | Public pages only; data notes added in this PR |
+| llms.txt / robots | 8 | Public pages only; one neutral data line added in this PR |
 | Internal link graph | 7 | Rendered links good; now a test for English guides; no test for IT/FR/DE guides (they live in the database) |
 | **Overall** | **6.7** | Strong on the public web, weak on the issuer entity |
 
 ## 4. Done in this PR (no new table)
 
 - `lib/vocab.ts` + tests: one helper for issuer, sector, country, currency, seniority and grade labels. **Not wired into ranking or classification**: doing so would change how bonds are grouped and classified (for example 1,891 "Government" bonds would gain a sector), which Livio should decide. It is used by the report script.
-- `lib/seo/jsonLd.ts` + tests: the bond page's structured data now comes from one builder that can only receive public terms. It adds `isPartOf` and `dateModified` (the data date). A test proves no rating, price, yield, 52-week range or 10BONDS score is published.
+- `lib/seo/jsonLd.ts` + tests: the bond page's structured data now comes from one builder that can only receive public terms. A separate `WebPage` block carries the language, the site and the data date (`dateModified`), because those are not properties of a `FinancialProduct`. A test proves no rating, price, yield, 52-week range or 10BONDS score is published.
 - English guide Article data now carries `dateModified`; English guides now have `lastmod` in the sitemap.
-- `llms.txt`: short "About the data" section (ISIN, score is not a rating, information only).
+- `llms.txt`: one neutral line (each bond page address contains the ISIN; pages show the data date). No legal wording added.
 - `lib/seo/linkGraph.test.ts`: no broken internal links, no orphan English guide.
 - `scripts/vocab-report.ts`: read-only vocabulary report (runs only with a read-only `DATABASE_URL`).
 

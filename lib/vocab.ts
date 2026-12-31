@@ -5,15 +5,10 @@ import { SECTORS, UNCLASSIFIED } from "./sectors";
 // Pure functions, no database. A value that is not recognised comes back as null: never a guess. See docs/ontology-31-dec-2026.md.
 // NOT yet wired into ranking or classification: that would change which bonds are grouped or classified (needs the owner's decision).
 
-/** Display name of an issuer: trims, collapses spaces, and turns an ALL-CAPS or all-lower name into Title Case; mixed-case names stay as written. */
+/** Display name of an issuer: trims and collapses spaces only. Case, acronyms (EBRD, UBS GROUP AG) and legal suffixes (S.A.) are left as written; spellings are matched by issuerId, not rewritten. */
 export function issuerLabel(raw: string | null | undefined): string | null {
   const v = (raw ?? "").replace(/\s+/g, " ").trim();
-  if (!v) return null;
-  const letters = v.replace(/[^A-Za-z]/g, "");
-  if (letters.length > 5 && (letters === letters.toUpperCase() || letters === letters.toLowerCase())) {
-    return v.toLowerCase().replace(/(^|[\s(\[\-/])([a-zà-ÿ])/g, (_m, p: string, c: string) => p + c.toUpperCase());
-  }
-  return v;
+  return v || null;
 }
 
 /** The one key under which spellings of the same issuer meet (same rule the ranking uses to count issuers). */
@@ -36,31 +31,44 @@ export function sectorLabel(raw: string | null | undefined): (typeof SECTORS)[nu
   return SECTORS.find((s) => s.toLowerCase() === k) ?? SECTOR_ALIASES[k] ?? UNCLASSIFIED;
 }
 
-// The copy uses "UK" (not ISO) and "Turkiye" (ASCII); ISO 3166 says GB and the official English name is Türkiye.
+// The copy uses "UK" (not ISO) and "Turkiye" (ASCII). Explicit aliases, so the result never depends on the ICU build of Node.
 const COUNTRY_CODE_FIX: Record<string, string> = { UK: "GB", EL: "GR" };
+const NAME_ALIASES: Record<string, string> = {
+  turkey: "TR", turkiye: "TR", "czech republic": "CZ", czechia: "CZ", "united kingdom": "GB", "great britain": "GB", england: "GB", uk: "GB",
+  "united states": "US", "united states of america": "US", usa: "US", "south korea": "KR", "korea, republic of": "KR", russia: "RU", "russian federation": "RU",
+  "ivory coast": "CI", "cote d'ivoire": "CI", "hong kong sar": "HK", "north macedonia": "MK", macedonia: "MK", holland: "NL",
+};
 const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
-const NOT_COUNTRY = new Set(["XS", "EU", "XA", "XB", "XC", "XD", "XF", "XK", "QS", "QW", "QZ", "CS", "ZZ", "NA", "OO", "AA", "FX", "DD", "YU", "SU", "SF", "NT", "TP", "YD", "ZR", "BU", "VD", "AN"]);
-/** ISO 3166 alpha-2 code from a code or an English name; null when it is neither. "FX" and the international ISIN prefixes are not countries. */
+// Not countries: international ISIN prefixes, "FX" of the feed, and retired ISO codes (DD, YU, SU ...). "NA" is Namibia by name, but a bare "NA" in the feed means "not available" (below).
+const NOT_COUNTRY = new Set(["XS", "EU", "XA", "XB", "XC", "XD", "XF", "XK", "QS", "QW", "QZ", "CS", "ZZ", "OO", "AA", "FX", "DD", "YU", "SU", "SF", "NT", "TP", "YD", "ZR", "BU", "VD", "AN"]);
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+let byName: Map<string, string> | null = null;
+const nameMap = () => {
+  if (byName) return byName;
+  byName = new Map();
+  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+    const c = String.fromCharCode(a, b);
+    if (NOT_COUNTRY.has(c)) continue;
+    try { const n = NAMES.of(c); if (n && n !== c) byName.set(fold(n), c); } catch { /* not a region */ }
+  }
+  return byName;
+};
+/** ISO 3166 alpha-2 code from a code or an English name; null when it is neither. A bare "NA" is read as "not available", Namibia only by name. */
 export function countryCode(raw: string | null | undefined): string | null {
   const v = (raw ?? "").trim();
   if (!v) return null;
   if (/^[A-Za-z]{2}$/.test(v)) {
-    const c = COUNTRY_CODE_FIX[v.toUpperCase()] ?? v.toUpperCase();
+    const u = v.toUpperCase();
+    if (u === "NA") return null;
+    const c = COUNTRY_CODE_FIX[u] ?? u;
     if (NOT_COUNTRY.has(c)) return null;
     try { const n = NAMES.of(c); return n && n !== c ? c : null; } catch { return null; }
   }
-  const folded = v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
-    const c = String.fromCharCode(a, b);
-    if (NOT_COUNTRY.has(c)) continue;
-    let n: string | undefined;
-    try { n = NAMES.of(c); } catch { continue; }
-    if (n && n !== c && n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() === folded) return c;
-  }
-  return null;
+  const f = fold(v);
+  return NAME_ALIASES[f] ?? nameMap().get(f) ?? null;
 }
 /** Official English country name for a code or name, or null. */
-export const countryLabel = (raw: string | null | undefined): string | null => { const c = countryCode(raw); return c ? NAMES.of(c) ?? null : null; };
+export const countryLabel = (raw: string | null | undefined): string | null => { const c = countryCode(raw); return c === "TR" ? "Türkiye" : c ? NAMES.of(c) ?? null : null; };
 
 /** ISO 4217 code in capitals (EUR, USD); null when it is not three letters. */
 export const currencyCode = (raw: string | null | undefined): string | null => { const v = (raw ?? "").trim().toUpperCase(); return /^[A-Z]{3}$/.test(v) ? v : null; };

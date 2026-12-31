@@ -10,7 +10,7 @@ import { callableLabel, couponTypeLabel, FACT_TEXT, seniorityLabel } from "@/lib
 import { fmtMin } from "@/lib/fmtMin";
 import { bondRisk } from "@/lib/ratings";
 import { SITE_URL } from "@/lib/seo/crawl";
-import { bondProductLd } from "@/lib/seo/jsonLd";
+import { bondProductLd, bondWebPageLd } from "@/lib/seo/jsonLd";
 import { pathOf } from "@/lib/seo/locales";
 import type { PublicBond } from "@/lib/types";
 import {
@@ -137,7 +137,8 @@ export default async function BondIsinPage({ l, isin }: { l: BondLang; isin: str
           itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: SITE_URL + c.href })),
         }}
       />
-      <JsonLd data={bondProductLd(b, { name: label, description: bondDescription(l, b), url, issuer, text: { bond: t.bond, maturity: t.maturity, currency: t.currency, inLanguage: l === "en" ? "en" : l }, dataDate: asOf })} />
+      <JsonLd data={bondProductLd(b, { name: label, description: bondDescription(l, b), url, issuer, text: { bond: t.bond, maturity: t.maturity, currency: t.currency } })} />
+      <JsonLd data={bondWebPageLd({ name: label, url, inLanguage: l === "en" ? "en" : l, dataDate: asOf })} />
     </article>
   );
 }
