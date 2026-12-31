@@ -43,11 +43,11 @@ No decision is recorded yet that approves a table created before 04 Dec 2026. Th
 - Kind: allowlist
 - Allowlist count: 44
 - Allowlist sha256: 22e02ff355ead53973f1a2cb20a42fee3a4c7902cdcacd0e131c51835c68a103
-- Status: NOT YET APPROVED. The line "Approved by: ..." is deliberately missing, so the allowlist check in `lib/schemaGuard.test.ts` fails until the owner's one-click GO is recorded here by the coordinator. Nothing may be released before that.
+- Approved by: Livio, 31 Dec 2026, one-click GO card (answered in the project chat)
 - Text: `bes_bonds.bond_code` leaves `FK_ALLOWLIST` because it now has a real link to `bond_codes.bond_code` (`bes_bonds_bond_code_fkey`, added NOT VALID at start-up, validated by the approved repair step, with an index). Why it is safe: bond codes are permanent (never changed, reused or deleted), and the scoring run copies the code from `bond_codes` (null when none yet). No table was added, merged, split or dropped. No delete rule can fire (no action). The other 44 entries stay, each with its reason in `docs/fk-register.md`.
 
 ## DEC-0007: The tables that existed on 31 Dec 2026 are accepted as the starting schema
 - Date: 31 Dec 2026
 - Kind: rule
-- Status: NOT YET RECORDED AS APPROVED. The line "Approved by: ..." is added only after the owner's one-click GO is verified by the coordinator.
+- Approved by: Livio, 31 Dec 2026, one-click GO card (answered in the project chat)
 - Text: the 82 tables built by the app's setup code on 31 Dec 2026 (the ones listed in `UNAPPROVED_LEGACY_TABLES` in `lib/schemaBaseline.ts`) are accepted as they are. This is a retroactive acceptance, not a review of each table, and it invents no earlier history. It adds no table and changes none. A NEW table still needs the owner's yes/no first (TABLE-GATE). The register entries of these tables name DEC-0007 as their approval.
