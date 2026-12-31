@@ -21,6 +21,10 @@ describe.skipIf(!url)("account setup lock", () => {
       await holder.end();
       await admin.end();
     }
+    // Opening the accounts client also started the normal start-up setup in the background, which was waiting for the same lock. With the lock
+    // released it finishes within a poll or two; wait for it, so no query is still running when the test database is dropped.
+    const { accountsHealth } = await import("./accounts");
+    expect((await accountsHealth()).stage).toBe("ok");
   }, 30_000);
 
   it("releases the lock after setup", async () => {
