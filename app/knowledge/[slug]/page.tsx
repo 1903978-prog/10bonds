@@ -182,7 +182,7 @@ export default async function EnglishKnowledgePage({ params }: Props) {
         </section>
       )}
       <p className="mt-6 text-sm"><Link href={enPath()} className="text-accent">{KC_TEXT_EN.h1} ›</Link></p>
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.metaDescription, inLanguage: "en", mainEntityOfPage: url, url, ...(g.published ? { datePublished: g.published } : {}), author: ORGANIZATION, publisher: ORGANIZATION, keywords: g.primaryKeyword }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.metaDescription, inLanguage: "en", mainEntityOfPage: url, url, ...(g.published ? { datePublished: g.published } : {}), ...((g.updated ?? g.published) ? { dateModified: g.updated ?? g.published } : {}), author: ORGANIZATION, publisher: ORGANIZATION, keywords: g.primaryKeyword }} />
       {faq.length > 0 && <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />}
     </article>
   );
