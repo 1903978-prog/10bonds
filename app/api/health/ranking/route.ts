@@ -4,6 +4,7 @@ import { bestTable, durationSteps } from "@/lib/bestTable";
 import { rankBonds } from "@/lib/ranking";
 import { bondNotch } from "@/lib/ratings";
 import { LIMITS } from "@/lib/limits";
+import { keptCheck } from "@/lib/keptCheck";
 
 export const dynamic = "force-dynamic";
 
@@ -12,21 +13,15 @@ export const dynamic = "force-dynamic";
  * for every horizon and rating level, the list at the slider maximum and at two targets below it must reach the target
  * (the target is a minimum). Unrated bonds must be absent.
  */
-// 31 Dec 2026: the answer depends only on the bond copy and its table, so it is kept for as long as the table's signature is the same
-// (a new copy or a new release changes it). The 540 lists are ranked once per copy, not on every call; a call that arrives while one runs shares it.
-let kept: { signature: string; body: Record<string, unknown>; status: number } | null = null;
-let running: { signature: string; run: Promise<{ body: Record<string, unknown>; status: number }> } | null = null;
+// 31 Dec 2026: the answer depends on the bond copy and its table, so it is kept while the table's signature is the same, for at most 10 minutes
+// (a rating or credit update can change the answer without changing the signature; lib/keptCheck.ts). A call that arrives while one runs shares it.
+const KEEP_MS = 10 * 60_000;
+const kept = keptCheck<{ body: Record<string, unknown>; status: number }>(KEEP_MS);
 
 export async function GET() {
   try {
     const [data, table] = await Promise.all([loadBonds(), bestTable()]);
-    if (kept?.signature === table.signature) return NextResponse.json(kept.body, { status: kept.status, headers: { "Cache-Control": "no-store" } });
-    if (running?.signature !== table.signature) {
-      const signature = table.signature;
-      const run = check(data, table).then((r) => { if (kept?.signature !== signature) kept = { signature, ...r }; return r; }).finally(() => { if (running?.signature === signature) running = null; });
-      running = { signature, run };
-    }
-    const r = await running.run;
+    const r = await kept(table.signature, () => check(data, table));
     return NextResponse.json(r.body, { status: r.status, headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 503 });
