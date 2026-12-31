@@ -74,13 +74,6 @@ html.no-copy input, html.no-copy textarea, html.no-copy select, html.no-copy [co
   .header-wide { max-width: none; width: min(calc(100vw / var(--z, 1) - 3rem), 1840px); padding-left: 0; padding-right: 0; }
 }
 
-/* Links inside running text are underlined, not only coloured, so they stand out without relying on colour (WCAG 1.4.1). */
-p a.text-accent:not([class*="rounded"]), li a.text-accent:not([class*="rounded"]) {
-  text-decoration-line: underline;
-  text-decoration-thickness: from-font;
-  text-underline-offset: 2px;
-}
-
 /* Dark mode, chart colours that fell under WCAG AA on the dark card (#1c1c1e): axis labels in grey 3.4-3.5:1, the gold "you are here" marker and its label 2.7:1,
    and the admin chart lines 2.6-3:1. Light mode is untouched. */
 html.dark svg text[fill="#6e6e73"], html.dark svg text[fill="#6b7280"] { fill: #a1a1a6; }
@@ -99,6 +92,20 @@ html.dark :is(.bg-red-50, .bg-red-100, [class*="bg-red-50/"]) { background-color
 html.dark :is(.bg-green-50, .bg-green-100, .bg-emerald-50, [class*="bg-green-50/"]) { background-color: rgb(74 222 128 / 0.12); }
 html.dark :is(.border-red-200, .border-red-300) { border-color: rgb(248 113 113 / 0.5); }
 html.dark .border-green-300 { border-color: rgb(74 222 128 / 0.5); }
+
+/* Dark mode, admin pages (checked signed in, 31 Dec 2026): the yellow admin pills in the header inherited the pale grey text (2.2:1), the amber button had white text (2.1:1),
+   and the tiny count numbers in the shortlist tabs were faded to 3.9:1. Light mode is untouched. */
+html.dark :is(.bg-yellow-200, .bg-yellow-300) { color: #1d1d1f; }
+html.dark :is(.bg-yellow-200, .bg-yellow-300) .text-mute { color: #4a4a4f; }
+html.dark .bg-amber-500.text-white { color: #1d1d1f; }
+html.dark [data-testid="shortlist-tab"] .opacity-70 { opacity: 0.9; }
+
+/* Links inside running text are underlined, not only coloured, so they stand out without relying on colour (WCAG 1.4.1). */
+p a.text-accent:not([class*="rounded"]), li a.text-accent:not([class*="rounded"]) {
+  text-decoration-line: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 2px;
+}
 
 /* Admin "Brand" toggle (BrandToggle): stamp "10bonds.com" over the top of every chart and table, for screenshots.
    It sits on top of the block, so nothing moves. */
