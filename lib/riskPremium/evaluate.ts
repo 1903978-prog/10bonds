@@ -1,6 +1,6 @@
 import type { PublicBond } from "../types";
 import { bondNotch, ratingSourceLabel } from "../ratings";
-import { issuerClass, type IssuerClass } from "../seo/classify";
+import { issuerClass, type IssuerClass } from "../issuerClassify";
 import { issuerKey } from "../ranking";
 import { bpToPct, cleanBp, curveRatingOf, notchOfCurve, pctToBp, type CurveConfig, type CurveRating } from "./curve";
 import { bundYieldAt, yearsToMaturity, type BundCurve } from "./benchmark";

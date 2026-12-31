@@ -140,7 +140,7 @@ async function reload() {
   if (missing.length) throw new Error(`Bond table is missing columns: ${missing.join(", ")}`);
   const modelled = rows.filter((r) => r.structure_modelled !== false);
   // Imported seniority (admin switch, lib/bondImportDb.ts) only fills bonds whose copy has none; the copy's own value always wins.
-  const importedSeniority = await import("./bondImportDb").then((m) => m.importedSeniorityMap()).catch(() => new Map<string, string>());
+  const importedSeniority = await import("./bondImportTables").then((m) => m.importedSeniorityMap()).catch(() => new Map<string, string>());
   const mapped = modelled.map((r) => rowToBond(r, importedSeniority));
   // Bonds with a minimum above 200,000 EUR / USD stay in the database but are dormant: never shown or used (the owner, 21/10/2026).
   const bonds: PublicBond[] = mapped.filter((b) => !dormantReason(b, b.flaggedDormant)).map(({ flaggedDormant: _, ...b }) => b);
@@ -214,7 +214,7 @@ export async function loadBondsByIsin(isins: string[]): Promise<{ bond: PublicBo
   const client = db();
   if (!client || !isins.length) return [];
   const rows = await client`select * from public_bonds where upper(trim(isin)) in ${client(isins)}`;
-  const importedSeniority = await import("./bondImportDb").then((m) => m.importedSeniorityMap()).catch(() => new Map<string, string>());
+  const importedSeniority = await import("./bondImportTables").then((m) => m.importedSeniorityMap()).catch(() => new Map<string, string>());
   return rows.map((r) => {
     const { flaggedDormant: _, ...bond } = rowToBond(r, importedSeniority);
     return { bond, why: whyHidden(r) };

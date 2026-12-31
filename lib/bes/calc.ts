@@ -3,7 +3,7 @@ import { DEFAULT_RATES, DEFAULT_YEARS } from "../seo/defaultRates";
 import { SOVEREIGN_YEARS, isSovereignBond, sovereignRow } from "../sovereign";
 import { bondNotch, bondRisk, riskBand } from "../ratings";
 import { lgdOf, rankOf } from "../seniority";
-import { issuerClass, countryCode } from "../seo/classify";
+import { issuerClass, countryCode } from "../issuerClassify";
 import { sectorOf } from "../sectors";
 import { yearsToMaturity } from "../riskPremium/benchmark";
 import { PORTFOLIO_SPEC, priceStale } from "../portfolioSpec";
