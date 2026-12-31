@@ -44,6 +44,12 @@ export function buildLlmsTxt(base: string = SITE_URL): string {
   }
   out.push(
     "",
+    "## About the data",
+    "",
+    "- Each bond is identified by its ISIN; its page address contains the ISIN. Yields, durations and the 1-10 risk score are shown on the bond pages and are dated.",
+    "- The 1-10 risk score is a 10BONDS assessment. It is not a credit rating from any agency.",
+    "- Everything is for information only. It is not investment advice or an offer.",
+    "",
     "## Optional",
     "",
     `- [Plans and pricing](${u("/pricing")})`,
