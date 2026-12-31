@@ -1,4 +1,5 @@
 import type { TableKind } from "./schemaParse";
+import { UNAPPROVED_LEGACY_TABLES } from "./schemaBaseline";
 
 // The table register: one entry per table in schema "app" (docs/database-schema.txt). Read by scripts/schema-map.ts (builds docs/schema-map.md),
 // scripts/schema-review.ts and lib/schemaGuard.test.ts. Rules: SCHEMA-CHECKLIST and TABLE-GATE in CLAUDE.md.
@@ -116,3 +117,6 @@ export const REGISTER: Record<string, RegisterEntry> = {
   // Admin and operations
   refresh_requests: r("Admin and operations", "log", "Requests to refresh prices, picked up by the main data app (lm-op-model).", []),
 };
+
+// DEC-0007 (31 Dec 2026): the owner accepted the tables that existed before TABLE-GATE as the starting schema. Only those tables; a new table still needs its own approval.
+for (const n of UNAPPROVED_LEGACY_TABLES) if (REGISTER[n] && !REGISTER[n].approval) REGISTER[n].approval = "DEC-0007";
