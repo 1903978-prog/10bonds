@@ -81,6 +81,14 @@ p a.text-accent:not([class*="rounded"]), li a.text-accent:not([class*="rounded"]
   text-underline-offset: 2px;
 }
 
+/* Dark mode only (light stays as it is): white text on the lighter dark-mode blue was 2.6:1, so buttons use dark text there (WCAG AA, 7:1);
+   buttons that darken on hover (hover:bg-[#0077ed]) get a lighter blue (#7bbcff, 9.1:1 with the dark text) instead; buttons that do not change colour on hover keep dark text (6.9:1). Links in the sign-up tick line are underlined like links in running text. */
+html.dark .bg-accent.text-white { color: #0a1626; }
+html.dark .bg-accent.text-white.hover\:bg-\[\#0077ed\]:hover:not(:disabled) { background-color: #7bbcff; }
+html.dark .bg-accent.text-white.hover\:bg-\[\#0077ed\]:hover:disabled { background-color: #4da3ff; }
+html.dark .text-\[\#127052\] { color: var(--land-green); } /* the fixed green text was 2.3 to 3.1:1 on dark */
+html.dark label a.text-accent:not([class*="rounded"]) { text-decoration-line: underline; text-decoration-thickness: from-font; text-underline-offset: 2px; }
+
 /* Admin "Brand" toggle (BrandToggle): stamp "10bonds.com" over the top of every chart and table, for screenshots.
    It sits on top of the block, so nothing moves. */
 html.brand-on :is(div, section, figure):has(> table, > svg[role="img"]) { position: relative; }
