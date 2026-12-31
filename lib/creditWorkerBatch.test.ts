@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./accounts", () => ({ accountsSql: async () => { throw new Error("no database in this test"); } }));
 vi.mock("./creditAnalysisDb", () => ({ loadCreditAnalysis: async () => null }));
 vi.mock("./bonds", () => ({ allBondIsinsForResearch: async () => [], loadBondsByIsin: async () => [] }));
-import { createBatcher, BATCH_SIZE, BATCH_LEASE_MINUTES, MAX_PENDING_MS, MAX_WRITE_TRIES, type Deps } from "./creditWorkerBatch";
+import { createBatcher, BATCH_SIZE, BATCH_LEASE_MINUTES, MAX_PENDING_MS, MAX_WRITE_TRIES, ORPHAN_GRACE_MS, type Deps } from "./creditWorkerBatch";
 import type { ResearchFacts } from "./creditScoring";
 
 const isin = (i: number) => `XS${String(i).padStart(10, "0")}`;
@@ -210,8 +210,9 @@ describe("credit worker batches", () => {
 });
 
 describe("credit worker batches: jobs left behind by a hard stop of the site (31 Dec 2026)", () => {
-  const mk = () => {
+  const mk = (age = 60_000) => {
     const calls: string[] = [];
+    const timers: { ms: number; fn: () => void }[] = [];
     const clock = Date.UTC(2026, 11, 31, 9, 0, 0);
     let fail = false;
     const deps = {
@@ -225,9 +226,10 @@ describe("credit worker batches: jobs left behind by a hard stop of the site (31
       extras: async (list: string[]) => new Map(list.map((i) => [i, { known: null, hints: null, bond: null }])),
       enrich: async (f: ResearchFacts) => f,
       now: () => clock,
-      startedAt: clock - 60_000,
+      startedAt: clock - age,
+      later: (ms: number, fn: () => void) => { timers.push({ ms, fn }); },
     } as unknown as Deps;
-    return { calls, b: createBatcher(deps), startedAt: clock - 60_000, setFail: (v: boolean) => { fail = v; } };
+    return { calls, timers, b: createBatcher(deps), startedAt: clock - age, setFail: (v: boolean) => { fail = v; } };
   };
   it("gives back this worker's leftovers once, before its first batch, and not again for the next batches", async () => {
     const t = mk();
@@ -245,5 +247,24 @@ describe("credit worker batches: jobs left behind by a hard stop of the site (31
     for (let i = 1; i < BATCH_SIZE; i++) await t.b.next("w1");
     await t.b.next("w1");
     expect(t.calls.filter((c) => c.startsWith("orphans"))).toHaveLength(2);
+  });
+  it("never sweeps inside the grace window after the start (an old blue-green process may still hold its batch); sweeps once the grace is over, and only once", async () => {
+    const t = mk(5_000);                                                  // the site started 5 s ago
+    expect((await t.b.next("w1"))?.isin).toBe(isin(0));                  // the claim itself is not delayed
+    expect(t.calls.filter((c) => c.startsWith("orphans"))).toEqual([]);
+    expect(t.timers).toHaveLength(1);
+    expect(t.timers[0].ms).toBe(ORPHAN_GRACE_MS - 5_000);
+    t.timers[0].fn(); await new Promise((r) => setTimeout(r, 0));
+    expect(t.calls.filter((c) => c.startsWith("orphans"))).toEqual([`orphans:w1:${t.startedAt}`]);
+    for (let i = 1; i < BATCH_SIZE; i++) await t.b.next("w1");
+    await t.b.next("w1");
+    expect(t.calls.filter((c) => c.startsWith("orphans"))).toHaveLength(1);
+    expect(t.timers).toHaveLength(1);
+  });
+  it("ORPHAN_GRACE_MS is longer than fly.toml's kill_timeout", async () => {
+    const { readFileSync } = await import("node:fs");
+    const kill = Number(/kill_timeout\s*=\s*"(\d+)s"/.exec(readFileSync("fly.toml", "utf8"))?.[1]);
+    expect(kill).toBeGreaterThan(0);
+    expect(ORPHAN_GRACE_MS).toBeGreaterThan(kill * 1000);
   });
 });

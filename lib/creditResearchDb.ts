@@ -435,13 +435,22 @@ export async function failExhaustedLeases(s?: Sql): Promise<number> {
 /**
  * Jobs this worker holds in the database that no running site process can still hold in memory: claimed (stage still 'claimed', not touched since) before this process
  * started. A hard stop of the site (crash, out of memory; a normal stop gives them back by itself) otherwise leaves them 'processing' until the 6-hour batch lease ends.
- * They go back to the queue without counting the attempt. A job the worker is really working on is safe: its heartbeat reaches the new process, which refreshes updated_at.
+ * They go back to the queue without counting the attempt (the first ORPHAN_FREE_RELEASES times per job, see below). A job the worker is really working on is safe: its heartbeat reaches the new process, which refreshes updated_at.
  */
+export const ORPHAN_FREE_RELEASES = 2;
 export async function releaseOrphans(workerId: string, startedAtMs: number): Promise<number> {
   const s = await sql();
-  const r = await s`update app.credit_research_jobs set status = 'queued', attempts = greatest(0, attempts - 1), claimed_by = null, lease_until = null, stage = null, updated_at = now()
-    where status = 'processing' and claimed_by = ${workerId} and stage = 'claimed' and updated_at < ${new Date(startedAtMs)} returning 1`;
-  if (r.length) wakeIdleWorker();
+  // A job that itself kills the site (out of memory) must not be handed out for ever: the first ORPHAN_FREE_RELEASES releases are free, later ones keep the attempt
+  // (so the job reaches MAX_ATTEMPTS and becomes 'failed'). The count lives in last_error ("orphan release #n"), so no schema change; a real failure or a result overwrites it.
+  const r = await s`
+    update app.credit_research_jobs j set claimed_by = null, lease_until = null, stage = null, updated_at = now(),
+      last_error = 'orphan release #' || (c.n + 1), attempts = c.na, status = case when c.na >= ${MAX_ATTEMPTS} then 'failed' else 'queued' end
+    from (select isin, coalesce(substring(last_error from '^orphan release #([0-9]+)')::int, 0) as n,
+            case when coalesce(substring(last_error from '^orphan release #([0-9]+)')::int, 0) >= ${ORPHAN_FREE_RELEASES} then attempts else greatest(0, attempts - 1) end as na
+          from app.credit_research_jobs
+          where status = 'processing' and claimed_by = ${workerId} and stage = 'claimed' and updated_at < ${new Date(startedAtMs)}) c
+    where j.isin = c.isin returning j.status`;
+  if (r.some((x) => x.status === 'queued')) wakeIdleWorker();
   return r.length;
 }
 

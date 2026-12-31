@@ -96,6 +96,22 @@ describe.skipIf(!url)("credit worker batch statements (real Postgres)", () => {
     expect([after[L[0]], after[L[1]]].every((r) => r.status === "queued" && r.attempts === 0)).toBe(true);
     expect(after[L[2]].status).toBe("processing");
     expect(after[L[3]].status).toBe("processing");
+    // an in-flight job whose DB stage is still 'claimed' (batch write not yet burst) but whose heartbeat reached the new process (updated_at after the start) is left alone
+    await s`update app.credit_research_jobs set status = 'processing', claimed_by = 'w-sweep', stage = 'claimed', attempts = 1, updated_at = now() where isin = ${L[4]}`;
+    expect(await db.releaseOrphans("w-sweep", Date.now() - 60_000)).toBe(0);
+    expect((await s<{ status: string }[]>`select status from app.credit_research_jobs where isin = ${L[4]}`)[0].status).toBe("processing");
+    // a job that keeps killing the site: 2 free releases, then each release keeps its attempt until it fails (never handed out for ever)
+    const seq: string[] = [];
+    for (let k = 0; k < 8; k++) {
+      await s`update app.credit_research_jobs set status = 'processing', claimed_by = 'w-sweep', stage = 'claimed', lease_until = now() + interval '5 hours', attempts = attempts + 1, updated_at = ${old} where isin = ${L[0]} and status <> 'failed'`;
+      await db.releaseOrphans("w-sweep", Date.now() - 60_000);
+      const [x] = await s<{ status: string; attempts: number; last_error: string | null }[]>`select status, attempts, last_error from app.credit_research_jobs where isin = ${L[0]}`;
+      seq.push(`${x.status}:${x.attempts}:${x.last_error}`);
+      if (x.status === "failed") break;
+    }
+    // L[0] was already released once above (#1), so: #2 free, then every release keeps its attempt
+    expect(seq.slice(0, 4)).toEqual(["queued:0:orphan release #2", "queued:1:orphan release #3", "queued:2:orphan release #4", "queued:3:orphan release #5"]);
+    expect(seq[seq.length - 1]).toMatch(/^failed:5:/);
 
     // 3. inside one level the most viewed bond goes first (before: only an exact tie in a continuous score reached this, which never happens)
     await s`delete from app.credit_research_jobs`;

@@ -152,4 +152,18 @@ describe("one-click Lenovo update (31 Dec 2026)", () => {
       expect(installer.match(re)?.[1]).toBe(sha);
     }
   });
+  it("stages every download in an administrator-only folder under ProgramData, never in the user-writable temp folder, and downloads only after elevation", () => {
+    expect(ps).toMatch(/\$env:ProgramData '10bonds-update'/);
+    expect(ps).toMatch(/icacls \$root \/inheritance:r \/grant:r '\*S-1-5-18:\(OI\)\(CI\)F' '\*S-1-5-32-544:\(OI\)\(CI\)F'/);
+    expect(ps.indexOf("icacls $root")).toBeLessThan(ps.indexOf("Invoke-WebRequest"));
+    expect(ps).not.toMatch(/\$env:TEMP|\$env:TMP|GetTempPath/i);
+    expect(bat).toMatch(/%ProgramData%\\10bonds-update/);
+    expect(bat).not.toMatch(/%TEMP%|%TMP%/i);
+    expect(bat.indexOf("-Verb RunAs")).toBeLessThan(bat.indexOf("Invoke-WebRequest"));
+    expect(bat.indexOf("icacls")).toBeLessThan(bat.indexOf("Invoke-WebRequest"));
+  });
+  it("says plainly that trust is whatever is on main (pins catch partial publishes, not a compromised main)", () => {
+    expect(ps).toMatch(/do NOT protect against a compromised main/);
+    expect(readFileSync(join(__dirname, "../docs/credit-research-pipeline-2026-12-31.md"), "utf8")).toMatch(/trust is whatever is on `main`/);
+  });
 });

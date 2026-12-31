@@ -1,9 +1,11 @@
 # 10bonds credit worker: one-click update (started by update-worker.bat, as administrator).
 #  1. Downloads install-service.ps1 and the three pinned worker files (worker.mjs, package.json, run-worker.ps1) from the repository into a new temporary folder
-#     (a random address each time, so no stale cached copy is used).
+#     (a random address each time, so no stale cached copy is used), in an administrator-only folder.
 #  2. Reads the SHA-256 pins out of that install-service.ps1 (the same pins lib/creditWorkerService.test.ts checks against the repository) and refuses to go on
 #     unless every downloaded file matches. Nothing on this computer is changed before that check passes.
 #  3. Runs that install-service.ps1: it re-checks the pins, keeps the stored (encrypted) worker token, swaps the files, registers the task and restarts it.
+#  Trust: the pins catch a partial, cached or inconsistent publish. They do NOT protect against a compromised main: whatever is on main is trusted
+#  (it reaches main only through a pull request, CI and the owner's approval; branch protection is UNVERIFIED / NOT APPLIED).
 #  4. Waits for the website to show the new worker version and prints it.
 # No secret is stored here. This script never pulls, loads or warms any model and never changes how the local model server is reached.
 #Requires -RunAsAdministrator
@@ -36,7 +38,13 @@ function Stop-Here([string]$why) {
   exit 1
 }
 
-$stage = Join-Path $env:TEMP ('10bonds-update-' + [guid]::NewGuid().ToString('N'))
+# Downloads are staged in a folder only SYSTEM and administrators can write (ProgramData), never in the user-writable temp folder: a program running as an
+# ordinary user cannot swap a file between the pin check and the install.
+$root = Join-Path $env:ProgramData '10bonds-update'
+New-Item -ItemType Directory -Force -Path $root | Out-Null
+icacls $root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+if ($LASTEXITCODE -ne 0) { Stop-Here 'could not restrict the update folder to administrators.' }
+$stage = Join-Path $root ([guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 $before = Get-WorkerVersion (Join-Path $Dir 'worker.mjs')
 Write-Host "Worker version installed now: $(if ($before) { $before } else { 'none found' })"
