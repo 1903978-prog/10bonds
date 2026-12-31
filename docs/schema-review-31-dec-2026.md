@@ -8,7 +8,7 @@ How it was checked: the review script (`scripts/schema-review.ts`) on the reposi
 
 - The live database matches the documented schema, with one known exception: the leftover table `bond_prices_daily` (82 tables in the repository, 83 live).
 - No table is missing a primary key. No broken links exist among the 45 real database links.
-- One real weakness: about 15 tables hold bond ISIN codes with no database link. A few hundred rows point to ISINs that are not in the bond code list.
+- ISIN columns have no database link on purpose (DEC-0006, approved 31 Dec 2026). A few hundred rows point to ISINs that are not in the bond code list: historical bonds, left as data.
 - None of the 22 "merge candidates" should be merged.
 
 ---
@@ -33,9 +33,7 @@ The patterns apply to new tables only. The list stays as printed by the script; 
 
 Why 82 of 82: the approval rules (TABLE-GATE) started on 04 Dec 2026; every table older than that has no approval row. Only DEC-0005 (drop `bond_prices_daily`) touches a table, and that one is a drop, not a creation.
 
-Proposal for Livio's yes/no: record ONE decision, "DEC-0006: the 82 tables existing on 31 Dec 2026 are accepted as the starting schema", approved by Livio on the date he says yes. A later session then points each register entry to it. This invents no approvals: it only works if Livio says yes, and it says exactly what it is (a retroactive acceptance, not a review of each table). Until then the 82 stay listed as "no recorded approval". Nothing was written to `docs/decisions.md` by this review.
-
-Question for Livio: accept the 82 existing tables as the approved starting schema? Yes / No.
+**Status: approved by Livio on 31 Dec 2026** (his own button press, relayed by the coordinator), as the retroactive acceptance of the 82 existing tables as the starting schema. It is recorded as **DEC-0007 in PR 626** (by W1). This review adds no decision row, so `docs/decisions.md` has one editor. It is an acceptance of the starting schema, not a review of each table.
 
 ## Item 4. Documented schema against production
 
@@ -82,14 +80,13 @@ Good news:
 
 Needs a decision:
 
-1. **ISINs that are not in the bond code list (`bond_codes`).** The code list is the only table that behaves like a bond master list, but nothing forces other tables to follow it:
+1. **ISINs that are not in the bond code list (`bond_codes`).** Found on production, 31 Dec 2026:
    - `bond_price_weeks`: 408 rows, 406 different bonds
    - `risk_calc_results`: 165 rows, 64 bonds
    - `ytm_history`: 64 rows, 61 bonds
    - `credit_research_runs`: 4 rows, 1 bond
    - one more bond appears in `bond_credit_analysis`, `bond_credit_analysis_history`, `assessment_evidence`, `bond_daily_prices` and `credit_research_jobs` but not in the code list
-   Why (likely, not verified): bonds that left the code list (matured, removed) while their price history stayed. These are harmless for customers today.
-   **Proposal: (a) clean up the orphan rows once the owner confirms they are old, then (b) add real links from the ISIN columns to `bond_codes`.** The 45-column "no link" allowlist (DEC-0004) would shrink by about 15. Effort: medium (one migration per table, tests). Risk: medium (a link makes inserts fail if a price import brings an ISIN that is not yet coded, so the order of imports must be checked). Needs a plan and Livio's yes/no per step. Do not start before the cleanup is confirmed.
+   **Decision (relayed from the coordinator, with W1's PR 626 as the record): leave as data, no repair.** These are historical bonds that left the feed, none is still in the public bond list, and all are well formed. This review did not itself check the public bond list. **DEC-0006 approved:** 44 columns stay without a database link, reasons in `docs/fk-register.md` section 6; the 14 ISIN columns are deliberately NOT linked, because new bonds are written before their code exists and a parent table is not worth it. This replaces my earlier proposal to clean the orphans and add links to `bond_codes`.
 2. **One consent row with neither user nor visitor** (`consents`, 138 rows). It is legal evidence of what was shown; do not delete. **Recommendation: leave; do not add a rule that would reject it.** No action.
 3. **Analysis covers fewer bonds than the code list:** `bond_credit_analysis` (6,266) is a subset of the 17,323 coded bonds (11,058 coded bonds have no analysis). Expected, not an error.
 
@@ -98,11 +95,11 @@ Needs a decision:
 | # | Proposal | Effort | Risk | Recommended |
 |---|----------|--------|------|-------------|
 | 1 | Merge any of the 22 candidates | none | n/a | No (false positives) |
-| 3 | Record DEC-0006: the 82 existing tables are the approved starting schema | small | none | Yes |
+| 3 | Accept the 82 existing tables as the starting schema | done | none | Approved 31 Dec 2026, DEC-0007 in PR 626 |
 | 4a | Drop `bond_prices_daily` | already approved (DEC-0005) | low | Runs through the production gate |
 | 4b | Add an index on `bond_price_weeks.week` | small | low | Yes, low priority |
 | 4d | Add CHECK on two status columns | small | low | Optional |
-| 5.1 | Clean orphan ISIN rows, then link ISIN columns to `bond_codes` | medium | medium | Yes to a plan first |
+| 5.1 | Clean orphan ISIN rows, then link ISIN columns to `bond_codes` | n/a | n/a | Closed: DEC-0006, no links, no repair |
 
 Everything else is information, no decision needed.
 
@@ -117,10 +114,10 @@ Everything else is information, no decision needed.
 
 Scope: databases (with W1) and data persistence (with W5). Scale 0 to 10. Anything not measured is capped at 7. Nothing was changed by this review, so "after" equals "before"; the number moves only when the proposals above are approved and done.
 
-### Databases: 7.5 before, 7.5 after
+### Databases: 7.5 before, 8 after (the rise is only because the open ISIN question is now decided; no database change)
 Evidence for 7.5 (measured on production, 31 Dec 2026): all 83 tables have a primary key; 45 real links, none broken; documented schema matches live except the known leftover table; ISIN codes are well formed and unique; every timestamp is `timestamptz`; the schema guard test runs in CI.
 What stops 9.5:
-- About 15 ISIN columns have no link, and 406 + 64 + 61 + 1 bonds (about 640 rows) point to ISINs missing from `bond_codes` (item 5.1). Fix: clean up, then add links. Needs Livio's yes/no and a plan (W1 and W2 can do the work).
+- ISIN columns without a link are now a deliberate, approved choice (DEC-0006, PR 626), so this is no longer a blocker once PR 626 is merged. The orphan ISIN rows are historical bonds, left as data.
 - Two status columns lack a CHECK (item 4d) and `bond_price_weeks(week)` has no index (item 4b). Both need Livio's yes/no.
 - `bond_prices_daily` still exists (DEC-0005). Only the production-change gate can drop it (Livio's click).
 
@@ -131,3 +128,18 @@ Not measured, so the cap applies:
 - A restore proof newer than 16 Dec 2026. Anyone can start `backup.yml` by hand, but that costs runner minutes and was not run (CLAUDE.md cost rule); needs Livio's go.
 - A full check of lost updates and multi-step writes without a transaction (20 places update `app.users`; Stripe customer creation can race, noted in `lib/stripeCustomer.ts`). Claude (W5) can audit this.
 - What survives a restart or Neon cold start: not tested.
+
+### Data persistence audit (31 Dec 2026, reading the code and the Neon settings; nothing run against production)
+
+What is solid:
+- **Stripe webhook** (`app/api/stripe/webhook/route.ts`): only signed messages count; the plan is re-read from Stripe on every event instead of trusting the message, so a late or repeated event cannot overwrite a newer plan (repeat-safe, no lost update). A failed call returns an error so Stripe retries.
+- **One Stripe customer per account** (`lib/stripeCustomer.ts`): parallel clicks on one server share one creation, and the stored customer is re-read and the first writer wins.
+- Many writes are repeat-safe (`ON CONFLICT` in 30 files) and database setup is repeat-safe (`create table if not exists`, 27 files).
+- Neon keeps 7 days of restore history (read from the project settings).
+
+Gaps, each with who can remove it:
+1. **Two servers can still create a Stripe customer at the same instant**; the loser's customer stays unused in Stripe (the file says so). Not a data loss. Fix: send a Stripe idempotency key (for example one per account) with the create call. This is a payments file (RED class in `CLAUDE.md`), so it needs Livio's exact-SHA GO as a separate small PR with a test. Effort small, risk low-medium. Not done here.
+2. **Restore proof is 15 days old** (16 Dec 2026) and the OneDrive Monday backup was not checked (outside this repository). Fix: a hand-started `backup.yml` run (runner cost, needs Livio's go) and a look at the central backup status (Livio or the session that owns lm-op-model).
+3. **Cold start and restart**: the connection setup (`lib/accounts.ts`) has an idle timeout of 20 s and no retry on a first failed connect. Whether the first request after Neon wakes from sleep fails was not tested, so it stays unmeasured. Fix: a short read-only test against a Neon branch (needs a wake, which the cost rules limit) or reading the production error log for connection errors after quiet periods.
+4. **Multi-step writes without a transaction**: 17 files use transactions; I did not review every other multi-step write, so this is not measured. W5 owns that audit.
+5. **Restore proof contents**: the test compares row counts only, not the values or the links, so a restore that gets the counts right but damages a column would pass. Fix: add a checksum of a few key tables to the test (a workflow change, RED; Livio's GO).
