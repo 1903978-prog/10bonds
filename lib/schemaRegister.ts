@@ -119,4 +119,4 @@ export const REGISTER: Record<string, RegisterEntry> = {
 };
 
 // DEC-0007 (31 Dec 2026): the owner accepted the tables that existed before TABLE-GATE as the starting schema. Only those tables; a new table still needs its own approval.
-for (const n of UNAPPROVED_LEGACY_TABLES) if (REGISTER[n] && !REGISTER[n].approval) REGISTER[n].approval = "DEC-0007";
+for (const n of UNAPPROVED_LEGACY_TABLES) if (REGISTER[n] && !REGISTER[n].approval && !REGISTER[n].isNew) REGISTER[n].approval = "DEC-0007";
