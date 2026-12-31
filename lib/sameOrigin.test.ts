@@ -9,6 +9,15 @@ describe("crossSiteWrite", () => {
     expect(crossSiteWrite("POST", "/api/account/newsletter", "null", host)).toBe(true);
     expect(crossSiteWrite("POST", "/api/account/newsletter", "not a url", host)).toBe(true);
   });
+  it("edge cases: look-alike hosts, www, case, trailing dot, null", () => {
+    expect(crossSiteWrite("POST", "/api/x", "https://evil-10bonds.com", host, "10bonds.com")).toBe(true);
+    expect(crossSiteWrite("POST", "/api/x", "https://www.10bonds.com", host)).toBe(true); // www is ours only when CANONICAL_HOST says so
+    expect(crossSiteWrite("POST", "/api/x", "HTTPS://10BONDS.COM", "10Bonds.com")).toBe(false);
+    expect(crossSiteWrite("post", "/api/x", "https://evil.example", host)).toBe(true);
+    expect(crossSiteWrite("POST", "/api/x", "https://10bonds.com.", host)).toBe(true); // origin with a trailing dot, host without
+    expect(crossSiteWrite("POST", "/api/x", "https://10bonds.com.", "10bonds.com.")).toBe(false);
+    expect(crossSiteWrite("POST", "/api/x", "null", host)).toBe(true);
+  });
   it("lets our own pages through, on any of our own hosts", () => {
     expect(crossSiteWrite("POST", "/api/auth/login", "https://10bonds.com", host)).toBe(false);
     expect(crossSiteWrite("POST", "/api/auth/login", "https://www.10bonds.com", "10bonds.com", "10bonds.com")).toBe(false);

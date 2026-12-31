@@ -5,6 +5,7 @@ Class of the fix in this PR: **RED** (`middleware.ts` is an auth/admin path), so
 
 ## Fixed in this PR
 - **Cross-site writes refused.** Before, a POST sent from another website's page (with the right cookie) reached the route; only the cookie's SameSite=Lax rule stopped it. `lib/sameOrigin.ts` now answers 403 to any browser POST/PUT/PATCH/DELETE on `/api/*` whose `Origin` is not our own host. Requests with no Origin (Stripe webhook, credit worker, scheduled callers) are untouched. Tests: `lib/sameOrigin.test.ts`, three new checks in `scripts/e2e-roles.mjs`.
+- **Limits of the guard:** it covers only write methods (POST/PUT/PATCH/DELETE) on `/api/*`. It does not cover server actions or POST routes outside `/api/`, and it compares the host only, not the scheme (HTTPS is forced by `force_https` in `fly.toml`). The SameSite=Lax cookie remains the second layer.
 - Role matrix now also covers the Download DB and Download code routes.
 
 ## Checked, no problem found

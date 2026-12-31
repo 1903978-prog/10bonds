@@ -49,10 +49,14 @@ for (const path of ["/api/admin/download/db", "/api/admin/download/code"]) {
   for (const who of [...NOT_ADMIN, "admin2faNeeded"]) { const r = await get(path, who); if (r.status !== 404) bad.push(`${who}:${r.status}`); await r.body?.cancel(); }
   ok(bad.length === 0, `${path}: 404 for every non-admin role${bad.length ? " (" + bad.join(", ") + ")" : ""}`);
 }
-// W7: a write sent from another website's page is refused, even with a valid admin cookie.
+// W7: a write sent from another website's page is refused BY THE GUARD (its own message), even with a valid cookie; the same request without Origin is not.
 for (const [path, who] of [["/api/admin/codes", "admin"], ["/api/account/newsletter", "free"], ["/api/account/delete", "free"]]) {
   const r = await get(path, who, { method: "POST", body: "{}", headers: { "content-type": "text/plain", origin: "https://evil.example" } });
-  ok(r.status === 403, `POST ${path} from another site is refused (${r.status}, want 403)`);
+  const j = await r.json().catch(() => ({}));
+  ok(r.status === 403 && j.error === "Cross-site request refused", `POST ${path} from another site is refused by the guard (${r.status} ${j.error ?? ""})`);
+  const same = await get(path, who, { method: "POST", body: "{}", headers: { "content-type": "text/plain" } });
+  const sj = await same.json().catch(() => ({}));
+  ok(sj.error !== "Cross-site request refused", `POST ${path} without Origin is not stopped by the guard (${same.status})`);
 }
 const gate = async (path, expect) => { for (const [who, want] of Object.entries(expect)) { const r = await get(path, who); ok(r.status === want, `${path} as ${who}: ${r.status} (want ${want})`); } };
 await gate("/api/account/export", { visitor: 401, free: 200, premium: 200 });
