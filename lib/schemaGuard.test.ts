@@ -19,7 +19,7 @@ import { renderSchemaMap } from "./schemaMap";
 const FK_ALLOWLIST: string[] = [
   "assessment_evidence.isin",
   "benchmark_curve.series_id",
-  "bes_bonds.isin", "bes_bonds.bond_code",
+  "bes_bonds.isin",
   "bes_runs.batch_id", "bes_runs.requested_by",
   "best_bonds.isin",
   "bond_codes.bond_code",

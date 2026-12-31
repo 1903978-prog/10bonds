@@ -144,6 +144,7 @@ Every one is validated and indexed in the fresh build. Columns: child → parent
 | 43 | bond_credit_analysis_history.isin | bond_credit_analysis.isin | no action | #497 | history is copied from the current analysis; analyses are never deleted |
 | 44 | pe_runs.bes_run_id | bes_runs.id | set null | #497 | efficiency run used; old runs are pruned, so the name is cleared |
 | 45 | efficient_portfolio_holdings.bes_run_id | bes_runs.id | set null | #497 | same |
+| 46 | bes_bonds.bond_code | bond_codes.bond_code | no action | W1, 31 Dec 2026 (DEC-0006, needs Livio's GO) | scoring row names the permanent code of its bond; codes are never changed, reused or deleted, so no delete rule can fire |
 
 The 07 Nov note in `lib/dbLinks.ts` said a research run "can be saved before its worker's first heartbeat". The code does not support that: the claim call always registers the worker first. Rows 41 and 42 correct it.
 
@@ -203,3 +204,26 @@ Candidates: 45 required + 58 justified = 103, all resolved.
 
 - **Release of draft PR #497** needs Livio's explicit approval. It changes production data in the 3 cases marked in section 3.
 - Secval rule AD-01 allowed at most half of all tables to be listed as standalone. Of the 84 production tables, 41 are listed in `lib/dbLinks.ts` as standalone (49%), plus `public.public_bonds`. Livio's 08 Nov standard makes independent tables descriptive (metric D), not a penalty. The Secval auditor decides which rule applies.
+
+## 6. Hardening run W1, 31 Dec 2026: the 45 columns without a link, one by one
+
+Production orphan counts are **UNVERIFIED** (this workspace has no production login). The read-only check is in `docs/fk-orphan-check.sql`, section "W1". Classes: (a) link added now, (b) possible later, needs a check or data repair first, (c) cannot be a link, with the reason.
+
+| Column(s) | Class | One-line reason |
+|---|---|---|
+| bes_bonds.bond_code | **(a) done, DEC-0006** | parent `bond_codes.bond_code` is unique and permanent; rows with an unknown code are cleared (never deleted) by the approved repair step |
+| the 14 ISIN columns: assessment_evidence, bes_bonds, best_bonds, bond_daily_prices, bond_import_rows, bond_price_weeks, bond_runs, correction_requests, credit_research_runs, efficient_portfolio_holdings, llm_calls, risk_calc_results, risk_spread_reviews, ytm_history | (b) possible, NOT done | the real parent `public.public_bonds` is another login and loses bonds daily (c). The only in-database parent would be `bond_codes.isin` (primary key, never deleted). That is safe only if every ISIN ever written has a code: count orphans first (W1 query 2). 14 columns, some very large (`bond_daily_prices`, `ytm_history`), so validation time and the writers (some write ISINs typed by users) need review. Needs a decision by Livio before any change |
+| (note) efficient_portfolio_holdings.isin | counted in the 14 above | covered by FK 29 through bond_code; a composite link (bond_code, isin) would need a new unique key on `bond_codes` and a change to the link helper. Not worth the risk now |
+| bond_codes.bond_code | (c) | it is the parent key itself (unique), not a reference |
+| benchmark_curve.series_id | (c) | the id of the data series at the source (text of an outside provider), no table holds it |
+| bes_runs.batch_id, efficient_portfolio_jobs.batch_id, efficient_portfolio_snapshots.batch_id, pe_reference_samples.batch_id, pe_runs.batch_id | (c) | a signature of the bond-copy build, not a row anywhere |
+| efficient_portfolio_holdings.portfolio_id, efficient_portfolio_positions.portfolio_id | (c) | a label of a model portfolio (text), no portfolio table exists; a new table would need TABLE-GATE |
+| historical_default_probabilities.table_id | (c) | table number printed in the agency's report |
+| outreach.batch | (c) | label of a mailing batch, no batch table |
+| pe_positions.bond_codes | (c) | array; Postgres has no link on array elements |
+| bes_runs.requested_by, bond_credit_analysis.human_validated_by, broker_tariffs.created_by, broker_tariffs.approved_by, refresh_requests.requested_by, risk_premium_audit.by_email, risk_premium_versions.created_by, risk_premium_versions.activated_by, risk_spread_reviews.by_email, seo_assessments.by_email, seo_guide_log.by_email, seo_manual.by_email | (c) | admin identity kept as text for the audit trail: admins come from `ADMIN_EMAILS`, not from rows of `users`, and the text must survive account deletion |
+| consents.visitor_id | (c) | visitors are purged after 13 months, consent proof must stay |
+| risk_premium_audit.version_id | (c) | append-only audit must keep the id of a deleted draft |
+| discount_codes.stripe_coupon_id, discount_codes.stripe_promo_id, users.stripe_customer_id, users.stripe_subscription_id | (c) | ids at Stripe, not rows here |
+
+Totals: 45 columns. (a) 1 done. (b) 14, the ISIN columns, not done. (c) 30 cannot. Allowlist after this change: 44.

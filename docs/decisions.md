@@ -37,3 +37,11 @@ No decision is recorded yet that approves a table created before 04 Dec 2026. Th
 - Kind: drop
 - Approved by: Livio, 10 Dec 2026, one-click answer in the project session ("Remove old table", approved in principle; the drop itself runs only through the production-change gate)
 - Text: `app.bond_prices_daily` exists only in the production database. It is empty, no code reads or writes it now or in the repository's history, and it has no register entry. Daily prices live in `app.bond_daily_prices`. SCHEMA-CHECKLIST: (d) it would be a second copy of daily prices, (f) it has no code and no planned use, so it fails the checklist and goes. The drop is a destructive production change: it runs only with an APPROVED CHG row in `docs/livio-asks.md`, a fresh backup and restore test, and the `production-change` environment click (`scripts/prod-change-gate.mjs`). Until then the table stays; nothing else changes.
+
+## DEC-0006: Shorten the list of reference columns without a database link (45 to 44)
+- Date: 31 Dec 2026
+- Kind: allowlist
+- Allowlist count: 44
+- Allowlist sha256: 22e02ff355ead53973f1a2cb20a42fee3a4c7902cdcacd0e131c51835c68a103
+- Status: NOT YET APPROVED. The line "Approved by: ..." is deliberately missing, so the allowlist check in `lib/schemaGuard.test.ts` fails until the owner's one-click GO is recorded here by the coordinator. Nothing may be released before that.
+- Text: `bes_bonds.bond_code` leaves `FK_ALLOWLIST` because it now has a real link to `bond_codes.bond_code` (`bes_bonds_bond_code_fkey`, added NOT VALID at start-up, validated by the approved repair step, with an index). Why it is safe: bond codes are permanent (never changed, reused or deleted), and the scoring run copies the code from `bond_codes` (null when none yet). No table was added, merged, split or dropped. No delete rule can fire (no action). The other 44 entries stay, each with its reason in `docs/fk-register.md`.
