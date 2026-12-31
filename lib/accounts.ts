@@ -1,4 +1,4 @@
-import { emailConfigured } from "./email";
+import { emailConfigured } from "./emailDomainState";
 import { makeSettingsCache } from "./settingsCache";
 import { purgeUnconfirmed } from "./unconfirmedPurge";
 import postgres from "postgres";

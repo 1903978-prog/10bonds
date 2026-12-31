@@ -1,7 +1,7 @@
 import type { PublicBond } from "../types";
 import { candidatesOf } from "../coherentFrontier";
 import { isExcludedRank } from "../seniority";
-import { issuerClass } from "../seo/classify";
+import { issuerClass } from "../issuerClassify";
 import { newestQuote, poolWindowOf, priceStale, type LadderStep } from "../portfolioSpec";
 
 /** Why a bond cannot be in any portfolio (null = it can). The one place the spec's two data exclusions are written. */
