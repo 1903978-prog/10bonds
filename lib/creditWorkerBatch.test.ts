@@ -208,3 +208,42 @@ describe("credit worker batches", () => {
     expect(t.kbRows["domain:new"]).toEqual({ site: "n.example" });
   });
 });
+
+describe("credit worker batches: jobs left behind by a hard stop of the site (31 Dec 2026)", () => {
+  const mk = () => {
+    const calls: string[] = [];
+    const clock = Date.UTC(2026, 11, 31, 9, 0, 0);
+    let fail = false;
+    const deps = {
+      claimJobs: async (_w: string, n: number) => { calls.push("claimJobs"); return Array.from({ length: n }, (_, k) => ({ isin: isin(k), priority: 0, attempts: 1, leaseMinutes: 15 })); },
+      releaseJobs: async () => 0,
+      releaseOrphans: async (w: string, startedAt: number) => { calls.push(`orphans:${w}:${startedAt}`); if (fail) throw new Error("db"); return 3; },
+      heartbeat: async () => true,
+      completeJob: async () => ({ ok: true }) as never,
+      failJob: async () => true,
+      kbAll: async () => ({}), kbPut: async () => ({ saved: 0, rejected: [] }), writeWorkers: async () => {},
+      extras: async (list: string[]) => new Map(list.map((i) => [i, { known: null, hints: null, bond: null }])),
+      enrich: async (f: ResearchFacts) => f,
+      now: () => clock,
+      startedAt: clock - 60_000,
+    } as unknown as Deps;
+    return { calls, b: createBatcher(deps), startedAt: clock - 60_000, setFail: (v: boolean) => { fail = v; } };
+  };
+  it("gives back this worker's leftovers once, before its first batch, and not again for the next batches", async () => {
+    const t = mk();
+    for (let i = 0; i < BATCH_SIZE; i++) await t.b.next("w1");            // the whole first batch
+    await t.b.next("w1");                                                 // a second batch
+    expect(t.calls.filter((c) => c.startsWith("orphans"))).toEqual([`orphans:w1:${t.startedAt}`]);
+    expect(t.calls.indexOf(`orphans:w1:${t.startedAt}`)).toBeLessThan(t.calls.indexOf("claimJobs"));
+    await t.b.next("w2");                                                 // another worker gets its own sweep
+    expect(t.calls.filter((c) => c.startsWith("orphans"))).toHaveLength(2);
+  });
+  it("a failed sweep never stops the claim and is tried again at the next batch", async () => {
+    const t = mk(); t.setFail(true);
+    expect((await t.b.next("w1"))?.isin).toBe(isin(0));
+    t.setFail(false);
+    for (let i = 1; i < BATCH_SIZE; i++) await t.b.next("w1");
+    await t.b.next("w1");
+    expect(t.calls.filter((c) => c.startsWith("orphans"))).toHaveLength(2);
+  });
+});

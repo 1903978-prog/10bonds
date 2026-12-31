@@ -382,11 +382,12 @@ export async function claimJob(workerId: string): Promise<Claimed | null> {
   const s = await sql();
   // A claim names a worker row (enforced link). The claim route registers the worker first; this keeps any other caller valid.
   await s`insert into app.credit_research_workers (worker_id) values (${workerId}) on conflict (worker_id) do nothing`;
+  await failExhaustedLeases(s);
   const [j] = await s<{ isin: string; priority: number; attempts: number }[]>`
     with pick as (
       select isin from app.credit_research_jobs
       where (status = 'queued' and next_attempt_at <= now() and attempts < ${MAX_ATTEMPTS}) or (status = 'processing' and lease_until < now() and attempts < ${MAX_ATTEMPTS})
-      order by (extract(epoch from now() - created_at) / 3600.0 - ${AGING_HOURS_PER_PRIORITY} * priority) desc, account_exposed desc, last_exposed_at desc
+      order by floor(extract(epoch from now() - created_at) / 3600.0 / ${AGING_HOURS_PER_PRIORITY}) - priority desc, account_exposed desc, exposure_count desc, last_exposed_at desc, created_at asc
       limit 1 for update skip locked)
     update app.credit_research_jobs j set status = 'processing', claimed_by = ${workerId}, claimed_at = now(), lease_until = now() + ${LEASE_MINUTES} * interval '1 minute',
       attempts = j.attempts + 1, stage = 'claimed', updated_at = now()
@@ -401,21 +402,49 @@ export async function claimJob(workerId: string): Promise<Claimed | null> {
 export async function claimJobs(workerId: string, n: number, leaseMinutes: number): Promise<Claimed[]> {
   const s = await sql();
   await s`insert into app.credit_research_workers (worker_id) values (${workerId}) on conflict (worker_id) do nothing`;
+  await failExhaustedLeases(s);
   // FOR UPDATE does not allow a window function, so the order keys come back with each row and the batch is put in order here.
-  const rows = await s<{ isin: string; priority: number; attempts: number; score: number; ax: boolean; lx: Date | null }[]>`
+  // Order (31 Dec 2026): the level (age in 6-hour steps minus priority) first, then account-exposed, most-viewed, most recently viewed, oldest. Before, the level was a
+  // continuous number, so the exposure keys were only ever reached on an exact tie (never): a bond viewed by a user waited behind seed order.
+  const rows = await s<{ isin: string; priority: number; attempts: number; score: number; ax: boolean; ec: number; lx: Date | null; ca: Date }[]>`
     with pick as (
-      select isin, extract(epoch from now() - created_at) / 3600.0 - ${AGING_HOURS_PER_PRIORITY} * priority as score, account_exposed as ax, last_exposed_at as lx
+      select isin, floor(extract(epoch from now() - created_at) / 3600.0 / ${AGING_HOURS_PER_PRIORITY}) - priority as score, account_exposed as ax, exposure_count as ec, last_exposed_at as lx, created_at as ca
       from app.credit_research_jobs
       where (status = 'queued' and next_attempt_at <= now() and attempts < ${MAX_ATTEMPTS}) or (status = 'processing' and lease_until < now() and attempts < ${MAX_ATTEMPTS})
-      order by (extract(epoch from now() - created_at) / 3600.0 - ${AGING_HOURS_PER_PRIORITY} * priority) desc, account_exposed desc, last_exposed_at desc
+      order by floor(extract(epoch from now() - created_at) / 3600.0 / ${AGING_HOURS_PER_PRIORITY}) - priority desc, account_exposed desc, exposure_count desc, last_exposed_at desc, created_at asc
       limit ${n} for update skip locked)
     update app.credit_research_jobs j set status = 'processing', claimed_by = ${workerId}, claimed_at = now(), lease_until = now() + ${leaseMinutes} * interval '1 minute',
       attempts = j.attempts + 1, stage = 'claimed', updated_at = now()
-    from pick where j.isin = pick.isin returning j.isin, j.priority, j.attempts, pick.score, pick.ax, pick.lx`;
+    from pick where j.isin = pick.isin returning j.isin, j.priority, j.attempts, pick.score, pick.ax, pick.ec, pick.lx, pick.ca`;
   const t = (d: Date | null) => (d ? new Date(d).getTime() : Infinity); // Postgres puts nulls first in a descending order
-  return [...rows].sort((a, b) => Number(b.score) - Number(a.score) || Number(b.ax) - Number(a.ax) || t(b.lx) - t(a.lx))
+  return [...rows].sort((a, b) => Number(b.score) - Number(a.score) || Number(b.ax) - Number(a.ax) || b.ec - a.ec || t(b.lx) - t(a.lx) || t(a.ca) - t(b.ca))
     .map((j) => ({ isin: j.isin, priority: j.priority, attempts: j.attempts, leaseMinutes: LEASE_MINUTES }));
 }
+/**
+ * A job whose lease ran out after its last allowed attempt can never be claimed again (claims need attempts < MAX_ATTEMPTS) and never reaches failJob, so it sat in
+ * 'processing' for ever (31 Dec 2026 audit). It becomes 'failed' with the reason; Admin > Credit Research "retry failed" gives it a fresh start. Runs inside every claim.
+ */
+export async function failExhaustedLeases(s?: Sql): Promise<number> {
+  const q = s ?? (await sql());
+  const r = await q`update app.credit_research_jobs set status = 'failed', claimed_by = null, lease_until = null, updated_at = now(),
+      last_error = ${"lease ran out after the last allowed attempt (worker stopped or the site restarted while holding the job)"}
+    where status = 'processing' and lease_until < now() and attempts >= ${MAX_ATTEMPTS} returning 1`;
+  return r.length;
+}
+
+/**
+ * Jobs this worker holds in the database that no running site process can still hold in memory: claimed (stage still 'claimed', not touched since) before this process
+ * started. A hard stop of the site (crash, out of memory; a normal stop gives them back by itself) otherwise leaves them 'processing' until the 6-hour batch lease ends.
+ * They go back to the queue without counting the attempt. A job the worker is really working on is safe: its heartbeat reaches the new process, which refreshes updated_at.
+ */
+export async function releaseOrphans(workerId: string, startedAtMs: number): Promise<number> {
+  const s = await sql();
+  const r = await s`update app.credit_research_jobs set status = 'queued', attempts = greatest(0, attempts - 1), claimed_by = null, lease_until = null, stage = null, updated_at = now()
+    where status = 'processing' and claimed_by = ${workerId} and stage = 'claimed' and updated_at < ${new Date(startedAtMs)} returning 1`;
+  if (r.length) wakeIdleWorker();
+  return r.length;
+}
+
 /** Gives batch jobs that were never handed to the worker back to the queue, without counting the attempt (a release or a stale batch). */
 export async function releaseJobs(workerId: string, isins: string[]): Promise<number> {
   if (!isins.length) return 0;

@@ -41,6 +41,10 @@ type Pending =
 export type Deps = {
   claimJobs: (workerId: string, n: number, leaseMinutes: number) => Promise<Claimed[]>;
   releaseJobs: (workerId: string, isins: string[]) => Promise<number>;
+  /** Optional (31 Dec 2026): gives back what this worker holds in the database from before this process started (a hard stop lost the memory). */
+  releaseOrphans?: (workerId: string, startedAtMs: number) => Promise<number>;
+  /** When this process started (ms); jobs claimed before it cannot be held in this process's memory. Default: when the batcher was created. */
+  startedAt?: number;
   heartbeat: (workerId: string, isin: string, stage: string) => Promise<boolean>;
   completeJob: (workerId: string, facts: ResearchFacts, usage: Usage) => Promise<CompleteResult>;
   failJob: (workerId: string, isin: string, error: string, usage: { model?: string; ms?: number }) => Promise<boolean>;
@@ -79,6 +83,8 @@ export function createBatcher(deps: Deps) {
   const waiting = new Map<string, { jobs: Waiting[]; leaseUntil: number }>();
   const active = new Map<string, { workerId: string; leaseUntil: number; bond: PublicBond | null }>();
   const pending: Pending[] = [];
+  const swept = new Set<string>();                        // workers whose leftovers from before this process started were already given back
+  const startedAt = deps.startedAt ?? deps.now();
   let kb: Map<string, unknown> | null = null;
   const dirty = new Set<string>();
   let closing = false;
@@ -182,6 +188,12 @@ export function createBatcher(deps: Deps) {
         // A write that fails here never stops the claim: research goes on and the held items are tried again in the next burst.
         await writePending().catch((e) => console.error("[credit-batch] write failed:", (e as Error).message));
         if (stale.length) await deps.releaseJobs(workerId, stale);
+        // The first claim of a worker in this process: nothing is in memory yet, so anything the database still shows as held by this worker from before the start is
+        // an orphan of a hard stop. A failed sweep never stops the claim (it is tried again by the 6-hour lease at the latest).
+        if (!swept.has(workerId) && deps.releaseOrphans) {
+          swept.add(workerId);
+          await deps.releaseOrphans(workerId, startedAt).then((n) => { if (n) console.log(`[credit-batch] gave back ${n} job(s) held from before this server started`); }, (e) => { swept.delete(workerId); console.error("[credit-batch] orphan release failed:", (e as Error).message); });
+        }
         const claimed = await deps.claimJobs(workerId, BATCH_SIZE, BATCH_LEASE_MINUTES);
         if (!claimed.length) return null;
         const leaseUntil = deps.now() + BATCH_LEASE_MINUTES * 60_000;
@@ -265,7 +277,7 @@ let shared: Batcher | null = null;
 export function creditBatch(): Batcher {
   if (shared) return shared;
   const b = createBatcher({
-    claimJobs: db.claimJobs, releaseJobs: db.releaseJobs, heartbeat: db.heartbeat, completeJob: db.completeJob, failJob: db.failJob,
+    claimJobs: db.claimJobs, releaseJobs: db.releaseJobs, releaseOrphans: db.releaseOrphans, startedAt: Date.now() - Math.round(process.uptime() * 1000), heartbeat: db.heartbeat, completeJob: db.completeJob, failJob: db.failJob,
     kbAll: db.kbAll, kbPut: db.kbPut, writeWorkers: db.writeRememberedWorkers, extras: defaultExtras, enrich: defaultEnrich,
     now: () => Date.now(),
   });
