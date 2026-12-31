@@ -37,7 +37,8 @@ describe("bond data health", () => {
     expect(h.ok).toBe(false);
     expect(h.stale).toBe(true);
     expect(h.missingColumns).toEqual(["maturity"]);
-    expect(h.problems.join(" ")).toMatch(/10 days old \(limit 8\): the weekly Monday copy from lm-op-model has probably stopped/);
+    expect(h.problems.join(" ")).toMatch(/10 days old \(08 Oct 2026; limit 8\): the weekly Monday copy from lm-op-model has probably stopped/);
+    expect(h.problems.join(" ")).toMatch(/Next step: lm-op-model must run its bond export again/);
     expect(h.problems.join(" ")).toMatch(/2 ISIN/);
   });
 
