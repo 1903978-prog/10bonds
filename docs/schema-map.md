@@ -6,7 +6,7 @@ Rules that use this map: SCHEMA-CHECKLIST, TABLE-GATE and SCHEMA-REVIEW in `CLAU
 
 Tables in schema `app`: 82. Database links (foreign keys): 45. Tables with no recorded owner approval: 82.
 
-`public.public_bonds` (the daily bond copy) belongs to lm-op-model, is read-only here and is not part of this map.
+`public.public_bonds` (the weekly bond copy) belongs to lm-op-model, is read-only here and is not part of this map.
 
 ## Tables by area
 

@@ -11,7 +11,7 @@
 - **Reconciled:** the repository build of `main` (before #497's links) gives exactly 32 foreign keys and 27 linked tables. The foreign keys match production.
   - The repository builds 82 `app` tables. Production has 83: the extra one is `bond_prices_daily`, which no code in this repository creates or has ever created. It is empty and unused: class C, with a drop proposed (section 1).
 - **Not measured by this thread:** this workspace has no production login, so orphan counts are **UNVERIFIED**. Run `docs/fk-orphan-check.sql` (read-only) on production before releasing #497.
-- **Schemas in scope:** `app` (login `tenbonds_app`) and `public`. `public.public_bonds` is the daily bond copy, written by lm-op-model and read by 10bonds with a read-only login (`tenbonds_reader`). It is listed here as category D.
+- **Schemas in scope:** `app` (login `tenbonds_app`) and `public`. `public.public_bonds` is the weekly bond copy, written by lm-op-model and read by 10bonds with a read-only login (`tenbonds_reader`). It is listed here as category D.
 - **Correction:** until 08 Nov 2026 the tracked schema file listed 63 tables. 19 tables made on first use by other features were missing from it. Earlier reports of "63 tables" to Secval undercounted.
 - **How candidates were found:**
   1. Every column whose name suggests a reference: `*_id`, `isin`, `*_by`, `*email`, `bond_code`, `batch*`, `version*`, `worker*`, `visitor*`, `*keyword*`.
@@ -93,8 +93,8 @@ With #497 there are no B or E tables. On `main` today, these tables are B: they 
 
 | Table | Relationship that is not a local FK, and why |
 |---|---|
-| public.public_bonds | the bond copy itself: written daily by lm-op-model's export, read-only for 10bonds; parent of the 20 ISIN references in section 4, which cannot be FKs because bonds leave the copy daily while 10bonds keeps their history |
-| best_bonds, bond_daily_prices, bond_price_weeks, ytm_history | ISIN of the bond copy: lm-op-model's table, other login, bonds leave daily while history stays |
+| public.public_bonds | the bond copy itself: written weekly (Mondays) by lm-op-model's export, read-only for 10bonds; parent of the 20 ISIN references in section 4, which cannot be FKs because bonds leave the copy daily while 10bonds keeps their history |
+| best_bonds, bond_daily_prices, bond_price_weeks, ytm_history | ISIN of the bond copy: lm-op-model's table, other login, bonds leave the copy while history stays |
 | assessment_evidence, credit_reference_cases, gpt_ratings, llm_calls, bond_runs | same: ISIN of the bond copy |
 | correction_requests | ISIN of the bond copy, plus the sender's e-mail (public form, no account) |
 | shortlists | ISIN lists of the bond copy, stored as JSON |

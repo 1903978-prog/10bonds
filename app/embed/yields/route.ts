@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   return new Response(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      // Other sites load it often: browsers and caches may keep it for an hour (the data changes once a day).
+      // Other sites load it often: browsers and caches may keep it for an hour (the data changes once a week).
       "Cache-Control": "public, max-age=3600, s-maxage=3600",
       "X-Robots-Tag": "noindex",
     },

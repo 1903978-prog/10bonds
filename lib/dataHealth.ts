@@ -1,10 +1,11 @@
 // Is the bond copy still fresh and shaped as the site expects? lm-op-model copies public_bonds to the site once a week,
-// every Monday (Bangkok morning; owner decision 19 Dec 2026: keep weekly, be honest). If that stops, the site would keep
+// every Monday (Bangkok morning; owner decision 19 Dec 2026, confirmed 31 Dec 2026: the copy stays WEEKLY). If a Monday copy is missed, the site would keep
 // showing old yields quietly. These checks make it loud instead.
 import { formatDate } from "./formatDate";
+import { STALE_DAYS } from "./staleRule";
 
-/** Yields older than this many days (counted from the newest quote in the copy) are "out of date". 8 days covers the weekly Monday copy. */
-export const STALE_ALERT_DAYS = 8;
+/** The newest yield in the copy older than this many days (against now) = a Monday copy was missed. The same number as every other stale rule: lib/staleRule.ts (7-day cycle + 1 day margin). */
+export const STALE_ALERT_DAYS = STALE_DAYS;
 
 /** Columns the site reads from public_bonds. If one disappears, values would turn into blanks without an error. */
 export const REQUIRED_COLUMNS = [
@@ -49,7 +50,7 @@ export type DataHealth = {
  */
 export function staleMessage(days: number | null, newest: string | null): string {
   const when = newest ? formatDate(newest, "UTC") : "unknown";
-  return `Newest yield is ${days} days old (${when}; limit ${STALE_ALERT_DAYS}): the weekly Monday copy from lm-op-model has probably stopped. `
+  return `Newest yield is ${days} days old (${when}; limit ${STALE_ALERT_DAYS}): a Monday copy from lm-op-model was missed (the copy is weekly). `
     + "Next step: lm-op-model must run its bond export again (this site only reads the copy and cannot refill it); steps in docs/data-freshness-31-dec-2026.md.";
 }
 

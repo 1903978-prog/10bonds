@@ -14,7 +14,7 @@ import { annualEquivalentPd, annualLossBp, besLabel, cumulativePd, cumulativePdE
 // Bond Efficiency Score (BES), methodology bes-1.0 (owner brief 28/10/2026). Diagnostic only: it never feeds the optimizer or the 30-band matrix.
 //  PD            = cumulative default chance to maturity from the SAME combined table the site already uses (lib/seo/defaultRates.ts,
 //                  governments: lib/sovereign.ts), interpolated linearly on survival, never extrapolated beyond 15 years.
-//  Benchmark     = government yield curve of the bond's currency built from the same daily copy (EUR: Bund, USD: US Treasuries ...),
+//  Benchmark     = government yield curve of the bond's currency built from the same weekly copy (EUR: Bund, USD: US Treasuries ...),
 //                  YTM at the same remaining maturity. This is a benchmark YTM SPREAD APPROXIMATION, not a Z-spread.
 //  Net spread    = gross spread - incremental annual credit loss (bond loss - benchmark loss). Liquidity: no bid/ask data -> not estimated, never zero.
 //  BES           = percentile rank of the credit-adjusted net spread among comparable peers.
@@ -55,11 +55,11 @@ export type BesRow = {
 const BENCH: Record<string, { cc: string; name: string; notch: number }> = {
   EUR: { cc: "DE", get name() { return benchmarkLabel("EUR", "EUR benchmark table"); }, notch: 0 },
   USD: { cc: "US", get name() { return benchmarkLabel("USD", "US Treasury par-yield table"); }, notch: 1 },
-  GBP: { cc: "GB", name: "UK Gilt YTM curve (same daily copy)", notch: 1 },
+  GBP: { cc: "GB", name: "UK Gilt YTM curve (same weekly copy)", notch: 1 },
 };
 const MIN_CURVE_POINTS = 6;
-/** Same rule as the site (lib/bonds.ts STALE_DAYS): a quote more than this many trading days older than the newest one is stale. */
-export const BES_STALE_DAYS = PORTFOLIO_SPEC.staleTradingDays;
+/** Same rule as the site (lib/bonds.ts STALE_DAYS): a quote more than this many calendar days older than the newest one is stale. */
+export const BES_STALE_DAYS = PORTFOLIO_SPEC.staleDays;
 const BUCKETS = [2, 4, 7, 10, 16];
 const bucketOf = (y: number) => { const i = BUCKETS.findIndex((b) => y < b); return i < 0 ? BUCKETS.length : i; };
 
@@ -115,7 +115,7 @@ export function economics(b: PublicBond, curves: Record<string, Curve>, newest: 
   if (years === null || years <= 0) return fail("No remaining maturity.");
   row.yearsLeft = years;
   if (!(b.grossYtm > -1 && b.grossYtm < 30)) return fail(`Yield ${b.grossYtm}% outside the plausible range.`);
-  if (priceStale(b.ytmAsOf, newest)) return fail(`Stale price (more than ${BES_STALE_DAYS} trading days older than the newest quote).`);
+  if (priceStale(b.ytmAsOf, newest)) return fail(`Stale price (more than ${BES_STALE_DAYS} days older than the newest quote).`);
   const bench = BENCH[b.currency];
   const curve = curves[b.currency];
   if (!bench || !curve) return fail(`No benchmark curve for ${b.currency}.`);
@@ -204,7 +204,7 @@ export function calculateBes(bonds: PublicBond[], today = new Date().toISOString
   return rows;
 }
 
-/** Government yield curve of the daily copy for a set of benchmark bonds (reference/comparison only when a fixed table is used). */
+/** Government yield curve of the weekly copy for a set of benchmark bonds (reference/comparison only when a fixed table is used). */
 function benchmarkCopyCurve(members: PublicBond[], today: string): Curve {
   const by = new Map<number, number[]>();
   for (const b of members) {
