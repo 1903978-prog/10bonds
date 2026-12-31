@@ -25,6 +25,7 @@ insert into broken select 'credit_research_runs_worker_id_fkey', count(*) from a
 insert into broken select 'bond_credit_analysis_history_isin_fkey', count(*) from app.bond_credit_analysis_history c where c.isin is not null and not exists (select 1 from app.bond_credit_analysis p where p.isin = c.isin);
 insert into broken select 'pe_runs_bes_run_id_fkey', count(*) from app.pe_runs c where c.bes_run_id is not null and not exists (select 1 from app.bes_runs p where p.id = c.bes_run_id);
 insert into broken select 'efficient_portfolio_holdings_bes_run_id_fkey', count(*) from app.efficient_portfolio_holdings c where c.bes_run_id is not null and not exists (select 1 from app.bes_runs p where p.id = c.bes_run_id);
+insert into broken select 'bes_bonds_bond_code_fkey', count(*) from app.bes_bonds c where c.bond_code is not null and not exists (select 1 from app.bond_codes p where p.bond_code = c.bond_code);
 select link, n as rows_breaking_before from broken order by link;
 select pg_temp.snap('before');
 -- weekly_email_sends_user_id_fkey
@@ -74,6 +75,10 @@ alter table app.pe_runs validate constraint pe_runs_bes_run_id_fkey;
 do $d$ begin if not exists (select 1 from pg_constraint where conname = 'efficient_portfolio_holdings_bes_run_id_fkey' and connamespace = 'app'::regnamespace) then alter table app.efficient_portfolio_holdings add constraint efficient_portfolio_holdings_bes_run_id_fkey foreign key (bes_run_id) references app.bes_runs (id) on delete set null not valid; end if; end $d$;
 update app.efficient_portfolio_holdings h set bes_run_id = null where h.bes_run_id is not null and not exists (select 1 from app.bes_runs b where b.id = h.bes_run_id);
 alter table app.efficient_portfolio_holdings validate constraint efficient_portfolio_holdings_bes_run_id_fkey;
+-- bes_bonds_bond_code_fkey
+do $d$ begin if not exists (select 1 from pg_constraint where conname = 'bes_bonds_bond_code_fkey' and connamespace = 'app'::regnamespace) then alter table app.bes_bonds add constraint bes_bonds_bond_code_fkey foreign key (bond_code) references app.bond_codes (bond_code) on delete no action not valid; end if; end $d$;
+update app.bes_bonds b set bond_code = null where b.bond_code is not null and not exists (select 1 from app.bond_codes c where c.bond_code = b.bond_code);
+alter table app.bes_bonds validate constraint bes_bonds_bond_code_fkey;
 select pg_temp.snap('after');
 select b.t as table_name, b.n as rows_before, a.n as rows_after,
        case when b.n = a.n and b.h2 = a.h2 then 'only the link column' else 'rows added or removed' end as change

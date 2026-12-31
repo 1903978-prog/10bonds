@@ -1,4 +1,4 @@
-// Link repair for the 13 links of lib/dbLinks.ts. This is the only code path that changes old rows for them; start-up never does.
+// Link repair for the 14 links of lib/dbLinks.ts. This is the only code path that changes old rows for them; start-up never does.
 //
 //   npx vite-node -c vitest.config.ts scripts/db-link-repair.ts            read-only: rows that break each link + fingerprint
 //   npx vite-node -c vitest.config.ts scripts/db-link-repair.ts --apply    repair + validate, then prove what changed
