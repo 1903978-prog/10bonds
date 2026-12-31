@@ -32,7 +32,7 @@ export default function ProLanding({ cta }: { cta: React.ReactNode }) {
         <TrackView kind="pro_demo_view" />
         <h2 className="text-[22px] font-semibold tracking-tight">Demo on a sample portfolio</h2>
         <p className="mt-1 text-sm text-mute">Fictional portfolio, fictional bonds and fictional prices, only to show how the screen reads. Not real securities.</p>
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Demo portfolio table (scrolls sideways on small screens)">
           <table className="w-full min-w-[640px] text-left text-[13px]">
             <thead>
               <tr className="text-xs text-mute">
