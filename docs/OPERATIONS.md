@@ -1,7 +1,7 @@
 # Running 10BONDS
 
 ## Deploys
-Every pull request runs `.github/workflows/ci.yml` (Checks). Every push to `main` runs `.github/workflows/deploy.yml`:
+Every ready pull request runs `.github/workflows/ci.yml` (Checks). Nothing deploys on a push or merge: `.github/workflows/deploy.yml` runs only when started by hand (Run workflow) with an approval id, after Livio's recorded exact-SHA GO (`scripts/release-gate.mjs`, `scripts/release-claim.mjs`). It does:
 1. **test** (the same Checks): type check, lint (`npm run lint`), unit tests, the database design on a real Postgres
    (`docs/database-schema.txt`, see `docs/DATABASE.md`), a production build, and a browser check of the public pages at
    desktop and phone widths (`scripts/page-check.mjs`: loads, title, heading, no script errors, no sideways scrolling,
@@ -20,7 +20,7 @@ From a terminal instead: `flyctl releases -a 10bonds --image` then `flyctl deplo
 ## Backups
 - Bond data: a read-only copy filled by lm-op-model; the source of truth is in lm-op-model, so it can be refilled from there.
 - Policy (Livio, 16 Dec 2026): backups run Monday only, to OneDrive only, one attempt, no retries. The 10bonds database, including schema `app`, is backed up every Monday by the central lm-op-model backup (status: `centralBackup.apps.10bonds` there). The repository's own GitHub backup below has NO schedule since that date; it is a manual tool.
-- Dropbox copy: switched off on 28/10 (Livio's decision, no extra secrets).
+- Dropbox is discontinued (switched off 28 Oct 2026; rule of 29 Dec 2026: backups go only to OneDrive, folder `CLAUDE WEEKLY B-UP`). `scripts/dropbox-upload.mjs` is obsolete and must not be used or extended.
 - Accounts database (schema `app`: accounts, plans, codes, Pro requests, stats, guides, broker data):
   - **Manual restore test** (`.github/workflows/backup.yml`, run by hand only): dumps schema `app`, encrypts it, restores it into an
     empty Postgres and compares every table's row count with the live one. It keeps **no file**: nothing is uploaded to GitHub
@@ -50,4 +50,4 @@ twice. Visitors see a yellow "these yields are N days old" note above the result
 
 ## Weekly schedule only (owner mandate, 02 Dec 2026)
 
-Schedules: the heavy weekly run `.github/workflows/weekly-monday.yml`, Monday 08:00 Asia/Bangkok (= 01:00 UTC): Bund + US curves, Efficient Database, Bond Efficiency, Portfolio Efficiency, then the newsletter (the newsletter still obeys its admin switch). Daily: the data watch (07:30 UTC) (the backup has no schedule since 16 Dec 2026). No other workflow has a `schedule` or `workflow_run` trigger (`lib/weeklySchedule.test.ts`). Every other job is run by hand: GitHub Actions tab, pick the workflow, "Run workflow" (ai-citations, lighthouse, link-crawl, seo-daily, seo-weekly, seo-after-deploy, nightly-live-check, and each weekly job on its own). The web server has no timer and no start-up database read (`instrumentation-node.ts`; `warmNow()` runs the old warm-up by hand). `/api/health` and `/api/ready` never touch the database. The Stripe webhook is open 24/7. Other automatic callers (credit worker, SEO, newsletter, live-check alert) answer 503 + Retry-After from 00:00 to 08:00 Bangkok (`lib/nightGuard.ts`; `NIGHT_GUARD=off` is the emergency switch). Admin pages no longer poll; reload to refresh.
+Schedules: the heavy weekly run `.github/workflows/weekly-monday.yml`, Monday 08:00 Asia/Bangkok (= 01:00 UTC): Bund + US curves, Efficient Database, Bond Efficiency, Portfolio Efficiency, then the newsletter (the newsletter still obeys its admin switch). Daily: the data watch (07:30 UTC) (the backup has no schedule since 16 Dec 2026). No other workflow has a `schedule` trigger; `nightly-live-check.yml` also starts after a successful deploy or rollback (`workflow_run`, REL-0031) (`lib/weeklySchedule.test.ts`). Every other job is run by hand: GitHub Actions tab, pick the workflow, "Run workflow" (ai-citations, lighthouse, link-crawl, seo-daily, seo-weekly, seo-after-deploy, and each weekly job on its own). The web server has no timer and no start-up database read (`instrumentation-node.ts`; `warmNow()` runs the old warm-up by hand). `/api/health` and `/api/ready` never touch the database. The Stripe webhook is open 24/7. Other automatic callers (credit worker, SEO, newsletter, live-check alert) answer 503 + Retry-After from 00:00 to 08:00 Bangkok (`lib/nightGuard.ts`; `NIGHT_GUARD=off` is the emergency switch). Admin pages no longer poll; reload to refresh.
