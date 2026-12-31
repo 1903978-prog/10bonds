@@ -12,9 +12,29 @@ export const dynamic = "force-dynamic";
  * for every horizon and rating level, the list at the slider maximum and at two targets below it must reach the target
  * (the target is a minimum). Unrated bonds must be absent.
  */
+// 31 Dec 2026: the answer depends only on the bond copy and its table, so it is kept for as long as the table's signature is the same
+// (a new copy or a new release changes it). The 540 lists are ranked once per copy, not on every call; a call that arrives while one runs shares it.
+let kept: { signature: string; body: Record<string, unknown>; status: number } | null = null;
+let running: { signature: string; run: Promise<{ body: Record<string, unknown>; status: number }> } | null = null;
+
 export async function GET() {
   try {
     const [data, table] = await Promise.all([loadBonds(), bestTable()]);
+    if (kept?.signature === table.signature) return NextResponse.json(kept.body, { status: kept.status, headers: { "Cache-Control": "no-store" } });
+    if (running?.signature !== table.signature) {
+      const signature = table.signature;
+      const run = check(data, table).then((r) => { if (kept?.signature !== signature) kept = { signature, ...r }; return r; }).finally(() => { if (running?.signature === signature) running = null; });
+      running = { signature, run };
+    }
+    const r = await running.run;
+    return NextResponse.json(r.body, { status: r.status, headers: { "Cache-Control": "no-store" } });
+  } catch (e) {
+    return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 503 });
+  }
+}
+
+async function check(data: Awaited<ReturnType<typeof loadBonds>>, table: Awaited<ReturnType<typeof bestTable>>): Promise<{ body: Record<string, unknown>; status: number }> {
+  {
     const unrated = data.bonds.filter((b) => bondNotch(b) === null).length;
     let checked = 0;
     let atMaxGapWorst = 0;
@@ -42,11 +62,6 @@ export async function GET() {
       }
     }
     const ok = unrated === 0 && failures.length === 0;
-    return NextResponse.json(
-      { ok, source: data.source, bonds: data.bonds.length, unrated, checked, atMaxGapWorst: +atMaxGapWorst.toFixed(3), belowGapWorst: +belowGapWorst.toFixed(3), failures },
-      { status: ok ? 200 : 500, headers: { "Cache-Control": "no-store" } },
-    );
-  } catch (e) {
-    return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 503 });
+    return { body: { ok, source: data.source, bonds: data.bonds.length, unrated, checked, atMaxGapWorst: +atMaxGapWorst.toFixed(3), belowGapWorst: +belowGapWorst.toFixed(3), failures }, status: ok ? 200 : 500 };
   }
 }
