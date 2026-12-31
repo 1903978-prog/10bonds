@@ -110,3 +110,24 @@ Everything else is information, no decision needed.
 
 - No second environment (staging) was compared, only production. The read-only queries ran with the project's database owner role through the connected Neon tool; only SELECT statements were sent.
 - Usage counters (unused indexes, scan counts) cover an unknown period, so they are indications, not proof.
+
+---
+
+## Scores against the 9.5 target (added 31 Dec 2026)
+
+Scope: databases (with W1) and data persistence (with W5). Scale 0 to 10. Anything not measured is capped at 7. Nothing was changed by this review, so "after" equals "before"; the number moves only when the proposals above are approved and done.
+
+### Databases: 7.5 before, 7.5 after
+Evidence for 7.5 (measured on production, 31 Dec 2026): all 83 tables have a primary key; 45 real links, none broken; documented schema matches live except the known leftover table; ISIN codes are well formed and unique; every timestamp is `timestamptz`; the schema guard test runs in CI.
+What stops 9.5:
+- About 15 ISIN columns have no link, and 406 + 64 + 61 + 1 bonds (about 640 rows) point to ISINs missing from `bond_codes` (item 5.1). Fix: clean up, then add links. Needs Livio's yes/no and a plan (W1 and W2 can do the work).
+- Two status columns lack a CHECK (item 4d) and `bond_price_weeks(week)` has no index (item 4b). Both need Livio's yes/no.
+- `bond_prices_daily` still exists (DEC-0005). Only the production-change gate can drop it (Livio's click).
+
+### Data persistence: 7 before, 7 after (capped: key parts not measured)
+Evidence: Neon point-in-time restore keeps 7 days (project setting `history_retention_seconds` = 604800, read from Neon); a manual restore test (`backup.yml`) last succeeded on 16 Dec 2026, 15 days ago, and it compares every table's row count; 17 code files use transactions, 30 use `ON CONFLICT` (safe repeat writes), 27 setup files use `create table if not exists`, and the repair scripts set a lock timeout.
+Not measured, so the cap applies:
+- Whether this week's Monday OneDrive backup of the 10bonds database exists and restores. It is made by the central lm-op-model backup, outside this repository. Who can check: Claude with access to that backup status, or Livio.
+- A restore proof newer than 16 Dec 2026. Anyone can start `backup.yml` by hand, but that costs runner minutes and was not run (CLAUDE.md cost rule); needs Livio's go.
+- A full check of lost updates and multi-step writes without a transaction (20 places update `app.users`; Stripe customer creation can race, noted in `lib/stripeCustomer.ts`). Claude (W5) can audit this.
+- What survives a restart or Neon cold start: not tested.
