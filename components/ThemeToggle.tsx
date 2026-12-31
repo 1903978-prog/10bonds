@@ -9,7 +9,11 @@ const setBar = (dark: boolean) => document.querySelector('meta[name="theme-color
 export default function ThemeToggle() {
   const [dark, setDark] = useState(false);
   const path = usePathname();
-  useEffect(() => { const d = document.documentElement.classList.contains("dark"); setDark(d); setBar(d); }, [path]);
+  useEffect(() => {
+    // The 404 page is sent without the early theme script (THEME_INIT), so a visitor who chose dark mode would get a light page there: apply the saved choice here too.
+    try { if (localStorage.getItem("tb_theme") === "dark") document.documentElement.classList.add("dark"); } catch { /* private mode: nothing saved */ }
+    const d = document.documentElement.classList.contains("dark"); setDark(d); setBar(d);
+  }, [path]);
   function flip() {
     const next = !dark;
     setDark(next);
