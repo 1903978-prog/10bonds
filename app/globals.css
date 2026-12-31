@@ -81,6 +81,25 @@ p a.text-accent:not([class*="rounded"]), li a.text-accent:not([class*="rounded"]
   text-underline-offset: 2px;
 }
 
+/* Dark mode, chart colours that fell under WCAG AA on the dark card (#1c1c1e): axis labels in grey 3.4-3.5:1, the gold "you are here" marker and its label 2.7:1,
+   and the admin chart lines 2.6-3:1. Light mode is untouched. */
+html.dark svg text[fill="#6e6e73"], html.dark svg text[fill="#6b7280"] { fill: #a1a1a6; }
+html.dark .fill-\[\#7a5b00\] { fill: #e8c35a; }
+html.dark svg circle[stroke="#7a5b00"] { stroke: #e8c35a; }
+html.dark .border-\[\#7a5b00\] { border-color: #e8c35a; }
+html.dark svg [stroke="#0a66c2"] { stroke: #4da3ff; }
+html.dark .text-\[\#0a66c2\] { color: #4da3ff; }
+html.dark svg [stroke="#b91c1c"] { stroke: #f87171; }
+
+/* Dark mode, status colours. The red and green text of errors, warnings and "ok" notes (Tailwind red/green 600-900) was 2.6 to 3.4:1 on the dark card; the pale
+   red/green boxes behind them stayed bright. Now: light red/green text (6 to 9:1) on a faint tint of the same colour. Light mode is untouched. */
+html.dark :is(.text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-red-900) { color: #f87171; }
+html.dark :is(.text-green-700, .text-green-800, .text-green-900, .text-emerald-800) { color: #4ade80; }
+html.dark :is(.bg-red-50, .bg-red-100, [class*="bg-red-50/"]) { background-color: rgb(248 113 113 / 0.14); }
+html.dark :is(.bg-green-50, .bg-green-100, .bg-emerald-50, [class*="bg-green-50/"]) { background-color: rgb(74 222 128 / 0.12); }
+html.dark :is(.border-red-200, .border-red-300) { border-color: rgb(248 113 113 / 0.5); }
+html.dark .border-green-300 { border-color: rgb(74 222 128 / 0.5); }
+
 /* Admin "Brand" toggle (BrandToggle): stamp "10bonds.com" over the top of every chart and table, for screenshots.
    It sits on top of the block, so nothing moves. */
 html.brand-on :is(div, section, figure):has(> table, > svg[role="img"]) { position: relative; }

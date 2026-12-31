@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LinkChunkAnchor from "@/components/LinkChunkAnchor";
 import { pickedLang } from "@/lib/pageLang";
 import { methodLang } from "@/lib/methodology";
 import { fill } from "@/lib/rankingMethod";
@@ -89,6 +90,7 @@ export default async function SelectionMethodology({ searchParams }: { searchPar
         </dl>
       </details>
 
+    <LinkChunkAnchor />
     </article>
   );
 }
