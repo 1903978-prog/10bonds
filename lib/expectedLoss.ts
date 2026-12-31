@@ -11,7 +11,9 @@ export const LOSS_GIVEN_DEFAULT = 0.6;
 
 /** The DEFAULT_RATES row for a notch (AAA = 0 .. B- = 15, CCC+ = 16, CCC and below = 17). */
 function rowOf(notch: number): number[] {
-  return DEFAULT_RATES[Math.min(Math.max(0, Math.round(notch)), DEFAULT_RATES.length - 1)][2];
+  // A notch that is not a number (never produced by the rating code, which returns null for unknown grades) reads as the riskiest row, not as a crash.
+  const i = Number.isFinite(notch) ? Math.round(notch) : DEFAULT_RATES.length - 1;
+  return DEFAULT_RATES[Math.min(Math.max(0, i), DEFAULT_RATES.length - 1)][2];
 }
 
 // Sensitivity studies only (scripts/quant-stability.ts): all default chances times this factor. Production never sets it (1 = unchanged).

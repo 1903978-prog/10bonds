@@ -12,7 +12,18 @@ export const dynamic = "force-dynamic";
  * for every horizon and rating level, the list at the slider maximum and at two targets below it must reach the target
  * (the target is a minimum). Unrated bonds must be absent.
  */
+// The self-check costs about 18 s of CPU and the route is public: one run at a time, and the last answer is reused for 60 s, so repeated
+// calls (or a crowd) cannot keep the server busy. A release check runs it once on a fresh process, so it always gets a real run.
+let inflight: Promise<NextResponse> | null = null;
+let last: { at: number; status: number; body: unknown } | null = null;
 export async function GET() {
+  if (last && Date.now() - last.at < 60_000) return NextResponse.json(last.body, { status: last.status, headers: { "Cache-Control": "no-store" } });
+  inflight ??= run().finally(() => { inflight = null; });
+  const res = await inflight;
+  return NextResponse.json(await res.clone().json(), { status: res.status, headers: { "Cache-Control": "no-store" } });
+}
+
+async function run(): Promise<NextResponse> {
   try {
     const [data, table] = await Promise.all([loadBonds(), bestTable()]);
     const unrated = data.bonds.filter((b) => bondNotch(b) === null).length;
@@ -42,11 +53,11 @@ export async function GET() {
       }
     }
     const ok = unrated === 0 && failures.length === 0;
-    return NextResponse.json(
-      { ok, source: data.source, bonds: data.bonds.length, unrated, checked, atMaxGapWorst: +atMaxGapWorst.toFixed(3), belowGapWorst: +belowGapWorst.toFixed(3), failures },
-      { status: ok ? 200 : 500, headers: { "Cache-Control": "no-store" } },
-    );
+    const body = { ok, source: data.source, bonds: data.bonds.length, unrated, checked, atMaxGapWorst: +atMaxGapWorst.toFixed(3), belowGapWorst: +belowGapWorst.toFixed(3), failures };
+    last = { at: Date.now(), status: ok ? 200 : 500, body };
+    return NextResponse.json(body, { status: ok ? 200 : 500, headers: { "Cache-Control": "no-store" } });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 503 });
+    console.error("[health/ranking]", (e as Error).message.slice(0, 200));   // the reason stays in the server log (public route)
+    return NextResponse.json({ ok: false, error: "the ranking self-check could not run (see the server log)" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
