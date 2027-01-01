@@ -2,7 +2,7 @@
 import { chromium } from "playwright-core";
 const BASE = "http://127.0.0.1:3311";
 const SHOTS = process.env.SHOTS ?? "/tmp";
-const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome" });
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/opt/pw-browsers/chromium" });
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
 const noSide = async (p, label) => ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${label}: no sideways scroll`);
@@ -12,16 +12,17 @@ for (const w of [1440, 390]) {
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(BASE + "/");
   await p.waitForSelector('[data-testid="cookie-banner"]');
-  ok(await p.isDisabled('[data-testid="cookie-necessary"]') && await p.isChecked('[data-testid="cookie-necessary"]'), `${w} necessary always on`);
+  // The first view is a short notice (Details / Reject / Accept); the switches are inside Details.
   await p.screenshot({ path: `${SHOTS}/cookie-${w}.png` });
   await p.click('[data-testid="cookie-settings"]');
+  ok(await p.isDisabled('[data-testid="cookie-necessary"]') && await p.isChecked('[data-testid="cookie-necessary"]'), `${w} necessary always on`);
   await p.click('[data-testid="cookie-statistics"]');
   await p.click('[data-testid="cookie-accept"]');
   ok(!(await p.isVisible('[data-testid="cookie-banner"]')), `${w} banner closes`);
   const stored = await p.evaluate(() => JSON.parse(localStorage.getItem("tb_cookie_consent")));
   ok(stored.statistics === true && stored.marketing === false, `${w} selection stored`);
   await p.goto(BASE + "/cookies"); // cookie settings live on the Cookies page, not in the footer
-  await p.click("text=Cookie settings");
+  await p.getByRole("button", { name: "Cookie settings" }).first().click();
   ok(await p.isChecked('[data-testid="cookie-statistics"]'), `${w} reopened with choice`);
   await p.locator('[data-testid="cookie-statistics"]').uncheck();
   await p.locator('[data-testid="cookie-accept"]').click();

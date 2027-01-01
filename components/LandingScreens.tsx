@@ -290,8 +290,9 @@ export function MultiYearScreen({ example, sub, subShort, insightShort, yLabel, 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p className="hidden text-[13px] text-[#52666F] sm:block sm:text-[14px]"><span className="sm:hidden">{subShort}</span><span className="hidden sm:inline">{sub}</span></p>
-      <div ref={box} className="mt-2 min-h-0 flex-1 overflow-hidden rounded-[12px] border border-[#e3ebe7]">
-        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" fontSize={F} role="img" aria-label={sub}>
+      {/* The chart is drawn over the box (absolute), not inside its flow: its size changes once the box is measured, and that must never move the page (CLS). */}
+      <div ref={box} className="relative mt-2 min-h-0 flex-1 overflow-hidden rounded-[12px] border border-[#e3ebe7]">
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="absolute left-0 top-0 block" fontSize={F} role="img" aria-label={sub}>
           {[3, 3.5, 4, 4.5, 5, 5.5, 6].map((v) => (
             <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="#eef2f0" /><text x={L - 8} y={Y(v) + 4} textAnchor="end" fill="#6b7b83">{v.toFixed(1)}%</text></g>
           ))}

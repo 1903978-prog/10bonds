@@ -198,7 +198,7 @@ ${note}`,
 <li><strong>basis:</strong> the day count; 0 is the US 30/360, 1 is actual/actual.</li>
 </ul>
 <h2 id="example">An example you can check</h2>
-<p>A note with a 4.25% semi-annual coupon, bought at 98.5 on 15 November 2026 and repaid on 15 November 2036:</p>
+<p>A note with a 4.25% semi-annual coupon, bought at 98.5 on 15 Nov 2026 and repaid on 15 Nov 2036:</p>
 <p><code>=YIELD(DATE(2026,11,15), DATE(2036,11,15), 0.0425, 98.5, 100, 2, 1)</code></p>
 <p>The answer is about 0.0444, or 4.44%. The calculator, on the same inputs, returns the same figure: <a href="/knowledge/bond-yield-calculator?p=98.5&amp;c=4.25&amp;f=2">open it</a> and compare. The function gives the yield with the coupons compounding at the coupon frequency, the market convention.</p>
 <h2 id="irr">The alternative: IRR</h2>

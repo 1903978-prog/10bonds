@@ -4,7 +4,7 @@ import { parsePage, type PageFacts } from "./page";
 // the sitemap and every internal link found, without running JavaScript. Private paths are only checked for
 // being blocked or noindex, never followed.
 
-export const SITE_URL = (process.env.SITE_URL ?? "https://10bonds.fly.dev").replace(/\/$/, "");
+export const SITE_URL = (process.env.SITE_URL ?? "https://10bonds.com").replace(/\/$/, "");
 /** Where the crawler fetches from: the server itself, so the check does not leave the machine. */
 export const crawlBase = () => (process.env.SEO_CRAWL_BASE ?? `http://127.0.0.1:${process.env.PORT ?? 3000}`).replace(/\/$/, "");
 
