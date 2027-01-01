@@ -10,7 +10,6 @@ import { DEFAULT_RATES, DEFAULT_YEARS } from "./seo/defaultRates";
 // repo's code: a plain ICMA ACT/ACT schedule built by stepping whole periods back from maturity, closed forms for zero coupon and par.
 const DAY = 86_400_000;
 const ms = (s: string) => Date.parse(`${s}T00:00:00Z`);
-const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const back = (mat: string, months: number) => { const d = new Date(ms(mat)); d.setUTCMonth(d.getUTCMonth() - months); return d.getTime(); }; // safe for days 1-28
 function ref(c: number, f: number, mat: string, settle: string, y: number) {
   const s = ms(settle); let k = 0; while (back(mat, (12 / f) * k) > s) k++;
@@ -115,7 +114,7 @@ describe("spread, expected loss and risk pay", () => {
     for (const notch of [0, 5, 9, 12, 15]) {
       const row = DEFAULT_RATES[notch][2], ys = DEFAULT_YEARS as readonly number[];
       for (const t of [1, 2, 4, 6, 8.5, 12, 15]) {
-        let i = ys.findIndex((y) => t <= y), cum: number;
+        const i = ys.findIndex((y) => t <= y), cum: number;
         if (ys[i] === t) cum = row[i]; else cum = row[i - 1] + ((row[i] - row[i - 1]) * (t - ys[i - 1])) / (ys[i] - ys[i - 1]);
         expect(cumulativeDefault(notch, t)).toBeCloseTo(cum, 9);
         expect(expectedLoss(notch, t, 0.6)).toBeCloseTo((cum / t) * 0.6, 9);
