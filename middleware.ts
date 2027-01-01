@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, newNonce } from "@/lib/csp";
 
 // Pages that look the same for every visitor without a cookie.
-const PUBLIC_PAGE = /^\/(?:(?:it|fr|de)(?:\/.*)?|pricing|about|how-we-calculate|disclaimer|selection-methodology|ranking-methodology|knowledge(?:\/.*)?|bonds\/[A-Za-z0-9]{12}|terms|privacy|cookies)?$/;
+const PUBLIC_PAGE = /^\/(?:(?:it|fr|de)(?:\/.*)?|pricing|about|how-we-calculate|disclaimer|legal-notice|selection-methodology|ranking-methodology|knowledge(?:\/.*)?|bonds\/[A-Za-z0-9]{12}|terms|privacy|cookies)?$/;
 
 // Once the own domain answers, the deploy sets CANONICAL_HOST=10bonds.com and every page asked for on
 // 10bonds.fly.dev or www.10bonds.com moves there permanently (one address for visitors and search engines). The API stays
@@ -36,6 +36,7 @@ function withCsp(req: NextRequest) {
   if (signedOutPage) res.headers.set("Cache-Control", "private, no-cache, max-age=0");
   if (req.method === "GET" && !req.headers.get("cookie") && !req.headers.get("referer") && !req.nextUrl.search && PUBLIC_PAGE.test(req.nextUrl.pathname)) {
     res.headers.set("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
+    // Next.js replaces Vary when it renders the page; lib/keepVary.ts keeps "Cookie, Referer" on it.
     res.headers.set("Vary", "Cookie, Referer, Accept-Encoding");
   }
   return res;

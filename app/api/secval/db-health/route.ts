@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { accountsConfigured, accountsSql } from "@/lib/accounts";
 import { bondDataHealth, loadBonds, rawBondsForQuality } from "@/lib/bonds";
 import { signatureOf } from "@/lib/bestTable";
-import { centralBackupValidatedAt } from "@/lib/centralBackup";
+import { centralBackupStatus } from "@/lib/centralBackup";
 import { cachedReport, tokenOk, type DbHealthDeps } from "@/lib/secvalDbHealth";
 import { STANDALONE_TABLES } from "@/lib/dbLinks";
 
@@ -57,7 +57,7 @@ export async function GET(req: Request) {
       await accountsSql();
       return true;
     },
-    centralBackup: () => centralBackupValidatedAt(),
+    centralBackup: () => centralBackupStatus(),
     orphanRankings: async () => {
       // The ranking is rebuilt on the first visit after a new copy; until then its old bonds are not broken links.
       const sql = await accountsSql();

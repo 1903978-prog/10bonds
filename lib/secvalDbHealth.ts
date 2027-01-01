@@ -1,4 +1,5 @@
 import { timingSafeEqual, createHash } from "node:crypto";
+import type { CentralBackupStatus } from "./centralBackup";
 
 /**
  * Database report for secval (the owner's monitoring tool), GET /api/secval/db-health. Contract:
@@ -24,6 +25,8 @@ export type DbHealthReport = {
   pendingMigrations: number | null;
   lastBackupAt: string | null;
   lastRestoreTestAt: string | null;
+  /** false = the last central backup run failed, however recent lastBackupAt is; null = unknown. */
+  lastBackupOk: boolean | null;
   integrityOk: boolean | null;
 };
 
@@ -50,7 +53,7 @@ export type DbHealthDeps = {
   /** The site's own start-up schema setup finished (that setup is how this site applies schema changes). */
   schemaReady: () => Promise<boolean>;
   /** When the central weekly backup of this database last passed its restore test (lib/centralBackup.ts); null = status unavailable. */
-  centralBackup: () => Promise<string | null>;
+  centralBackup: () => Promise<CentralBackupStatus>;
   /** Ranked bonds (app.best_bonds) whose ISIN is not in the bond copy, or null when the copy cannot be read. */
   orphanRankings: () => Promise<number | null>;
   /** The bond copy passes the site's own daily data check (fresh, complete, no duplicate ISIN). */
@@ -68,7 +71,8 @@ export async function buildReport(d: DbHealthDeps, now = new Date()): Promise<Db
   const orphans = await d.orphanRankings().catch(() => null);
   const copyOk = await d.bondCopyOk().catch(() => false);
   // The backup is the central Monday backup; its validatedAt is set after a restore test, so it answers both fields. Unreachable status = null (unknown), never old.
-  const central = iso(await d.centralBackup().catch(() => null));
+  const backup = await d.centralBackup().catch(() => null);
+  const central = iso(backup?.validatedAt);
   return {
     version: 1,
     engine: "postgresql",
@@ -86,6 +90,7 @@ export async function buildReport(d: DbHealthDeps, now = new Date()): Promise<Db
     pendingMigrations: ready ? 0 : null,
     lastBackupAt: central,
     lastRestoreTestAt: central,
+    lastBackupOk: typeof backup?.failed === "boolean" ? !backup.failed : null,
     // The catalogue queries ran (else this function threw), and the bond copy passes the site's own check.
     integrityOk: copyOk,
   };
