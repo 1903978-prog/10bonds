@@ -44,6 +44,10 @@ export function buildLlmsTxt(base: string = SITE_URL): string {
   }
   out.push(
     "",
+    "## About the data",
+    "",
+    "- Each bond has its own page; its address contains the bond's ISIN. Bond pages show the date of the data.",
+    "",
     "## Optional",
     "",
     `- [Plans and pricing](${u("/pricing")})`,

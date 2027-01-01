@@ -1,6 +1,6 @@
 import type { PublicBond } from "../types";
 import { bondNotch, ratingSourceLabel } from "../ratings";
-import { issuerClass, type IssuerClass } from "../seo/classify";
+import { issuerClass, type IssuerClass } from "../issuerClassify";
 import { issuerKey } from "../ranking";
 import { bpToPct, cleanBp, curveRatingOf, notchOfCurve, pctToBp, type CurveConfig, type CurveRating } from "./curve";
 import { bundYieldAt, yearsToMaturity, type BundCurve } from "./benchmark";
@@ -104,7 +104,7 @@ export function evaluateBond(b: PublicBond, ctx: EvalContext): Evaluation {
   if (maturityYears <= 0) return stop("insufficient_data", "Maturity date in the past");
   if (ev.duration > maturityYears + 0.25) return stop("insufficient_data", "Duration longer than the time to maturity");
   if (!b.ytmAsOf) return stop("insufficient_data", "No pricing date");
-  // Same rule as lib/bonds.ts dropStale (lib/portfolioSpec.ts staleTradingDays).
+  // Same rule as lib/bonds.ts dropStale (lib/portfolioSpec.ts staleDays).
   if (priceStale(b.ytmAsOf, ctx.asOf)) return stop("insufficient_data", "Stale price");
 
   // 2. Does the Version 1.0 curve apply?

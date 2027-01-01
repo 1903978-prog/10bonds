@@ -97,3 +97,73 @@ describe("worker alerts", () => {
     expect(workerAlerts({ connected: true, stage: "extracting", queued: 5, okLast6h: 0 })[0]).toMatch(/none finished/);
   });
 });
+
+describe("worker remembers pages that answered not found (31 Dec 2026)", () => {
+  it("skips a page for 7 days after a clear 404/410, then asks again; keeps the list bounded", async () => {
+    const w = await worker();
+    const t0 = Date.parse("2026-12-31T00:00:00Z");
+    expect(w.isKnownMissing("https://acme.example/investors", t0)).toBe(false);
+    w.rememberMissing("https://acme.example/investors", t0);
+    expect(w.isKnownMissing("https://acme.example/investors", t0 + 6 * 86400e3)).toBe(true);
+    expect(w.isKnownMissing("https://acme.example/investors", t0 + 8 * 86400e3)).toBe(false);
+    expect(w.isKnownMissing("https://acme.example/investor-relations", t0)).toBe(false);     // only that exact page, never the host
+    for (let i = 0; i < w.MISS_MAX + 50; i++) w.rememberMissing(`https://acme.example/p${i}`, t0 + 1000 + i);
+    expect(w.isKnownMissing("https://acme.example/p0", t0 + 2000)).toBe(false);              // the oldest entries are dropped first
+    expect(w.isKnownMissing(`https://acme.example/p${w.MISS_MAX + 49}`, t0 + 2000)).toBe(true);
+  });
+  it("only a 404/410 is remembered, and never on the public data APIs (source check)", () => {
+    const src = read("worker.mjs");
+    expect(src).toMatch(/\(r\.status === 404 \|\| r\.status === 410\) && !apiHost\) rememberMissing\(url\)/);
+    expect(src).toContain("if (!apiHost && isKnownMissing(url))");
+  });
+});
+
+describe("one-click Lenovo update (31 Dec 2026)", () => {
+  const bat = read("update-worker.bat");
+  const ps = read("update-worker.ps1");
+  it("the .bat holds no secret and no worker code: it only fetches update-worker.ps1 from the repository and starts it as administrator", () => {
+    expect(bat).toContain("https://raw.githubusercontent.com/1903978-prog/10bonds/main/scripts/credit-worker/update-worker.ps1");
+    expect(bat).toMatch(/-Verb RunAs/);
+    expect(bat).not.toMatch(/WORKER_TOKEN|password|secret\s*=|\.mjs|bge-m3|ollama pull/i);
+    expect(bat).not.toMatch(/\b[A-Za-z0-9_\-]{40,}\b/);                       // no long key-like string
+    expect(bat).not.toMatch(/config\.txt|set \/p/i);
+  });
+  it("downloads the installer and the pinned files, checks them against the pins in the downloaded installer BEFORE installing, then reinstalls, restarts and prints the version", () => {
+    for (const n of ["install-service.ps1", "worker.mjs", "package.json", "run-worker.ps1"]) expect(ps).toContain(`'${n}'`);
+    expect(ps.indexOf("Get-Sha (Join-Path $stage $name)")).toBeGreaterThan(-1);
+    expect(ps.indexOf("Get-Sha (Join-Path $stage $name)")).toBeLessThan(ps.indexOf("& $installer"));
+    expect(ps).toMatch(/Stop-Here "\$name does not match its SHA-256 pin/);
+    expect(ps).toMatch(/api\/credit-worker\/status/);
+    expect(ps).toMatch(/WORKER_VERSION/);
+    expect(ps).toMatch(/#Requires -RunAsAdministrator/);
+  });
+  it("never pulls or names a model, never writes the token, never opens Ollama to the network, never runs a downloaded file before its pin check", () => {
+    expect(ps).not.toMatch(/ollama|qwen|bge-m3|\/api\/pull|0\.0\.0\.0/i);
+    expect(ps).not.toMatch(/token\.bin|WORKER_TOKEN|ProtectedData|Read-Host/);
+    expect(ps.match(/& \$installer/g)).toHaveLength(1);
+  });
+  it("its pin pattern finds exactly the pins that the repository files hash to (the same check the update script performs on the downloaded files)", () => {
+    const line = ps.match(/\$PinRegex = "(.*)"/)?.[1];
+    expect(line).toBeTruthy();
+    const installer = read("install-service.ps1");
+    for (const n of ["worker.mjs", "package.json", "run-worker.ps1"]) {
+      const re = new RegExp(line!.replace("{0}", n.replace(/[.]/g, "\\.")).replace("{{64}}", "{64}"));
+      const sha = createHash("sha256").update(readFileSync(join(dir, n), "utf8").replace(/\r\n/g, "\n")).digest("hex");
+      expect(installer.match(re)?.[1]).toBe(sha);
+    }
+  });
+  it("stages every download in an administrator-only folder under ProgramData, never in the user-writable temp folder, and downloads only after elevation", () => {
+    expect(ps).toMatch(/\$env:ProgramData '10bonds-update'/);
+    expect(ps).toMatch(/icacls \$root \/inheritance:r \/grant:r '\*S-1-5-18:\(OI\)\(CI\)F' '\*S-1-5-32-544:\(OI\)\(CI\)F'/);
+    expect(ps.indexOf("icacls $root")).toBeLessThan(ps.indexOf("Invoke-WebRequest"));
+    expect(ps).not.toMatch(/\$env:TEMP|\$env:TMP|GetTempPath/i);
+    expect(bat).toMatch(/%ProgramData%\\10bonds-update/);
+    expect(bat).not.toMatch(/%TEMP%|%TMP%/i);
+    expect(bat.indexOf("-Verb RunAs")).toBeLessThan(bat.indexOf("Invoke-WebRequest"));
+    expect(bat.indexOf("icacls")).toBeLessThan(bat.indexOf("Invoke-WebRequest"));
+  });
+  it("says plainly that trust is whatever is on main (pins catch partial publishes, not a compromised main)", () => {
+    expect(ps).toMatch(/do NOT protect against a compromised main/);
+    expect(readFileSync(join(__dirname, "../docs/credit-research-pipeline-2026-12-31.md"), "utf8")).toMatch(/trust is whatever is on `main`/);
+  });
+});

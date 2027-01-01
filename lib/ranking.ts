@@ -60,32 +60,44 @@ export function rankBonds(bonds: PublicBond[], targetDuration: number, targetYtm
     const slack = AVG_DURATION_SLACK * targetDuration;
     const costOf = (ytm: number, dur: number, loss: number, score: number) =>
       Math.max(0, targetYtm - ytm / n) * 1000 + Math.max(0, (isOpenEnded(targetDuration) ? targetDuration - dur / n : Math.abs(dur / n - targetDuration)) - slack) * AVG_DURATION_PENALTY + loss / n - (YIELD_TIEBREAK * score) / n;
+    // Speed (31 Dec 2026): the swap loop below runs millions of times; it reads plain number arrays of the pool instead of the
+    // ~80-field bond objects. The arithmetic and the order of the checks are exactly the same, so the lists are identical.
     const search = (start: typeof cands, from: typeof cands) => {
       const set = [...start];
+      const m = from.length;
+      const fy = new Float64Array(m), fd = new Float64Array(m), fl = new Float64Array(m), fs = new Float64Array(m);
+      const fk = new Int32Array(m);
+      const fi: string[] = new Array(m);
+      const keyIds = new Map<string, number>();
+      const idOf = (k: string) => { let v = keyIds.get(k); if (v === undefined) keyIds.set(k, (v = keyIds.size)); return v; };
+      for (let x = 0; x < m; x++) { const b = from[x]; fy[x] = b.grossYtm!; fd[x] = b.modifiedDuration!; fl[x] = b.loss; fs[x] = b.score; fk[x] = idOf(b.key); fi[x] = b.isin; }
       let ytm = set.reduce((s, b) => s + b.grossYtm!, 0);
       let dur = set.reduce((s, b) => s + b.modifiedDuration!, 0);
       let loss = set.reduce((s, b) => s + b.loss, 0);
       let score = set.reduce((s, b) => s + b.score, 0);
       let best = costOf(ytm, dur, loss, score);
       for (let iter = 0; iter < 400; iter++) {
-        let move: { i: number; j: (typeof cands)[number]; c: number } | null = null;
-        const used = new Set(set.map((b) => b.key));
+        let move: { i: number; j: number; c: number } | null = null;
+        const used = new Set(set.map((b) => idOf(b.key)));
         for (let i = 0; i < n; i++) {
           const out = set[i];
-          for (const j of from) {
-            if (j.isin === out.isin) continue;
-            if (j.key !== out.key && used.has(j.key)) continue;
-            const c = costOf(ytm - out.grossYtm! + j.grossYtm!, dur - out.modifiedDuration! + j.modifiedDuration!, loss - out.loss + j.loss, score - out.score + j.score);
-            if (c < best - 1e-9 && (!move || c < move.c)) move = { i, j, c };
+          const outKey = idOf(out.key);
+          const baseY = ytm - out.grossYtm!, baseD = dur - out.modifiedDuration!, baseL = loss - out.loss, baseS = score - out.score;
+          for (let x = 0; x < m; x++) {
+            if (fi[x] === out.isin) continue;
+            if (fk[x] !== outKey && used.has(fk[x])) continue;
+            const c = costOf(baseY + fy[x], baseD + fd[x], baseL + fl[x], baseS + fs[x]);
+            if (c < best - 1e-9 && (!move || c < move.c)) move = { i, j: x, c };
           }
         }
         if (!move) break;
         const out = set[move.i];
-        ytm += move.j.grossYtm! - out.grossYtm!;
-        dur += move.j.modifiedDuration! - out.modifiedDuration!;
-        loss += move.j.loss - out.loss;
-        score += move.j.score - out.score;
-        set[move.i] = move.j;
+        const j = from[move.j];
+        ytm += j.grossYtm! - out.grossYtm!;
+        dur += j.modifiedDuration! - out.modifiedDuration!;
+        loss += j.loss - out.loss;
+        score += j.score - out.score;
+        set[move.i] = j;
         best = move.c;
       }
       return { set, cost: best };

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LinkChunkAnchor from "@/components/LinkChunkAnchor";
 import IsinSearch from "@/components/IsinSearch";
 import { currentUser } from "@/lib/currentUser";
 import { featuresFor } from "@/lib/planFeatures";
@@ -13,5 +14,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
   const picked = await pickedLang((await searchParams).lang);
   const lang: BondLang = picked === "it" || picked === "fr" || picked === "de" ? picked : "en";
   const allowed = (await featuresFor(await currentUser())).includes("isin_search");
-  return <IsinSearch lang={lang} allowed={allowed} />;
+  return <><IsinSearch lang={lang} allowed={allowed} /><LinkChunkAnchor /></>;
 }

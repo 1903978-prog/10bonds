@@ -1,13 +1,14 @@
 import { cleanPriceFromYield } from "./bondPrice";
 import type { PublicBond } from "./types";
+import { STALE_DAYS } from "./staleRule";
 
 // Price sanity checks (the owner, 25/10/2026): a stored price that fails any check is not trusted. The bond is left out
 // of every ranking and shown only to the admin (yellow list at /admin/data-quality). Customers never see prices or sources.
 
 export const PRICE_MIN = 30;
 export const PRICE_MAX = 150;
-/** A price quote older than this (days, against the newest yield date) is stale. */
-export const PRICE_STALE_DAYS = 7;
+/** A price quote older than this (days, against the newest yield date) is stale. The one stale rule: lib/staleRule.ts. */
+export const PRICE_STALE_DAYS = STALE_DAYS;
 /** Stored yield and the yield recomputed from the stored price may differ by this much (percentage points). */
 export const YIELD_TOLERANCE = 1;
 /** The same price (other than par) on this many bonds or more is a feed fault, not a market. */

@@ -22,7 +22,7 @@ $ErrorActionPreference = 'Stop'
 
 # Reviewed release: SHA-256 of each file (lower case). lib/creditWorkerService.test.ts fails when a file changes without its pin.
 $Pins = [ordered]@{
-  'worker.mjs'     = 'bcd3b90859521a87c067d937341f37423711037f46fb4cb60c16731c21a9ec8a'
+  'worker.mjs'     = '50930e445a9b423a29afa3dc3aa66745daa647949a83b1ad5e7be1f7d933d41d'
   'package.json'   = '4be4bd19e681457db42a1a993bf7ea46452bd282f0dbfb8a47cae879e10981dc'
   'run-worker.ps1' = '1e461a6980ba47315f6303b7961e26728e013f8a6b2c72fdda053eafadc2ce88'
 }

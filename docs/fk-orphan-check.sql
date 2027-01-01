@@ -17,3 +17,23 @@ union all select 'efficient_portfolio_holdings.bes_run_id -> bes_runs', count(*)
 
 -- Existing foreign keys that are not validated (should be none).
 select conrelid::regclass, conname from pg_constraint where connamespace = 'app'::regnamespace and contype = 'f' and not convalidated;
+
+-- W1, 31 Dec 2026. Read-only. Changes nothing. Production counts are UNVERIFIED until someone runs these.
+-- Query 1: the new link bes_bonds.bond_code -> bond_codes (DEC-0006). Expected 0; any rows are cleared (set to null) by the approved repair step.
+select 'bes_bonds.bond_code -> bond_codes' link, count(*) orphans from app.bes_bonds b where b.bond_code is not null and not exists (select 1 from app.bond_codes c where c.bond_code = b.bond_code);
+
+-- Query 2: ISIN columns that could point at bond_codes.isin (class b in docs/fk-register.md section 6). NOT added; counts only.
+select 'assessment_evidence' t, count(*) orphans from app.assessment_evidence x where not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'bes_bonds', count(*) from app.bes_bonds x where not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'best_bonds', count(*) from app.best_bonds x where not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'bond_daily_prices', count(*) from app.bond_daily_prices x where not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'bond_import_rows', count(*) from app.bond_import_rows x where x.isin is not null and not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'bond_price_weeks', count(*) from app.bond_price_weeks x where not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'bond_runs', count(*) from app.bond_runs x where not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'correction_requests', count(*) from app.correction_requests x where x.isin is not null and not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'credit_research_runs', count(*) from app.credit_research_runs x where not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'efficient_portfolio_holdings', count(*) from app.efficient_portfolio_holdings x where not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'llm_calls', count(*) from app.llm_calls x where x.isin is not null and not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'risk_calc_results', count(*) from app.risk_calc_results x where not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'risk_spread_reviews', count(*) from app.risk_spread_reviews x where x.isin is not null and not exists (select 1 from app.bond_codes c where c.isin = x.isin)
+union all select 'ytm_history', count(*) from app.ytm_history x where not exists (select 1 from app.bond_codes c where c.isin = x.isin);

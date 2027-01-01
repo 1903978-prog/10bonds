@@ -15,6 +15,7 @@ type Sql = ReturnType<typeof postgres>;
  *  - a research job's claim and a research run name a worker (the claim call registers the worker first; workers are never deleted);
  *  - an archived credit analysis belongs to the current analysis of that ISIN (it is copied from it; analyses are never deleted);
  *  - a net-spread run and the slider holdings name the bond-efficiency run they used; old runs are pruned, so the name is cleared.
+ *  - a scoring row names the permanent code of its bond (31 Dec 2026, DEC-0006; codes are never changed, reused or deleted).
  * Left in code on purpose: links to the bond copy (ISINs come and go daily, other login), consents -> visitors (visitors are
  * purged after 13 months while consent proof is kept), risk_premium_audit (append-only, names deleted drafts).
  *
@@ -97,6 +98,14 @@ export const LINKS: Link[] = [
     name: "efficient_portfolio_holdings_bes_run_id_fkey", table: "efficient_portfolio_holdings", column: "bes_run_id", parent: "bes_runs", parentColumn: "id",
     onDelete: "set null", index: "efficient_portfolio_holdings_bes_run_idx",
     cleanup: "update app.efficient_portfolio_holdings h set bes_run_id = null where h.bes_run_id is not null and not exists (select 1 from app.bes_runs b where b.id = h.bes_run_id)",
+  },
+  {
+    // W1, 31 Dec 2026 (DEC-0006). Bond codes are permanent (never changed, reused or deleted: lib/bondCodes.ts) and the scoring
+    // run copies the code from app.bond_codes (null when a bond has none yet), so the parent row always exists. No delete rule
+    // can fire. A code that is not in bond_codes (none expected) is cleared, never deleted: the row keeps its ISIN.
+    name: "bes_bonds_bond_code_fkey", table: "bes_bonds", column: "bond_code", parent: "bond_codes", parentColumn: "bond_code",
+    onDelete: "no action", index: "bes_bonds_bond_code_idx",
+    cleanup: "update app.bes_bonds b set bond_code = null where b.bond_code is not null and not exists (select 1 from app.bond_codes c where c.bond_code = b.bond_code)",
   },
 ];
 

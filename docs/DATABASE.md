@@ -84,3 +84,7 @@ See `docs/OPERATIONS.md` > Backups: weekly encrypted backup to OneDrive; the man
 - **Database report** `GET /api/secval/db-health` (`lib/secvalDbHealth.ts`): counts only (tables, keys, tables in links, rules,
   indexes, broken ranking links, last good backup and restore test), polled hourly by secval. 404 unless the Fly secret
   `SECVAL_DBCHECK_TOKEN` is set. Last good backup and restore test come from the central lm-op-model weekly backup (`lib/centralBackup.ts`, reads `centralBackup.apps["10bonds"].validatedAt` on https://lm-op-model.fly.dev/api/version; set only after a restore test; Monday-only so secval allows 8 days; unreachable status = null = unknown). A manual backup run (backup.yml) still writes `backup_last_ok_at` / `backup_restore_test_ok_at` for the guarded-change gate only.
+
+## Test databases (31 Dec 2026)
+
+`npm test` runs the database tests only when `TEST_ACCOUNTS_DATABASE_URL` names a disposable Postgres. Each test file then gets its own empty database (`test_<random>`), created and force-dropped by `lib/testSupport/isolateDb.ts`. Because that creates and drops databases, the helper refuses every host except `localhost`, `127.0.0.1`, `::1` and the CI service names `postgres` and `db` (`lib/testSupport/safeTestServer.ts`). A different disposable server needs the explicit opt-in `TEST_DB_ALLOW_REMOTE=1`. Never point it at Neon or any real database.

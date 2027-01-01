@@ -27,7 +27,7 @@ function db() {
   return sql;
 }
 
-// The copy changes once a day, so one read an hour is plenty (and keeps the database asleep most of the time).
+// The copy changes once a week (Mondays; owner decision 31 Dec 2026), so one read an hour is plenty (and keeps the database asleep most of the time).
 // The copy is renewed in every 2-hour window (lib/idleWindow.ts) unless it was read in the last 5 minutes; a request only starts a reload when the window is overdue.
 const CACHE_MS = 7 * 60 * 60 * 1000;       // 05 Dec 2026 (cost programme): longer than the 6-hour window, so a request never reloads the whole table between two windows
 const RENEW_MS = 5 * 60 * 1000;
@@ -140,7 +140,7 @@ async function reload() {
   if (missing.length) throw new Error(`Bond table is missing columns: ${missing.join(", ")}`);
   const modelled = rows.filter((r) => r.structure_modelled !== false);
   // Imported seniority (admin switch, lib/bondImportDb.ts) only fills bonds whose copy has none; the copy's own value always wins.
-  const importedSeniority = await import("./bondImportDb").then((m) => m.importedSeniorityMap()).catch(() => new Map<string, string>());
+  const importedSeniority = await import("./bondImportTables").then((m) => m.importedSeniorityMap()).catch(() => new Map<string, string>());
   const mapped = modelled.map((r) => rowToBond(r, importedSeniority));
   // Bonds with a minimum above 200,000 EUR / USD stay in the database but are dormant: never shown or used (the owner, 21/10/2026).
   const bonds: PublicBond[] = mapped.filter((b) => !dormantReason(b, b.flaggedDormant)).map(({ flaggedDormant: _, ...b }) => b);
@@ -214,7 +214,7 @@ export async function loadBondsByIsin(isins: string[]): Promise<{ bond: PublicBo
   const client = db();
   if (!client || !isins.length) return [];
   const rows = await client`select * from public_bonds where upper(trim(isin)) in ${client(isins)}`;
-  const importedSeniority = await import("./bondImportDb").then((m) => m.importedSeniorityMap()).catch(() => new Map<string, string>());
+  const importedSeniority = await import("./bondImportTables").then((m) => m.importedSeniorityMap()).catch(() => new Map<string, string>());
   return rows.map((r) => {
     const { flaggedDormant: _, ...bond } = rowToBond(r, importedSeniority);
     return { bond, why: whyHidden(r) };
@@ -275,8 +275,9 @@ async function priceAuditRaw(): Promise<{ total: number; withPrice: number; bySo
 }
 export const priceAudit = memo2m(priceAuditRaw);
 
-// A yield whose quote is more than this many trading days (Mon-Fri) older than the newest one in the copy is stale and left out (the spec's one rule).
-export const STALE_DAYS = PORTFOLIO_SPEC.staleTradingDays;
+// A yield whose quote is more than this many calendar days older than the newest one in the copy is stale and left out (the one stale rule, lib/staleRule.ts).
+export const STALE_DAYS = PORTFOLIO_SPEC.staleDays;
+const STALE_RULE_DAYS = Number(PORTFOLIO_SPEC.staleDays); // a plain integer constant, safe to write into the SQL text
 
 /** Leave out bonds whose yield date is well behind the rest of the copy (a price that stopped updating). */
 export function dropStale(bonds: PublicBond[]): PublicBond[] {
@@ -327,16 +328,24 @@ export async function loadAllShown(): Promise<BondSource & { unrated: number; to
 import { cleanIssuer } from "./issuer";
 export { cleanIssuer };
 
-/** Counts over the whole copy (not only what the site shows), for the admin page. Age uses the quote's own time (price_as_of) when the copy has it, else the yield date. */
-export type PriceFreshness = { basis: "price_as_of" | "ytm_as_of"; total: number; last24h: number; last48h: number; olderThan7d: number; noDate: number; newest: string | null; oldest: string | null };
+/**
+ * Counts over the whole copy (not only what the site shows), for the admin page. Two separate things, never mixed under one label:
+ *  - the YIELD date (ytm_as_of), counted over every bond; `olderThanRule` = older than the one stale rule (lib/staleRule.ts, days against now);
+ *  - the PRICE date (price_as_of, the quote's own time), counted over bonds that have a price. A priced bond with no price_as_of is `noPriceDate`:
+ *    its price date is unknown and is NEVER taken from the yield date. `price` is null when the copy has no price_as_of column.
+ */
+export type PriceFreshness = {
+  total: number; last24h: number; last48h: number; olderThanRule: number; noDate: number; newest: string | null; oldest: string | null; ruleDays: number;
+  price: { withPrice: number; noPriceDate: number; olderThanRule: number; newest: string | null; oldest: string | null } | null;
+};
 
 async function bondDataStatsRaw(): Promise<{
   total: number; withYtm: number; withRating: number; ytmLast24h: number; newestYtm: string | null; shownOnSite: number; freshness: PriceFreshness;
 } | null> {
   const client = db();
   if (!client) return null;
-  const cols = await client`select column_name from information_schema.columns where table_name = 'public_bonds' and column_name = 'price_as_of'`;
-  const basis = cols.length ? "price_as_of" : "ytm_as_of";
+  const cols = (await client`select column_name from information_schema.columns where table_name = 'public_bonds' and column_name in ('price_as_of', 'clean_price')`).map((c) => String(c.column_name));
+  const hasPriceDate = cols.includes("price_as_of") && cols.includes("clean_price");
   const [r] = await client`
     select count(*) total,
            count(gross_ytm) with_ytm,
@@ -345,12 +354,18 @@ async function bondDataStatsRaw(): Promise<{
            max(ytm_as_of) newest
     from public_bonds`;
   const [f] = await client`
-    select count(*) filter (where d > now() - interval '24 hours') h24,
-           count(*) filter (where d > now() - interval '48 hours') h48,
-           count(*) filter (where d <= now() - interval '7 days') d7,
-           count(*) filter (where d is null) nodate,
-           max(d) newest, min(d) oldest
-    from (select ${client.unsafe(basis === "price_as_of" ? "coalesce(price_as_of, ytm_as_of)" : "ytm_as_of")} d from public_bonds) t`;
+    select count(*) filter (where ytm_as_of > now() - interval '24 hours') h24,
+           count(*) filter (where ytm_as_of > now() - interval '48 hours') h48,
+           count(*) filter (where ytm_as_of <= now() - ${client.unsafe(`interval '${STALE_RULE_DAYS} days'`)}) old_rule,
+           count(*) filter (where ytm_as_of is null) nodate,
+           max(ytm_as_of) newest, min(ytm_as_of) oldest
+    from public_bonds`;
+  const [pr] = hasPriceDate ? await client`
+    select count(*) filter (where clean_price is not null) with_price,
+           count(*) filter (where clean_price is not null and price_as_of is null) no_price_date,
+           count(*) filter (where clean_price is not null and price_as_of <= now() - ${client.unsafe(`interval '${STALE_RULE_DAYS} days'`)}) old_rule,
+           max(price_as_of) newest, min(price_as_of) oldest
+    from public_bonds` : [null];
   const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
   const shown = await loadAllBonds().then((d) => d.bonds.length).catch(() => 0);
   return {
@@ -360,7 +375,10 @@ async function bondDataStatsRaw(): Promise<{
     ytmLast24h: Number(r.ytm_24h),
     newestYtm: r.newest ? new Date(r.newest).toISOString() : null,
     shownOnSite: shown,
-    freshness: { basis, total: Number(r.total), last24h: Number(f.h24), last48h: Number(f.h48), olderThan7d: Number(f.d7), noDate: Number(f.nodate), newest: iso(f.newest), oldest: iso(f.oldest) },
+    freshness: {
+      total: Number(r.total), last24h: Number(f.h24), last48h: Number(f.h48), olderThanRule: Number(f.old_rule), noDate: Number(f.nodate), newest: iso(f.newest), oldest: iso(f.oldest), ruleDays: STALE_RULE_DAYS,
+      price: pr ? { withPrice: Number(pr.with_price), noPriceDate: Number(pr.no_price_date), olderThanRule: Number(pr.old_rule), newest: iso(pr.newest), oldest: iso(pr.oldest) } : null,
+    },
   };
 }
 
@@ -384,7 +402,7 @@ async function refreshColumns(client: NonNullable<ReturnType<typeof db>>) {
   const cols = (await client`select column_name from information_schema.columns where table_name = 'public_bonds' and column_name in ('price_as_of', 'last_refresh_attempt_at', 'refresh_status', 'refresh_fail_reason')`).map((c) => String(c.column_name));
   const has = (c: string) => cols.includes(c);
   return {
-    when: has("price_as_of") ? "coalesce(price_as_of, ytm_as_of)" : "ytm_as_of",
+    when: "ytm_as_of", // the YIELD date only: the price date (price_as_of) is a different thing and is reported separately (bondDataStats)
     status: has("refresh_status") ? "refresh_status::text" : "null::text",
     reason: has("refresh_fail_reason") ? "refresh_fail_reason::text" : "null::text",
     attempt: has("last_refresh_attempt_at") ? "last_refresh_attempt_at" : "null::timestamptz",
@@ -415,7 +433,7 @@ export const priceFreshnessReport = memo2m(async () => {
   for (const r of agg) h24[r.cur as Cur] = Number(r.h24);
   const rows: FreshRow[] = grouped.map((g) => ({ cur: g.cur as Cur, day: (g.day as string | null) ?? null, status: (g.st as string | null) ?? null, reason: (g.rs as string | null) ?? null, n: Number(g.n) }));
   const now = new Date();
-  return { ...summarise(rows, pick("newest"), pick("push"), now, h24), columns: { attempt: c.hasAttempt, status: c.hasStatus, reason: c.hasReason }, generatedAt: now.toISOString(), staleRuleDays: PORTFOLIO_SPEC.staleTradingDays };
+  return { ...summarise(rows, pick("newest"), pick("push"), now, h24), columns: { attempt: c.hasAttempt, status: c.hasStatus, reason: c.hasReason }, generatedAt: now.toISOString(), staleRuleDays: PORTFOLIO_SPEC.staleDays };
 });
 
 /**
@@ -466,7 +484,7 @@ export async function notRefreshedBonds(opts: { cur?: Cur; reason?: string; limi
   return out;
 }
 
-/** Freshness and shape of the bond copy, for /api/health/data and the daily data watch. Numbers only, no bond details. */
+/** Freshness and shape of the bond copy, for /api/health/data and the daily data watch (the watch runs daily; the copy itself is weekly). Numbers only, no bond details. */
 export async function bondDataHealth(now = Date.now()): Promise<DataHealth> {
   const client = db();
   if (!client) {

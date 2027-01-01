@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LinkChunkAnchor from "@/components/LinkChunkAnchor";
 import { pickedLang } from "@/lib/pageLang";
 import { methodLang } from "@/lib/methodology";
 import { fill } from "@/lib/rankingMethod";
@@ -39,7 +40,7 @@ export default async function SelectionMethodology({ searchParams }: { searchPar
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.title}</h1>
         <a href="/methodology/10bonds-quant-methodology.pdf" target="_blank" rel="noopener" data-testid="quant-paper"
-          className="whitespace-nowrap text-[13px] font-medium underline decoration-1 underline-offset-2 hover:opacity-80" style={{ color: "#127052" }}>
+          className="whitespace-nowrap text-[13px] font-medium underline decoration-1 underline-offset-2 hover:opacity-80" style={{ color: "var(--land-green, #127052)" }}>
           {LANDING_TEXT[lang].paper} ↓
         </a>
       </div>
@@ -89,6 +90,7 @@ export default async function SelectionMethodology({ searchParams }: { searchPar
         </dl>
       </details>
 
+    <LinkChunkAnchor />
     </article>
   );
 }

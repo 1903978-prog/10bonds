@@ -9,6 +9,8 @@ export async function GET() {
     const h = await bondDataHealth();
     return NextResponse.json(h, { status: h.ok ? 200 : 500, headers: { "Cache-Control": "no-store" } });
   } catch (e) {
-    return NextResponse.json({ ok: false, problems: [`Bond data could not be read: ${(e as Error).message}`] }, { status: 503 });
+    // The reason stays in the server log: a database error text can name the host or the schema, and this page is public.
+    console.error("[health/data]", (e as Error).message.slice(0, 200));
+    return NextResponse.json({ ok: false, problems: ["Bond data could not be read (see the server log)."] }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

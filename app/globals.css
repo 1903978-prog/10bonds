@@ -74,12 +74,47 @@ html.no-copy input, html.no-copy textarea, html.no-copy select, html.no-copy [co
   .header-wide { max-width: none; width: min(calc(100vw / var(--z, 1) - 3rem), 1840px); padding-left: 0; padding-right: 0; }
 }
 
+/* Dark mode, chart colours that fell under WCAG AA on the dark card (#1c1c1e): axis labels in grey 3.4-3.5:1, the gold "you are here" marker and its label 2.7:1,
+   and the admin chart lines 2.6-3:1. Light mode is untouched. */
+html.dark svg text[fill="#6e6e73"], html.dark svg text[fill="#6b7280"] { fill: #a1a1a6; }
+html.dark .fill-\[\#7a5b00\] { fill: #e8c35a; }
+html.dark svg circle[stroke="#7a5b00"] { stroke: #e8c35a; }
+html.dark .border-\[\#7a5b00\] { border-color: #e8c35a; }
+html.dark svg [stroke="#0a66c2"] { stroke: #4da3ff; }
+html.dark .text-\[\#0a66c2\] { color: #4da3ff; }
+html.dark svg [stroke="#b91c1c"] { stroke: #f87171; }
+
+/* Dark mode, status colours. The red and green text of errors, warnings and "ok" notes (Tailwind red/green 600-900) was 2.6 to 3.4:1 on the dark card; the pale
+   red/green boxes behind them stayed bright. Now: light red/green text (6 to 9:1) on a faint tint of the same colour. Light mode is untouched. */
+html.dark :is(.text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-red-900) { color: #f87171; }
+html.dark :is(.text-green-700, .text-green-800, .text-green-900, .text-emerald-800) { color: #4ade80; }
+html.dark :is(.bg-red-50, .bg-red-100, [class*="bg-red-50/"]) { background-color: rgb(248 113 113 / 0.14); }
+html.dark :is(.bg-green-50, .bg-green-100, .bg-emerald-50, [class*="bg-green-50/"]) { background-color: rgb(74 222 128 / 0.12); }
+html.dark :is(.border-red-200, .border-red-300) { border-color: rgb(248 113 113 / 0.5); }
+html.dark .border-green-300 { border-color: rgb(74 222 128 / 0.5); }
+
+/* Dark mode, admin pages (checked signed in, 31 Dec 2026): the yellow admin pills in the header inherited the pale grey text (2.2:1), the amber button had white text (2.1:1),
+   and the tiny count numbers in the shortlist tabs were faded to 3.9:1. Light mode is untouched. */
+html.dark :is(.bg-yellow-200, .bg-yellow-300) { color: #1d1d1f; }
+html.dark :is(.bg-yellow-200, .bg-yellow-300) .text-mute { color: #4a4a4f; }
+html.dark .bg-amber-500.text-white { color: #1d1d1f; }
+html.dark [data-testid="shortlist-tab"] .opacity-70 { opacity: 0.9; }
+html.dark :is([class*="bg-amber-50/"], [class*="bg-yellow-50/"]) { background-color: #2b2412; } /* the shortlist rows: the see-through pale amber had no dark rule (1.3:1) */
+
 /* Links inside running text are underlined, not only coloured, so they stand out without relying on colour (WCAG 1.4.1). */
 p a.text-accent:not([class*="rounded"]), li a.text-accent:not([class*="rounded"]) {
   text-decoration-line: underline;
   text-decoration-thickness: from-font;
   text-underline-offset: 2px;
 }
+
+/* Dark mode only (light stays as it is): white text on the lighter dark-mode blue was 2.6:1, so buttons use dark text there (WCAG AA, 7:1);
+   buttons that darken on hover (hover:bg-[#0077ed]) get a lighter blue (#7bbcff, 9.1:1 with the dark text) instead; buttons that do not change colour on hover keep dark text (6.9:1). Links in the sign-up tick line are underlined like links in running text. */
+html.dark .bg-accent.text-white { color: #0a1626; }
+html.dark .bg-accent.text-white.hover\:bg-\[\#0077ed\]:hover:not(:disabled) { background-color: #7bbcff; }
+html.dark .bg-accent.text-white.hover\:bg-\[\#0077ed\]:hover:disabled { background-color: #4da3ff; }
+html.dark .text-\[\#127052\] { color: var(--land-green); } /* the fixed green text was 2.3 to 3.1:1 on dark */
+html.dark label a.text-accent:not([class*="rounded"]) { text-decoration-line: underline; text-decoration-thickness: from-font; text-underline-offset: 2px; }
 
 /* Admin "Brand" toggle (BrandToggle): stamp "10bonds.com" over the top of every chart and table, for screenshots.
    It sits on top of the block, so nothing moves. */

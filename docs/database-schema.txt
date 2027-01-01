@@ -980,6 +980,7 @@ constraints
   app.benchmark_curve benchmark_curve_maturity_years_check: CHECK (((maturity_years >= 1) AND (maturity_years <= 30)))
   app.benchmark_curve benchmark_curve_pkey: PRIMARY KEY (benchmark, curve_type, observation_date, maturity_years)
   app.benchmark_imports benchmark_imports_pkey: PRIMARY KEY (id)
+  app.bes_bonds bes_bonds_bond_code_fkey: FOREIGN KEY (bond_code) REFERENCES app.bond_codes(bond_code) NOT VALID
   app.bes_bonds bes_bonds_pkey: PRIMARY KEY (run_id, isin)
   app.bes_bonds bes_bonds_run_id_fkey: FOREIGN KEY (run_id) REFERENCES app.bes_runs(id) ON DELETE CASCADE
   app.bes_runs bes_runs_pkey: PRIMARY KEY (id)
@@ -1171,6 +1172,7 @@ indexes
   CREATE UNIQUE INDEX benchmark_curve_pkey ON app.benchmark_curve USING btree (benchmark, curve_type, observation_date, maturity_years)
   CREATE INDEX benchmark_imports_b ON app.benchmark_imports USING btree (benchmark, id DESC)
   CREATE UNIQUE INDEX benchmark_imports_pkey ON app.benchmark_imports USING btree (id)
+  CREATE INDEX bes_bonds_bond_code_idx ON app.bes_bonds USING btree (bond_code)
   CREATE INDEX bes_bonds_status ON app.bes_bonds USING btree (run_id, efficiency_status)
   CREATE UNIQUE INDEX bes_bonds_pkey ON app.bes_bonds USING btree (run_id, isin)
   CREATE INDEX bes_runs_status ON app.bes_runs USING btree (status, id DESC)

@@ -1,5 +1,5 @@
 import type { PublicBond } from "./types";
-import { issuerClass } from "./seo/classify";
+import { issuerClass } from "./issuerClassify";
 import { linearCumulative } from "./linearCumulative";
 
 // Cumulative default chances of national governments (foreign-currency sovereign debt), in %, by letter rating band and

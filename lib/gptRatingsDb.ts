@@ -49,7 +49,7 @@ export async function loadGptRatings(): Promise<Record<string, SavedGptRating>> 
   const out = Object.fromEntries(rows.map((r) => [r.isin, { rating: r.rating, issuerRating: r.issuer_rating, riskPay: r.risk_pay, detail: parseDetail(r.detail), basis: r.basis, at: new Date(r.pasted_at).toISOString(), model: r.model, answer: r.full_answer }])) as Record<string, SavedGptRating>;
   // Stored credit analysis (app.bond_credit_analysis) feeds IR / BR for every ISIN that has one. The newest assessment wins: a pasted GPT value is kept only if it is newer than the analysis date.
   const { loadCreditAnalyses, irText, brText } = await import("./creditAnalysisDb");
-  const credit = await loadCreditAnalyses().catch(() => ({}));
+  const credit = await loadCreditAnalyses({ withDetail: false }).catch(() => ({}));
   for (const c of Object.values(credit)) {
     const ir = irText(c), br = brText(c);
     if (!ir && !br) continue;

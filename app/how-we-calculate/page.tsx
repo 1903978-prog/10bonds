@@ -30,7 +30,7 @@ export default async function HowWeCalculate() {
       <h2 className={h}>The method, step by step</h2>
       <ol className="mt-2 list-decimal space-y-1.5 pl-5">
         <li><b>Start from the public bond data.</b> Euro and US dollar bonds with a price, a coupon and a maturity date.</li>
-        <li><b>Leave out what does not fit.</b> Prices older than {PORTFOLIO_SPEC.staleTradingDays} trading days, defaulted bonds, subordinated, hybrid and perpetual bonds, and prices that are far from comparable bonds. Callable bonds can appear: their return assumes they are held to maturity.</li>
+        <li><b>Leave out what does not fit.</b> Prices more than {PORTFOLIO_SPEC.staleDays} days older than the newest in our data, defaulted bonds, subordinated, hybrid and perpetual bonds, and prices that are far from comparable bonds. Callable bonds can appear: their return assumes they are held to maturity.</li>
         <li><b>Give each issuer a risk level from 1 to 10.</b> It is our own assessment, not a credit rating.</li>
         <li><b>Work out the expected credit loss.</b> From our default table, with a loss of {Math.round(LOSS_GIVEN_DEFAULT * 100)}% of the amount if an issuer defaults.</li>
         <li><b>Compare the yield with the official benchmark curve</b> and subtract the expected loss. This gives the net spread.</li>
@@ -51,7 +51,7 @@ export default async function HowWeCalculate() {
         <dt className="font-medium">Bond prices</dt><dd>Once a week, every Monday (early morning Bangkok time, the night before in Europe).</dd>
         <dt className="font-medium">Lists of 10 bonds</dt><dd>Rebuilt after each weekly price update.</dd>
         <dt className="font-medium">Benchmark curves</dt><dd>Every week, on Monday.</dd>
-        <dt className="font-medium">Stale prices</dt><dd>A bond whose price is more than {PORTFOLIO_SPEC.staleTradingDays} trading days old is left out until it is refreshed.</dd>
+        <dt className="font-medium">Stale prices</dt><dd>A bond whose price is more than {PORTFOLIO_SPEC.staleDays} days older than the newest price in our data is left out until it is refreshed. Our bond data is refreshed weekly.</dd>
       </dl>
       <p className="mt-6 text-[13px] text-mute">Return figures are gross, before taxes and costs.</p>
     </article>

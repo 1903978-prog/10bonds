@@ -3,7 +3,7 @@
 Public website: pick a duration and a target yield, get the 10 best-matching euro bonds.
 
 - **Data**: reads one table, `public_bonds`, from its own Neon database with a read-only login.
-  The main app (lm-op-model) copies bond facts into that table once a day. The website has no
+  The main app (lm-op-model) copies bond facts into that table once a week (Mondays). The website has no
   connection to the main app. Without `DATABASE_URL` it runs on clearly marked sample bonds
   (only when `ALLOW_SAMPLE_DATA=1` in production).
 - **Plans**: Free (top 3, issuer and yield), Plus (full top 10, ISINs, details), Premium (alerts, saved searches).
