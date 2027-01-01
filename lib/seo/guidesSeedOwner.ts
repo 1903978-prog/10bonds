@@ -1,4 +1,4 @@
-import type { SeedGuide } from "./guidesSeed";
+import type { SeedGuide } from "./guideTypes";
 
 // Articles the owner wrote himself for the Knowledge Center. They are his own text, approved by him, so they go in
 // published. Kept word for word; only turned into HTML. The default-rate page was built on the S&P table he sent

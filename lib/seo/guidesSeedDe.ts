@@ -1,4 +1,4 @@
-import type { SeedGuide } from "./guidesSeed";
+import type { SeedGuide } from "./guideTypes";
 
 // Ratgeber für Anleger in Deutschland (Bundeswertpapiere, Abgeltungsteuer, deutsche Begriffe), keine Übersetzungen.
 // Added in "review": tax paragraphs in particular must be checked before publication.

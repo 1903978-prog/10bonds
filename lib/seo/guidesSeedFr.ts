@@ -1,4 +1,4 @@
-import type { SeedGuide } from "./guidesSeed";
+import type { SeedGuide } from "./guideTypes";
 
 // Guides written for French investors (OAT, French taxation and vocabulary), not translations of the Italian ones.
 // OAT and yield-to-maturity guides were replaced by the owner's articles (guidesOwnerFr.ts) on 19 Oct 2026.
