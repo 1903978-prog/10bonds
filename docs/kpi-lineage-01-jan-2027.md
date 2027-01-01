@@ -178,3 +178,67 @@ No other new table is proposed. Subscription, plan list and sector/country lists
 ## 8. Links
 
 Repository: https://github.com/1903978-prog/10bonds (PR list: https://github.com/1903978-prog/10bonds/pulls). Bundle branch: https://github.com/1903978-prog/10bonds/tree/claude/bundle-31dec.
+
+## 9. Recompute of 10 production rows (added 01 Jan 2027, rows supplied by the coordinator)
+
+**Source of the rows:** a read-only query run by the coordinator session on `public.public_bonds` on 01 Jan 2027 (EUR, rated, yield and duration present, 10 rows picked by `md5(isin)`). I did not query production myself; these 10 rows are the only production data I used, and I cannot re-check them. Rows are in the table below (stored values).
+**What I ran:** the repo's own functions on those rows in a temporary local script (not committed): `yieldFromCleanPrice` (`lib/bondPrice.ts`, the site's price check), `bondNotch`, `bondRisk`, `pdOf`, `lgdOf`, `lossAdjustedYield`, `lifeYears`, `priceStale`, `screenPrices`, and BES's `cumulativePd`/`annualEquivalentPd`/`annualLossBp`. As a cross-check I also wrote an independent ICMA yield and modified-duration solver (annual coupon; semi-annual where the row says `coupon_frequency` 2), settled on each row's `ytm_as_of` date.
+**Assumptions that limit the result:** `price_as_of` is empty for 8 of 10 rows, so the date of the stored price is unknown; I settled on the row's own `ytm_as_of` (and, for the site's rule, on the newest yield date of the whole copy, 22 Dec 2026 01:34 UTC, per W5). The Bund curve was not supplied, so the spread could not be recomputed directly (see item 3).
+
+| ISIN | Stored yield % | Yield from stored price at own date % | Diff bp | Stored duration | Recomputed duration | Stored rating (S&P / Moody's / Fitch → resolved) | App grade (risk) | Yield date |
+|---|---|---|---|---|---|---|---|---|
+| DE000A3514E6 | 3.7677 | 3.722 | −4.6 | 1.6156 | 1.647 | A- / – / – → A- | A- (3) | 10 Dec |
+| BE0000358672 | 4.9500 | 4.948 | −0.2 | 15.8411 | 15.842 | AA- / A1 / A+ → A+ | A+ (3) | 21 Dec |
+| XS3499990649 | 3.8410 | 3.788 | −5.3 | 2.5283 | 2.542 | A+ / AA1 / – → A+ | A+ (3) | 17 Dec |
+| IT0005365165 | 3.3150 | 3.234 | −8.1 | 2.4411 | 2.476 | BBB+ / BAA2 / BBB+ → BBB | BBB (5) | 17 Dec |
+| FR0013534500 | 4.2301 | 4.212 | −1.8 | 3.5318 | 3.548 | BBB / – / – → BBB | BBB (5) | 16 Dec |
+| XS2842095833 | 3.1585 | 3.307 | **+14.8** | 0.5094 | 0.679 | BBB+ / BAA1 / A- → BBB+ | BBB+ (4) | **19 Oct** |
+| XS2291340433 | 3.9398 | 3.797 | **−14.3** | 1.0461 | 1.080 | BBB / – / – → BBB | BBB (5) | 10 Dec |
+| BE0002951326 | 3.9906 | 3.846 | **−14.5** | 4.3824 | 4.372 | A / – / – → A | A (3) | 21 Oct |
+| PTOTELOE0028 | 3.0532 | 3.040 | −1.3 | 3.6795 | 3.696 | A+ / A3 / A+ → A- | A- (3) | 16 Dec |
+| IT0005611741 | 4.7974 | 4.740 | −5.7 | 15.3644 | 15.530 | BBB+ / BAA2 / BBB+ → BBB | BBB (5) | 16 Dec |
+
+### Findings
+
+1. **Yield vs stored price.** 3 of 10 rows agree within 2 bp, 4 more within 9 bp, and 3 differ by about 14 to 15 bp. The three large gaps are the three rows with the oldest yield dates or a price that cannot be on the same day as the yield. None reaches the site's tolerance (1 percentage point, `YIELD_TOLERANCE`, `lib/priceIntegrity.ts`), so `screenPrices` flags none of the 10. This is a definition limit, not an app bug: the stored yield and the stored price do not carry one common date (`price_as_of` is empty), so a 5 to 15 bp gap cannot be attributed. **XS2842095833 is the clearest case:** its stored yield equals the yield from its price at the copy's NEWEST date (3.158 % vs stored 3.1585 %, 0.05 bp), but its `ytm_as_of` says 19 Oct 2026. The yield was apparently recomputed at the export date while the date column stayed at 19 Oct. If so, this bond is dropped as stale although its yield is current, and `ytm_as_of` understates freshness. Proof needs lm-op-model's export logic (other repo); I mark it as a strong indication, not a fact.
+2. **Duration.** 8 of 10 agree within 0.035 years. Two differ: XS2842095833 (stored 0.509, 0.679 at its 19 Oct date; it matches a 22 Dec settlement, the same indication as item 1) and IT0005611741 (stored 15.364, recomputed 15.530 with semi-annual coupons, +1.1 %). The app does not recompute duration: it uses the stored `modified_duration` as is (`lib/bonds.ts` `rowToBond`).
+3. **Spread.** `spread_bund_bp` and `coupon_frequency` are NOT read anywhere in this repository (grep over lib, app, components, scripts, docs: no hit). The app always computes its own spread (`lib/bundSpread.ts:7`) from a Bund curve. I could not recompute it without the curve, but the stored column implies one: benchmark = yield − spread/100 gives a smooth, rising curve in MATURITY: 0.70 y → 2.74 %, 1.13 y → 2.98 %, 1.75 y → 3.18 %, 2.62 to 2.74 y → 3.28 %, 3.75 to 3.84 y → 3.31 %, 5.13 y → 3.39 %, 27.5 to 27.8 y → 3.85 %. So **lm-op-model's stored spread is read at years to maturity**. That agrees with the bond card (`lib/bondCard.ts:69`) and not with the admin tables that read the Bund curve at duration (conflict C3 now has a second witness). Two bonds with different duration and the same maturity would get the same stored spread and different admin spreads.
+4. **Rating rule (answer to "lowest vs median vs stored credit grade").** `rating_resolved` is the **worst (lowest) of the three agency grades** in all 10 rows. The app ignores `rating_resolved` on purpose (`lib/ratings.ts:48`, owner 24 Oct 2026) and applies its own rule: the 10BONDS score (`lr_score`) if present, else the **worst agency notch**, moved one notch down for senior non-preferred bonds (`NOTCH_DOWN_BY_RANK`). For these 10 rows the app's grade equals the stored resolved rating in every case, so the two rules agree; they will differ for senior non-preferred and subordinated bonds (resolved has no rank adjustment) and for any bond with an `lr_score` (none of the 10 has one supplied). The stored credit-analysis grade (`creditGrade`) is **not** in `bondNotch`: it acts only as the minimum-grade filter in the solvers (conflict C13); I cannot show it for these 10 because `app.bond_credit_analysis` was not queried. Moody's upper-case spellings `AA1`, `BAA1`, `BAA2` are read correctly (`notchOf` lower-cases before matching); examples: `AA1` → notch 1, `BAA2` → notch 8.
+5. **Default chance and loss.** Risk scores: 3, 3, 3, 5, 5, 4, 5, 3, 3, 5. Default chance to maturity (`pdOf`): 0.15 % (DE 1.75 y), 3.3 % (BE 27.5 y), 0.15, 0.56, 0.93, 0.07, 0.18, 0.5, 0.41, **9.82 %** (IT 27.8 y, BBB). For the two 27-year bonds the chance is a straight-line continuation beyond the 15-year table (`lib/linearCumulative.ts`, `years × last value ÷ 15`); the site does not mark it as extrapolated, BES marks such bonds "limited". Site and BES annual loss agree within 0.1 bp on all eight bonds under 15 years (5.1 to 14.9 bp), so the C1 gap of section 4 (high-yield and long) does not show on this sample, which holds only A to BBB bonds.
+6. **Loss-adjusted yield.** Duration vs life as horizon (C2) changes the result by 0.000 to 0.005 percentage points on these 10 (for example FR0013534500: 4.086 with duration, 4.081 with life). The duration-vs-life conflict is real in the code but immaterial on this short A/BBB sample; it grows with long, low-rated bonds.
+7. **Ranking eligibility (stale rule).** Against the copy's newest yield date of 22 Dec 2026:
+
+| ISIN | Yield date | Trading days behind | Calendar days behind | Main (more than 5 trading days) | PR 635 (more than 8 calendar days) |
+|---|---|---|---|---|---|
+| DE000A3514E6 | 10 Dec | 8 | 11 | dropped | dropped |
+| BE0000358672 | 21 Dec | 1 | 0 | kept | kept |
+| XS3499990649 | 17 Dec | 3 | 4 | kept | kept |
+| IT0005365165 | 17 Dec | 3 | 4 | kept | kept |
+| FR0013534500 | 16 Dec | 4 | 5 | kept | kept |
+| XS2842095833 | 19 Oct | 46 | 64 | dropped | dropped |
+| XS2291340433 | 10 Dec | 8 | 11 | dropped | dropped |
+| BE0002951326 | 21 Oct | 44 | 62 | dropped | dropped |
+| PTOTELOE0028 | 16 Dec | 4 | 5 | kept | kept |
+| IT0005611741 | 16 Dec | 4 | 5 | kept | kept |
+
+   The two rules give the same answer on all 10 rows. They differ only for a yield date 6 to 8 calendar days behind that is 6 or more trading days behind (for example a Monday date against a following Tuesday). Four of the 10 (40 %) are out under both rules, so the "half-fresh copy" finding of W5 shows again: a typical 10-bond draw loses 4 bonds. The price checks (`screenPrices`) flag none of the 10 (no `price_as_of`, so the price-age test cannot run). Other eligibility gates (dormant, outlier) were not run on these rows (no issuer groups or full-copy peers supplied).
+8. **Site check that ignores coupon frequency.** `cleanPriceFromYield`/`yieldFromCleanPrice` (`lib/bondPrice.ts`) assume one coupon a year and ACT/365 for every bond; the copy's `coupon_frequency` (2 for both IT rows) is never read. For the two BTPs the annual assumption moves the recomputed yield by under 1 bp here (3.234 % annual vs 3.239 % semi-annual), well inside the 1 pp tolerance; it would matter only for a tighter tolerance.
+
+### Conflicts added or strengthened by this recompute
+- **C3 (spread maturity): strengthened.** The stored lm-op-model spread is at maturity; the admin columns are at duration.
+- **C6 (stale rule): new evidence.** `ytm_as_of` can be older than the yield it labels (item 1, XS2842095833), so any date-based stale rule can drop a current bond. Proposed fix 13 (below).
+- **C18 (new): stored `spread_bund_bp` and `coupon_frequency` are unused** by the app; two spreads (stored and computed) exist for the same bond and are never compared.
+
+### Fixes added
+| # | Fix | Class | Exact change | Effort |
+|---|---|---|---|---|
+| 13 | Ask lm-op-model to write `ytm_as_of` as the date the yield was actually computed, and `price_as_of` for every priced bond | AMBER (other app; changes which bonds pass the stale rule) | Decision for Livio, carried out in the lm-op-model project, not here | other project |
+| 14 | Add a read-only check "stored yield vs yield from stored price at the same date" to `scripts/bond-copy-check.ts` (report only, tolerance 15 bp, frequency-aware) | GREEN | Use `coupon_frequency` when present; report counts per currency | small |
+| 15 | Compare the stored `spread_bund_bp` with the app's computed spread in a read-only admin/script check and log the gap | GREEN | Would settle C3/C4 with data | small |
+
+## 10. Scores (as already reported to the coordinator)
+
+| Dimension | Score | Note |
+|---|---|---|
+| SEMANTICS | 5.5 / 10 | Unchanged by section 9. Section 9 is a 10-row sample supplied by the coordinator, not a full recompute, and the price date is missing on 8 of 10; the cap of 7 for unmeasured work still applies to the rest. |
+| ONTOLOGY | 4.5 / 10 | Unchanged: section 9 adds no new evidence about entities or links. |
