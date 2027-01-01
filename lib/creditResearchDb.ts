@@ -581,7 +581,8 @@ export async function overview() {
     select j.isin, j.priority, j.status, j.stage, j.exposure_count, j.attempts, j.last_error, j.updated_at, a.issuer_rating_min, a.issuer_rating_max, a.bond_rating_min, a.bond_rating_max, a.rating_verification_status,
       a.detail #>> '{research,scored,coverage}' as coverage, a.detail #> '{research,facts}' as facts, a.detail #> '{research,scored}' as scored, a.publication_status, a.publish_ir, a.publish_br, a.gate, a.last_attempt, a.detail #> '{research,sameAs}' as same_as, a.detail #> '{research,scored,steps}' as steps, a.detail #> '{research,trace}' as trace, a.version as row_version, jsonb_array_length(coalesce(a.detail #> '{research,facts,evidence}', '[]'::jsonb)) as sources,
       (select string_agg(x, '; ') from jsonb_array_elements_text(coalesce(a.detail #> '{research,scored,missing}', '[]'::jsonb)) x) as missing
-    from app.credit_research_jobs j left join app.bond_credit_analysis a on a.isin = j.isin order by j.updated_at desc limit 40`;
+    from (select isin, priority, status, stage, exposure_count, attempts, last_error, updated_at from app.credit_research_jobs order by updated_at desc limit 40) j
+    left join app.bond_credit_analysis a on a.isin = j.isin order by j.updated_at desc`;
   const [avg] = await s<{ ms: string | null }[]>`select avg(ms)::int as ms from app.credit_research_runs where ok and at > now() - interval '7 days'`;
   // Parameters are always recomputed from the stored facts with the current list, so older rows show the same counts as new ones.
   const recent = (jobs as unknown as ({ isin: string; facts: unknown; scored: unknown } & Record<string, unknown>)[]).map(({ facts, scored, ...r }) => {
