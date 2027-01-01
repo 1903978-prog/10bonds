@@ -44,6 +44,33 @@ const nextConfig = {
         ["/admin/legal", "/admin/legal-risk"],
         ["/admin/risk-matrix", "/admin/methodology"],
       ].map(([source, destination]) => ({ source, destination, permanent: true })))
+      // Addresses people type or old links use that answered 404 (crawl of 01 Jan 2027): send each to the page that holds that content.
+      .concat([
+        ["/finder", "/"],
+        ["/bond-finder", "/"],
+        ["/search", "/"],
+        ["/bonds", "/"],
+        ["/en", "/"],
+        ["/it/finder", "/it"],
+        ["/fr/finder", "/fr"],
+        ["/de/finder", "/de"],
+        ["/signin", "/login"],
+        ["/sign-in", "/login"],
+        ["/register", "/signup"],
+        ["/sign-up", "/signup"],
+        ["/guides", "/knowledge"],
+        ["/learn", "/knowledge"],
+        ["/en/guides", "/knowledge"],
+        ["/it/guides", "/it/guide"],
+        ["/de/guides", "/de/ratgeber"],
+        ["/it/pricing", "/pricing"],
+        ["/fr/pricing", "/pricing"],
+        ["/de/pricing", "/pricing"],
+        ["/calculator", "/knowledge/bond-yield-calculator"],
+        ["/imprint", "/legal-notice"],
+        ["/legal", "/legal-notice"],
+        ["/contact", "/legal-notice"],
+      ].map(([source, destination]) => ({ source, destination, permanent: true })))
       // The sample company is fictional (ACMA GmbH); the old real-bond links keep working.
       .concat(["risk-assessment", "report"].map((r) => ({ source: `/${r}/FR0013482841`, destination: `/${r}/DE000ACMA031`, permanent: true })));
   },
