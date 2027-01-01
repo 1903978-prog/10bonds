@@ -1999,7 +1999,6 @@ function dataFacts(data: Response | null, lang: FinderLang, currency: string): s
   return ` ${f.format(data.scanned)} ${currency} ${w[0]} · ${f.format(data.issuers)} ${w[1]}.`;
 }
 
-/** "19 Oct 2026, 06:16" in the page's language, instead of the raw ISO time. */
 /** Date only, for the stale notice: "22 Dec 2026" on English pages. */
 function plainDay(iso: string | null, lang: FinderLang): string {
   if (!iso) return "";
@@ -2010,6 +2009,7 @@ function plainDay(iso: string | null, lang: FinderLang): string {
   return d.toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Rome" });
 }
 
+/** "19 Oct 2026, 06:16" in the page's language, instead of the raw ISO time. */
 function plainDate(iso: string, lang: FinderLang): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

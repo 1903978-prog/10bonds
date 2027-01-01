@@ -16,7 +16,6 @@ import { curveAlternates, CURVE_TEXT } from "@/lib/seo/yieldCurves";
 import { SITE_URL } from "@/lib/seo/crawl";
 import { EN_GUIDES } from "@/lib/seo/guidesEn";
 import { calcLangs, CALCULATOR_EN, enGuide, enPath, KC_TEXT_EN, withEnglish } from "@/lib/seo/knowledgeEn";
-import { pathOf, type Locale } from "@/lib/seo/locales";
 import { faqFromHtml, sanitizeHtml } from "@/lib/seo/sanitize";
 import { ANALYST_NAME } from "@/lib/seo/store";
 import { enBondsPath, enComparisons, enText } from "@/lib/seo/comparisonsEn";

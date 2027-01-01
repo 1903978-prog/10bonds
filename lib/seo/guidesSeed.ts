@@ -1,8 +1,6 @@
 // First Italian guides. They are added once in "review" status: the owner reads, edits and publishes them from
 // Admin -> SEO. No author credentials are claimed: until a real profile is assigned they show "Redazione 10BONDS".
 
-import type { Topic } from "./comparisons";
-import type { Locale } from "./locales";
 import { SEED_GUIDES_DE } from "./guidesSeedDe";
 import { SEED_GUIDES_FR } from "./guidesSeedFr";
 import { SEED_GUIDES_OWNER } from "./guidesSeedOwner";
