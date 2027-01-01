@@ -20,7 +20,7 @@ From a terminal instead: `flyctl releases -a 10bonds --image` then `flyctl deplo
 ## Backups
 - Bond data: a read-only copy filled by lm-op-model; the source of truth is in lm-op-model, so it can be refilled from there.
 - Policy (Livio, 16 Dec 2026): backups run Monday only, to OneDrive only, one attempt, no retries. The 10bonds database, including schema `app`, is backed up every Monday by the central lm-op-model backup (status: `centralBackup.apps.10bonds` there). The repository's own GitHub backup below has NO schedule since that date; it is a manual tool.
-- Dropbox is discontinued (switched off 28 Oct 2026; rule of 29 Dec 2026: backups go only to OneDrive, folder `CLAUDE WEEKLY B-UP`). `scripts/dropbox-upload.mjs` is obsolete and must not be used or extended.
+- Dropbox is discontinued (switched off 28 Oct 2026; rule of 29 Dec 2026: backups go only to OneDrive, folder `CLAUDE WEEKLY B-UP`). `scripts/dropbox-upload.mjs` uploads nothing and only prints that message; `lib/noDropbox.test.ts` fails if code calls Dropbox again.
 - Accounts database (schema `app`: accounts, plans, codes, Pro requests, stats, guides, broker data):
   - **Manual restore test** (`.github/workflows/backup.yml`, run by hand only): dumps schema `app`, encrypts it, restores it into an
     empty Postgres and compares every table's row count with the live one. It keeps **no file**: nothing is uploaded to GitHub
