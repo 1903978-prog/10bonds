@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: ai-citations
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   test:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'

@@ -7,7 +7,7 @@ permissions:
   contents: write
 concurrency:
   group: landing-snapshot
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   snapshot:
     runs-on: ubuntu-24.04

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: lighthouse
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   measure:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
