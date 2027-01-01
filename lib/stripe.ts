@@ -41,6 +41,9 @@ export function formEncode(obj: Record<string, unknown>, prefix = "", out = new 
   return out;
 }
 
+const IN_USE_RETRIES = 3;
+export const IN_USE_WAIT_MS = 300;
+
 export class StripeError extends Error {
   constructor(public status: number, public code: string | null, message: string) {
     super(message);
@@ -53,15 +56,23 @@ export async function stripe<T = Record<string, any>>(method: "GET" | "POST" | "
   // A stand-in Stripe for local tests only: never with a live key.
   const base = process.env.STRIPE_API_BASE && stripeMode() === "test" ? process.env.STRIPE_API_BASE : "https://api.stripe.com";
   const url = `${base}/v1${path}${method === "GET" && body.size ? `?${body}` : ""}`;
-  const res = await fetch(url, {
-    method,
-    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}), ...(method === "POST" && opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}) },
-    body: method === "POST" ? body : undefined,
-    signal: AbortSignal.timeout(20_000),
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new StripeError(res.status, json?.error?.code ?? null, json?.error?.message ?? `Stripe HTTP ${res.status}`);
-  return json as T;
+  // Stripe answers 409 idempotency_key_in_use while the first call with the same key is still running: wait and ask again with the same key and content.
+  const retries = method === "POST" && opts.idempotencyKey ? IN_USE_RETRIES : 0;
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}), ...(method === "POST" && opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}) },
+      body: method === "POST" ? body : undefined,
+      signal: AbortSignal.timeout(20_000),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) return json as T;
+    if (res.status === 409 && json?.error?.code === "idempotency_key_in_use") {
+      if (attempt < retries) { await new Promise((r) => setTimeout(r, IN_USE_WAIT_MS)); continue; }
+      throw new StripeError(409, "idempotency_key_in_use", "Stripe is still busy with the same request"); // fixed text: nothing from Stripe's answer is passed on
+    }
+    throw new StripeError(res.status, json?.error?.code ?? null, json?.error?.message ?? `Stripe HTTP ${res.status}`);
+  }
 }
 
 type Setup = { prices: Record<PriceKey, string>; portalConfig: string; webhookSecret: string };
