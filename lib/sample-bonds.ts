@@ -1,6 +1,6 @@
 import type { PublicBond } from "./types";
 
-// SAMPLE DATA ONLY. Invented bonds used until the real daily copy is connected.
+// SAMPLE DATA ONLY. Invented bonds used until the real bond copy (weekly) is connected.
 // Issuer names are real companies and governments, but the coupons, yields and codes are made up.
 type Row = [issuer: string, country: string, coupon: number, maturity: string, rating: string, ytm: number, duration: number];
 

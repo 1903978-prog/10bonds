@@ -1,10 +1,12 @@
 // Pure maths of the Bond Efficiency Score. No database, no clock.
+// Units: table rows (`pctRow`) are PER CENT (0..100); every probability returned here is a FRACTION (0..1); losses are in bp.
+import type { Fraction } from "../units";
 
 /**
  * Cumulative default probability (0..1) at `years`, interpolated linearly on the SURVIVAL probability between the published horizons
  * (t = 0 has survival 1). Monotonic when the table is. null beyond the last published horizon (never extrapolated) or for years <= 0.
  */
-export function cumulativePd(pctRow: readonly number[], horizons: readonly number[], years: number): number | null {
+export function cumulativePd(pctRow: readonly number[], horizons: readonly number[], years: number): Fraction | null {
   if (!Number.isFinite(years) || years <= 0 || years > horizons[horizons.length - 1] + 1e-9) return null;
   let t0 = 0, s0 = 1;
   for (let i = 0; i < horizons.length; i++) {

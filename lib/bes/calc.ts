@@ -1,3 +1,4 @@
+import type { Fraction } from "../units";
 import type { PublicBond } from "../types";
 import { DEFAULT_RATES, DEFAULT_YEARS } from "../seo/defaultRates";
 import { SOVEREIGN_YEARS, isSovereignBond, sovereignRow } from "../sovereign";
@@ -34,8 +35,10 @@ export type BesRow = {
   benchmarkYield: number | null;
   benchmarkSource: string | null;
   grossSpreadBp: number | null;
-  cumulativePd: number | null;
-  annualPd: number | null;
+  /** FRACTION 0..1 (the site's `pdOf` is per cent 0..100). */
+  cumulativePd: Fraction | null;
+  /** FRACTION 0..1 per year. */
+  annualPd: Fraction | null;
   lgd: number | null;
   cumulativeLoss: number | null;
   annualLossBp: number | null;

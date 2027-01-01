@@ -1,4 +1,4 @@
-/** One row of `public_bonds`, the table the main app copies over once a day. */
+/** One row of `public_bonds`, the table the bond copy (lm-op-model) writes weekly, on Mondays (the one stale rule is lib/staleRule.ts). */
 export type PublicBond = {
   isin: string;
   name: string;
