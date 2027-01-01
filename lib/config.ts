@@ -9,7 +9,7 @@ type Env = Record<string, string | undefined>;
 const env = (): Env => process.env;
 
 /** The two historical spellings of "the site address", kept exactly as they were. */
-export const DEFAULT_SITE_URL = "https://10bonds.fly.dev";
+export const DEFAULT_SITE_URL = "https://10bonds.com";
 export const DEFAULT_CANONICAL_HOST = "10bonds.com";
 
 /** SITE_URL as set (no trailing-slash change): what app/layout.tsx used. `??` keeps an empty string as empty. */

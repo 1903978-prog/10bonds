@@ -13,8 +13,8 @@ describe("lib/config equals the old inline reads", () => {
   it("site address, canonical origin, crawl base", () => {
     for (const a of V) for (const b of V) {
       setEnv({ SITE_URL: a, CANONICAL_HOST: a, SEO_CRAWL_BASE: b, PORT: b });
-      expect(siteUrlRaw()).toBe(process.env.SITE_URL ?? "https://10bonds.fly.dev");
-      expect(siteUrl()).toBe((process.env.SITE_URL ?? "https://10bonds.fly.dev").replace(/\/$/, ""));
+      expect(siteUrlRaw()).toBe(process.env.SITE_URL ?? "https://10bonds.com");
+      expect(siteUrl()).toBe((process.env.SITE_URL ?? "https://10bonds.com").replace(/\/$/, ""));
       expect(canonicalOrigin()).toBe(`https://${process.env.CANONICAL_HOST || "10bonds.com"}`);
       expect(seoCrawlBase()).toBe((process.env.SEO_CRAWL_BASE ?? `http://127.0.0.1:${process.env.PORT ?? 3000}`).replace(/\/$/, ""));
     }
