@@ -5,6 +5,7 @@ import { siteUrl } from "@/lib/email";
 import { allow } from "@/lib/rateLimit";
 import { serialByKey } from "@/lib/serialByKey";
 import { customerForUser } from "@/lib/stripeCustomer";
+import { idempotencyKey } from "@/lib/stripeIdempotency";
 import { isInterval, isPaidPlan } from "@/lib/plans";
 import { proStatus } from "@/lib/pro";
 import { activePromo } from "@/lib/promoServer";
@@ -35,7 +36,11 @@ export async function POST(req: Request) {
     const { prices } = await ensureStripePrices();
     // One customer per account, also when the button is clicked twice at once (lib/stripeCustomer.ts).
     const customer = await customerForUser(user, {
-      create: async (u) => (await stripe("POST", "/customers", { email: u.email, metadata: { user_id: u.id, app: "10bonds" } })).id as string,
+      create: async (u) => {
+        const params = { email: u.email, metadata: { user_id: u.id, app: "10bonds" } };
+        // Two servers creating the customer at the same moment get the same Stripe customer (lib/stripeIdempotency.ts).
+        return (await stripe("POST", "/customers", params, { idempotencyKey: idempotencyKey(`customer:${u.id}`, params) })).id as string;
+      },
       stored: storedStripeCustomer,
       claim: claimStripeCustomer,
     });
