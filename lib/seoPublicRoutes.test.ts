@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // W18 (31 Dec 2026): robots, llms.txt, the embeddable widget and the paged bond sitemap. Public, cached, and must never expose private paths or internals.
-const S = vi.hoisted(() => ({ bonds: null as any, files: [] as Buffer[], fail: false }));
+const S = vi.hoisted(() => ({ bonds: null as unknown, files: [] as Buffer[], fail: false }));
 const SECRET = "ep-secret-host-123.neon.tech password=hunter2";
 vi.mock("@/lib/bonds", () => ({ loadBonds: async () => { if (S.fail) throw new Error(SECRET); return S.bonds; } }));
 vi.mock("@/lib/seo/bondSitemap", () => ({ bondSitemapFiles: async () => { if (S.fail) throw new Error(SECRET); return S.files; } }));

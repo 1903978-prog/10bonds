@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // auth/signup, auth/forgot, benchmark (POST gate), bonds/lookup. Each checks what applies: signed out vs signed in, bad input, happy path,
 // service error, rate limit, and that no stack trace, secret or database text reaches the body.
 const S = vi.hoisted(() => ({
-  user: null as any, configured: true, emailReady: true, features: [] as string[], addCorrection: null as any,
-  redeem: "unknown" as any, findUser: null as any, forgotThrows: false, queued: [] as any[], counted: [] as any[],
+  user: null as Record<string, unknown> | null, configured: true, emailReady: true, features: [] as string[], addCorrection: (async () => true) as (b: unknown) => Promise<unknown>,
+  redeem: "unknown" as string | { premiumUntil: string }, findUser: null as Record<string, unknown> | null, forgotThrows: false, queued: [] as unknown[][], counted: [] as unknown[][],
 }));
 const SECRET = "ep-secret-host-123.neon.tech password=hunter2";
 vi.mock("@/lib/currentUser", () => ({ currentUser: async () => S.user }));
@@ -13,14 +13,14 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("@/lib/email", () => ({ emailConfigured: () => true, emailReady: async () => S.emailReady }));
 vi.mock("@/lib/accounts", () => ({
   OWNER_COOKIE: "owner", accountsConfigured: () => S.configured,
-  queueCount: (...a: any[]) => S.counted.push(a), queueEvents: (...a: any[]) => S.queued.push(a), forgetVisitor: async () => undefined,
+  queueCount: (...a: unknown[]) => S.counted.push(a), queueEvents: (...a: unknown[]) => S.queued.push(a), forgetVisitor: async () => undefined,
   findUserByLogin: async () => { if (S.forgotThrows) throw new Error(SECRET); return S.findUser; },
   redeemTrialCode: async () => S.redeem,
   normaliseEmail: (e: unknown) => (typeof e === "string" && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e) ? e.toLowerCase() : null),
   normaliseUsername: (u: unknown) => u, generateUsername: () => "u1", createUser: vi.fn(), setUserCountry: vi.fn(), trialCodeStatus: vi.fn(),
 }));
 vi.mock("@/lib/passwordReset", () => ({ resetLang: () => "en", sendReset: async () => "sent" }));
-vi.mock("@/lib/assessments", () => ({ addCorrection: async (b: any) => S.addCorrection(b) }));
+vi.mock("@/lib/assessments", () => ({ addCorrection: async (b: unknown) => S.addCorrection(b) }));
 vi.mock("@/lib/planFeatures", () => ({ featuresFor: async () => S.features }));
 vi.mock("@/lib/searchQuota", () => ({ peekSearch: async () => ({ left: 3 }) }));
 vi.mock("@/lib/etfBenchmark", () => ({ getEtf: async () => ({ position: 1, source: "s", methodology: "m" }), parseEtf: () => null, setEtf: async () => undefined }));
