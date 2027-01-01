@@ -24,6 +24,7 @@ import CopyGuard from "@/components/CopyGuard";
 import GptCalcPopup from "@/components/GptCalcPopup";
 import { OG_IMAGES } from "@/lib/ogImage";
 import { HYDRATION_REPORT } from "@/lib/hydrationReport";
+import { siteUrlRaw } from "@/lib/config";
 
 // Before the first paint: a visitor who has not answered the cookie bar yet gets its room at the bottom at once (globals.css), so the bar appearing
 // a moment later does not move the page (layout shift). The bar then sets the exact value.
@@ -31,7 +32,7 @@ import { HYDRATION_REPORT } from "@/lib/hydrationReport";
 const THEME_INIT = `try{if(localStorage.getItem("tb_theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
 const COOKIE_BAR_SPACE = `try{if(!localStorage.getItem("tb_cookie_consent")&&!localStorage.getItem("tb_consent"))document.documentElement.setAttribute("data-cookie","1")}catch(e){document.documentElement.setAttribute("data-cookie","1")}`;
 
-const SITE_URL = process.env.SITE_URL ?? "https://10bonds.fly.dev";
+const SITE_URL = siteUrlRaw();
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

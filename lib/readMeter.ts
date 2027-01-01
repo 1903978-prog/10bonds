@@ -5,6 +5,8 @@
  * Size = an estimate of what came over the wire: the characters of every returned value (Buffers by their byte length).
  * Shown, as numbers and labels only, on /api/health/version (`dbReads`). Off with READ_METER_OFF=1.
  */
+import { readMeterOff } from "./config";
+
 type Entry = { calls: number; rows: number; bytes: number };
 type Ledger = Map<string, Map<string, Entry>>;
 const KEEP_HOURS = 48;
@@ -56,7 +58,7 @@ const isTemplate = (a: unknown): a is TemplateStringsArray => Array.isArray(a) &
  * (helpers like sql(list), sql.unsafe, sql.begin, properties) passes straight through.
  */
 export function metered<T extends object>(sql: T, source: string): T {
-  if (process.env.READ_METER_OFF === "1") return sql;
+  if (readMeterOff()) return sql;
   return new Proxy(sql, {
     apply(target, thisArg, args) {
       const q = Reflect.apply(target as (...a: unknown[]) => unknown, thisArg, args);

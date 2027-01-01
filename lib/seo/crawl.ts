@@ -1,12 +1,13 @@
+import { siteUrl, seoCrawlBase } from "../config";
 import { parsePage, type PageFacts } from "./page";
 
 // Crawl the site's own public pages over HTTP, like a search engine: robots.txt, sitemap.xml, then every page in
 // the sitemap and every internal link found, without running JavaScript. Private paths are only checked for
 // being blocked or noindex, never followed.
 
-export const SITE_URL = (process.env.SITE_URL ?? "https://10bonds.fly.dev").replace(/\/$/, "");
+export const SITE_URL = siteUrl();
 /** Where the crawler fetches from: the server itself, so the check does not leave the machine. */
-export const crawlBase = () => (process.env.SEO_CRAWL_BASE ?? `http://127.0.0.1:${process.env.PORT ?? 3000}`).replace(/\/$/, "");
+export const crawlBase = () => seoCrawlBase();
 
 export const PRIVATE_PATHS = ["/admin", "/admin/seo", "/login", "/signup", "/redeem", "/account"];
 const SEEDS = ["/", "/it", "/fr", "/de", "/pricing", "/disclaimer", "/terms", "/privacy", "/cookies"];
