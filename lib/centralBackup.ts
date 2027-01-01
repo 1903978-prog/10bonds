@@ -5,22 +5,35 @@
  * Returns null when the status cannot be read: callers must say "unknown", never "old".
  */
 export const CENTRAL_STATUS_URL = "https://lm-op-model.fly.dev/api/version";
-/** Monday-only backups: a validated backup up to 8 days old is current (used by secval, outside this repository). */
+/** Monday-only backups: a validated backup up to 8 days old is current (secval, and the admin page's backup line). */
 export const CENTRAL_BACKUP_MAX_AGE_DAYS = 8;
 
-export function validatedAtOf(status: unknown): string | null {
-  const v = (status as { centralBackup?: { apps?: Record<string, { validatedAt?: unknown }> } } | null)?.centralBackup?.apps?.["10bonds"]?.validatedAt;
-  if (typeof v !== "string") return null;
-  const t = Date.parse(v);
-  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+export type CentralBackupStatus = {
+  /** The last backup that passed its restore test; null = not published. */
+  validatedAt: string | null;
+  /** true = the last run failed (ok:false), whatever the age of validatedAt; null = the status does not say. */
+  failed: boolean | null;
+};
+
+export function statusOf(status: unknown): CentralBackupStatus {
+  const e = (status as { centralBackup?: { apps?: Record<string, { validatedAt?: unknown; ok?: unknown }> } } | null)?.centralBackup?.apps?.["10bonds"];
+  const t = typeof e?.validatedAt === "string" ? Date.parse(e.validatedAt) : NaN;
+  return { validatedAt: Number.isFinite(t) ? new Date(t).toISOString() : null, failed: typeof e?.ok === "boolean" ? !e.ok : null };
 }
 
-export async function centralBackupValidatedAt(fetchFn: typeof fetch = fetch): Promise<string | null> {
+/** red = last run failed, or the last good backup is older than the allowed age; unknown = the status cannot be read or does not say. */
+export function backupLevel(s: CentralBackupStatus, now: number = Date.now()): "ok" | "red" | "unknown" {
+  if (s.failed) return "red";
+  if (s.validatedAt && now - Date.parse(s.validatedAt) > CENTRAL_BACKUP_MAX_AGE_DAYS * 86_400_000) return "red";
+  return s.failed === false && s.validatedAt ? "ok" : "unknown";
+}
+
+export async function centralBackupStatus(fetchFn: typeof fetch = fetch): Promise<CentralBackupStatus> {
   try {
     const r = await fetchFn(CENTRAL_STATUS_URL, { signal: AbortSignal.timeout(8_000), headers: { accept: "application/json" }, cache: "no-store" });
-    if (!r.ok) return null;
-    return validatedAtOf(await r.json());
+    if (r.ok) return statusOf(await r.json());
   } catch {
-    return null;
+    // unreachable: unknown
   }
+  return { validatedAt: null, failed: null };
 }
