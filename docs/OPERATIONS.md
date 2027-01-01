@@ -1,7 +1,7 @@
 # Running 10BONDS
 
 ## Deploys
-Every ready pull request runs `.github/workflows/ci.yml` (Checks). Nothing deploys on a push or merge: `.github/workflows/deploy.yml` runs only when started by hand (Run workflow) with an approval id, after Livio's recorded exact-SHA GO (`scripts/release-gate.mjs`, `scripts/release-claim.mjs`). It does:
+Every ready pull request that changes code runs `.github/workflows/ci.yml` (Checks); documentation-only pull requests skip it, except edits to `docs/livio-asks.md`, `docs/release-register.json` and `docs/delegation/**` (see the `paths` filter in `ci.yml`). Nothing deploys on a push or merge: `.github/workflows/deploy.yml` runs only when started by hand (Run workflow) with an approval id, after Livio's recorded exact-SHA GO (`scripts/release-gate.mjs`, `scripts/release-claim.mjs`). It does:
 1. **test** (the same Checks): type check, lint (`npm run lint`), unit tests, the database design on a real Postgres
    (`docs/database-schema.txt`, see `docs/DATABASE.md`), a production build, and a browser check of the public pages at
    desktop and phone widths (`scripts/page-check.mjs`: loads, title, heading, no script errors, no sideways scrolling,
