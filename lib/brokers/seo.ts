@@ -58,13 +58,20 @@ export function brokerMetadata(c: Country, id: string, name: string, listedIn: C
 /** Sitemap entries for published countries (seed list; the live list follows the database). */
 export function brokerSitemapEntries(published: Record<Country, boolean>, listed?: Record<Country, string[]>) {
   const out: { url: string; lastModified?: string; alternates?: { languages: Record<string, string> } }[] = [];
-  const sections = hreflang({ it: sectionPath("it"), fr: sectionPath("fr"), de: sectionPath("de") });
+  const idsOf = (c: Country) => listed?.[c] ?? SEED_TARIFFS.filter((t) => t.country === c && t.data.eligible).map((t) => t.brokerId);
+  const live = COUNTRIES.filter((c) => published[c]);
+  // Same language sets as the page's own <link rel="alternate"> tags (see sectionMetadata and brokerMetadata).
+  const sections = { ...hreflang({ it: sectionPath("it"), fr: sectionPath("fr"), de: sectionPath("de") }), "x-default": abs(sectionPath("it")) };
+  const methodology = hreflang(Object.fromEntries(live.map((c) => [c, methodologyPath(c)])));
   for (const c of COUNTRIES) {
     if (!published[c]) continue;
     out.push({ url: abs(sectionPath(c)), alternates: { languages: sections } });
-    out.push({ url: abs(methodologyPath(c)) });
-    const ids = listed?.[c] ?? SEED_TARIFFS.filter((t) => t.country === c && t.data.eligible).map((t) => t.brokerId);
-    for (const id of ids) if (PROFILES.some((p) => p.id === id)) out.push({ url: abs(brokerPath(c, id)) });
+    out.push({ url: abs(methodologyPath(c)), ...(live.length > 1 ? { alternates: { languages: methodology } } : {}) });
+    for (const id of idsOf(c)) {
+      if (!PROFILES.some((p) => p.id === id)) continue;
+      const also = live.filter((x) => idsOf(x).includes(id) && PROFILES.some((p) => p.id === id));
+      out.push({ url: abs(brokerPath(c, id)), ...(also.length > 1 ? { alternates: { languages: hreflang(Object.fromEntries(also.map((x) => [x, brokerPath(x, id)]))) } } : {}) });
+    }
   }
   return out;
 }
