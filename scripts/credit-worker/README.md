@@ -3,7 +3,7 @@
 Claims jobs from 10bonds.com over HTTPS, collects public sources, asks the **local** Ollama to extract facts, and sends them back.
 The website calculates IR / BR from those facts. Ollama's port 11434 is never opened to the internet; the worker only makes outbound calls.
 
-Needs: Node 18+, Ollama running with one model pulled (`ollama list`). Optional: `pdftotext` (poppler) for PDF reports.
+Needs: Node 18+, Ollama running with `qwen3:8b` pulled (`ollama list`). Optional: `pdftotext` (poppler) for PDF reports.
 
 Settings (environment variables):
 
