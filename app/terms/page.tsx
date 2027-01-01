@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LinkChunkAnchor from "@/components/LinkChunkAnchor";
 import TermsText from "@/components/TermsText";
 import { OG_IMAGES } from "@/lib/ogImage";
 
@@ -14,6 +15,7 @@ export default function Terms() {
     <article className="mx-auto max-w-6xl rounded-lg border border-line bg-white p-7 sm:p-10">
       <h1 className="mb-6 text-3xl font-semibold tracking-tight">Terms of Use and Risk Disclosure</h1>
       <TermsText />
+    <LinkChunkAnchor />
     </article>
   );
 }

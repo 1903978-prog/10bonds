@@ -1,4 +1,4 @@
-import { emailConfigured } from "./email";
+import { emailConfigured } from "./emailDomainState";
 import { makeSettingsCache } from "./settingsCache";
 import { purgeUnconfirmed } from "./unconfirmedPurge";
 import postgres from "postgres";
@@ -204,7 +204,7 @@ async function setup(sql: ReturnType<typeof postgres>) {
       bond jsonb not null,
       primary key (duration, level, rank)
     )`;
-  // Weekly lowest and highest yield of each bond (lib/priceHistory.ts): the daily copy holds today's yield only, so the
+  // Weekly lowest and highest yield of each bond (lib/priceHistory.ts): the copy holds today's yield only, so the
   // site keeps its own history for the 52-week price high (the lowest yield, repriced today). About 60 weeks are kept.
   await sql`
     create table if not exists app.bond_price_weeks (

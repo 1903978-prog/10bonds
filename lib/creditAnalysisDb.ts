@@ -67,9 +67,14 @@ const toRow = (r: Raw): CreditRow => ({
 
 export { irText, brText } from "./creditRow";
 
-export async function loadCreditAnalyses(): Promise<Record<string, CreditRow>> {
+const SCORE_COLUMNS = "isin, issuer_rating_min, issuer_rating_max, issuer_rating, bond_rating_min, bond_rating_max, bond_rating, rating_assessment_date, rating_verification_status, recommendation, recommendation_label, effective_grade, excluded_below_grade, exclusion_reason, risk_pay_website, risk_pay_adjusted, version, updated_at";
+
+/** Every row. `withDetail: false` leaves the big `detail` JSON (~69 MB over all rows, 31 Dec 2026) unread: its field is then null. Every other field is the same. */
+export async function loadCreditAnalyses(opts: { withDetail?: boolean } = {}): Promise<Record<string, CreditRow>> {
   const s = await sql();
-  const rows = await s<Raw[]>`select * from app.bond_credit_analysis`;
+  const rows = opts.withDetail === false
+    ? await s<Raw[]>`select ${s.unsafe(SCORE_COLUMNS)} from app.bond_credit_analysis`
+    : await s<Raw[]>`select * from app.bond_credit_analysis`;
   return Object.fromEntries(rows.map((r) => [String(r.isin), toRow(r)]));
 }
 

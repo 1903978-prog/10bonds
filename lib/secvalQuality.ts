@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { RankedBond } from "./types";
 
 /**
- * Data quality check sent to secval (the owner's monitoring tool) each time a new daily bond copy is loaded.
+ * Data quality check sent to secval (the owner's monitoring tool) each time a new bond copy (weekly) is loaded.
  * Two datasets: the bond copy itself (public.public_bonds) and the ranking cache rebuilt from it (app.best_bonds).
  * Secval scores them with fixed rules (anti-hacker server/quality/datasets/tenbonds.ts) and shows the result in the
  * Database column of its Health dashboard. Only the columns below are sent: bond facts, no personal data.
@@ -92,8 +92,8 @@ export function copySubmission(records: Row[], c: Common) {
     dataset: "10bonds.public_bonds",
     datasetCode: c.signature.slice(0, 100),
     table: "public.public_bonds",
-    sourceSystem: "lm-op-model daily copy (Neon public.public_bonds)",
-    initiator: "10bonds server (new daily copy detected)",
+    sourceSystem: "lm-op-model weekly copy (Neon public.public_bonds)",
+    initiator: "10bonds server (new copy detected)",
     kind: "sync" as const,
     startedAt: c.startedAt,
     finishedAt: c.finishedAt,
@@ -114,7 +114,7 @@ export function rankingSubmission(records: Row[], copyIsins: string[], truth: Re
     datasetCode: c.signature.slice(0, 100),
     table: "app.best_bonds",
     sourceSystem: "10bonds ranking, rebuilt from public.public_bonds",
-    initiator: "10bonds server (new daily copy detected)",
+    initiator: "10bonds server (new copy detected)",
     kind: "recompute" as const,
     startedAt: c.startedAt,
     finishedAt: c.finishedAt,

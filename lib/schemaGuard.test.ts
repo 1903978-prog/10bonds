@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -19,7 +20,7 @@ import { renderSchemaMap } from "./schemaMap";
 const FK_ALLOWLIST: string[] = [
   "assessment_evidence.isin",
   "benchmark_curve.series_id",
-  "bes_bonds.isin", "bes_bonds.bond_code",
+  "bes_bonds.isin",
   "bes_runs.batch_id", "bes_runs.requested_by",
   "best_bonds.isin",
   "bond_codes.bond_code",
@@ -82,6 +83,13 @@ describe("table register", () => {
 
   it("a table without a recorded approval is one of the old ones (TABLE-GATE)", () => {
     expect(Object.entries(REGISTER).filter(([n, e]) => !e.approval && !UNAPPROVED_LEGACY_TABLES.includes(n)).map(([n]) => n)).toEqual([]);
+  });
+
+  it("the list of old tables accepted by DEC-0007 is exactly the 82 of 31 Dec 2026 (a NEW table needs the owner's yes/no first, TABLE-GATE)", () => {
+    const sorted = [...UNAPPROVED_LEGACY_TABLES].sort();
+    const sha256 = createHash("sha256").update(sorted.join("\n")).digest("hex");
+    expect({ count: sorted.length, sha256 }, "UNAPPROVED_LEGACY_TABLES may only shrink. A new table must NOT be added to it: it needs the owner's yes/no first (TABLE-GATE) and its own decision in docs/decisions.md.")
+      .toEqual({ count: 82, sha256: "8fcecd34141fac053f33f565e0163a47093a22cf1b24835b2d02079cc43c9b6f" });
   });
 
   it("every table has code that reads or writes it, or a planned use recorded in the register", () => {

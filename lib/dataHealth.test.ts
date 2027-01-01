@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { PRICE_STALE_DAYS } from "./priceIntegrity";
+import { PORTFOLIO_SPEC } from "./portfolioSpec";
+import { STALE_DAYS } from "./staleRule";
 import { REQUIRED_COLUMNS, STALE_ALERT_DAYS, ageDays, isStale, judge, missingColumns } from "./dataHealth";
 
 const NOW = Date.parse("2026-10-19T09:00:00Z");
@@ -37,7 +40,8 @@ describe("bond data health", () => {
     expect(h.ok).toBe(false);
     expect(h.stale).toBe(true);
     expect(h.missingColumns).toEqual(["maturity"]);
-    expect(h.problems.join(" ")).toMatch(/10 days old \(limit 8\): the weekly Monday copy from lm-op-model has probably stopped/);
+    expect(h.problems.join(" ")).toMatch(/10 days old \(08 Oct 2026; limit 8\): a Monday copy from lm-op-model was missed/);
+    expect(h.problems.join(" ")).toMatch(/Next step: lm-op-model must run its bond export again/);
     expect(h.problems.join(" ")).toMatch(/2 ISIN/);
   });
 
@@ -48,5 +52,24 @@ describe("bond data health", () => {
 
   it("does not judge sample data on age or columns", () => {
     expect(judge({ source: "sample", newest: "2020-01-01T00:00:00Z", columns: [], rows: 30, duplicateIsins: 0 }, NOW).ok).toBe(true);
+  });
+
+  it("has ONE stale rule: weekly cycle (7 days) + 1 day margin, read by every check", () => {
+    expect(STALE_DAYS).toBe(8);
+    expect(STALE_ALERT_DAYS).toBe(STALE_DAYS);
+    expect(PRICE_STALE_DAYS).toBe(STALE_DAYS);
+    expect(PORTFOLIO_SPEC.staleDays).toBe(STALE_DAYS);
+  });
+
+  it("a healthy weekly Monday copy never alarms; a missed Monday alarms by Wednesday", () => {
+    const monday = "2026-12-21T01:34:00Z"; // copy written Monday
+    const at = (iso: string) => judge({ source: "live", newest: monday, columns: ALL, rows: 900, duplicateIsins: 0 }, Date.parse(iso)).ok;
+    expect(at("2026-12-27T23:00:00Z")).toBe(true); // Sunday, day 6
+    expect(at("2026-12-28T07:30:00Z")).toBe(true); // next Monday morning, the new copy is not in yet (7 days)
+    expect(at("2026-12-29T07:30:00Z")).toBe(true); // Tuesday, 8 days: one day of margin for a late run
+    expect(at("2026-12-30T07:30:00Z")).toBe(false); // Wednesday, 9 days: the Monday copy was missed
+    const h = judge({ source: "live", newest: monday, columns: ALL, rows: 900, duplicateIsins: 0 }, Date.parse("2026-12-31T07:30:00Z"));
+    expect(h.problems.join(" ")).toMatch(/Monday copy from lm-op-model was missed/);
+    expect(h.problems.join(" ")).toMatch(/21 Dec 2026/);
   });
 });

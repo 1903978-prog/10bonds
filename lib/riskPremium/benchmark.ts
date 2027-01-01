@@ -1,7 +1,7 @@
 import type { PublicBond } from "../types";
-import { sovereignOf } from "../seo/classify";
+import { sovereignOf } from "../issuerClassify";
 
-// German government (Bund) yield curve built from the Bunds in the same daily copy, so the benchmark and the bonds
+// German government (Bund) yield curve built from the Bunds in the same weekly copy, so the benchmark and the bonds
 // share one pricing date. A bond's benchmark is the Bund yield at its remaining maturity, read linearly between the
 // two nearest Bund maturities. No extrapolation: outside the range of Bund maturities there is no benchmark.
 

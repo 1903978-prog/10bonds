@@ -4,7 +4,7 @@ import { LINDE_PRICE_NOTE, SCENARIO_CAVEAT, SCENARIO_SOURCE } from "@/lib/scenar
 import { reloadGptRatings } from "@/lib/gptStore";
 import { formatDateTime } from "@/lib/formatDate";
 
-type Stats = { total: number; withYtm: number; withRating: number; ytmLast24h: number; newestYtm: string | null; shownOnSite: number; freshness: { basis: string; total: number; last24h: number; last48h: number; olderThan7d: number; noDate: number; newest: string | null; oldest: string | null } } | { error: string } | null;
+type Stats = { total: number; withYtm: number; withRating: number; ytmLast24h: number; newestYtm: string | null; shownOnSite: number; freshness: { total: number; last24h: number; last48h: number; olderThanRule: number; noDate: number; newest: string | null; oldest: string | null; ruleDays: number; price: { withPrice: number; noPriceDate: number; olderThanRule: number; newest: string | null; oldest: string | null } | null } } | { error: string } | null;
 type Req = { id: number; requestedAt: string; status: string; pickedUpAt: string | null; finishedAt: string | null; note: string | null };
 
 const card = "rounded-lg border border-line bg-white p-5";
@@ -121,14 +121,19 @@ export default function AdminData() {
             ))}
           </div>
           <div className="mt-3 rounded-xl bg-canvas p-3" data-testid="price-freshness">
-            <p className="text-xs text-mute">Prices updated in the last 24h</p>
+            <p className="text-xs text-mute">Yields dated in the last 24h</p>
             <p className="mt-1 text-2xl font-semibold">{ok.freshness.last24h} of {ok.freshness.total} bonds ({pct(ok.freshness.last24h, ok.freshness.total)})</p>
             <p className="mt-1 text-xs text-mute">
-              Last 48h: {ok.freshness.last48h} ({pct(ok.freshness.last48h, ok.freshness.total)}) · Older than 7 days: {ok.freshness.olderThan7d} ({pct(ok.freshness.olderThan7d, ok.freshness.total)}) · No date: {ok.freshness.noDate}
+              Last 48h: {ok.freshness.last48h} ({pct(ok.freshness.last48h, ok.freshness.total)}) · Older than the {ok.freshness.ruleDays}-day rule: {ok.freshness.olderThanRule} ({pct(ok.freshness.olderThanRule, ok.freshness.total)}) · No yield date: {ok.freshness.noDate}
             </p>
             <p className="mt-1 text-xs text-mute">
-              Newest price: {age(ok.freshness.newest)} · Oldest price: {age(ok.freshness.oldest)} · Based on the {ok.freshness.basis === "price_as_of" ? "price's own date" : "yield date (the copy has no price date yet)"}.
+              Newest yield: {age(ok.freshness.newest)} · Oldest yield: {age(ok.freshness.oldest)} · Based on the yield date (ytm_as_of).
             </p>
+            {ok.freshness.price ? (
+              <p className="mt-1 text-xs text-mute" data-testid="price-date-line">
+                Price date (price_as_of, a different date): {ok.freshness.price.withPrice - ok.freshness.price.noPriceDate} of {ok.freshness.price.withPrice} priced bonds have one · {ok.freshness.price.noPriceDate} priced bonds have no price date (unknown, never taken from the yield date) · Older than the {ok.freshness.ruleDays}-day rule: {ok.freshness.price.olderThanRule} · Newest price date: {age(ok.freshness.price.newest)} · Oldest: {age(ok.freshness.price.oldest)}.
+              </p>
+            ) : <p className="mt-1 text-xs text-mute">The copy has no price date column.</p>}
           </div>
           <p className="mt-2 text-xs text-mute">
             Shown on the site: {ok.shownOnSite} (EUR and USD, rated, fresh, modelled). Newest yield: {when(ok.newestYtm)}. The copy holds yields, not prices, so a price refresh shows here as an updated yield.

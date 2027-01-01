@@ -28,6 +28,7 @@ export const BATCH_LEASE_MINUTES = 6 * 60;            // a batch held by a serve
 export const HAND_OUT_MARGIN_MS = 30 * 60_000;        // a job is only handed out while its database lease has at least 30 minutes left
 export const MAX_PENDING_MS = 3 * 60 * 60_000;        // a finished result is written at the latest 3 hours after it arrived
 export const MAX_PENDING_ITEMS = 2 * BATCH_SIZE;
+export const ORPHAN_GRACE_MS = 35_000;                // fly.toml kill_timeout is 30 s: during a blue-green release the old process may still hold its batch for that long
 export const MAX_WRITE_TRIES = 5;                     // a held result whose write keeps failing is dropped after 5 bursts (its job is researched again after the lease)
 
 export type Usage = { model: string; ms: number; tokensIn: number; tokensOut: number };
@@ -41,6 +42,12 @@ type Pending =
 export type Deps = {
   claimJobs: (workerId: string, n: number, leaseMinutes: number) => Promise<Claimed[]>;
   releaseJobs: (workerId: string, isins: string[]) => Promise<number>;
+  /** Optional (31 Dec 2026): gives back what this worker holds in the database from before this process started (a hard stop lost the memory). */
+  releaseOrphans?: (workerId: string, startedAtMs: number) => Promise<number>;
+  /** When this process started (ms); jobs claimed before it cannot be held in this process's memory. Default: when the batcher was created. */
+  startedAt?: number;
+  /** Runs `fn` after `ms` (default: an unreferenced timer). Only for the orphan sweep's grace window; tests replace it. */
+  later?: (ms: number, fn: () => void) => void;
   heartbeat: (workerId: string, isin: string, stage: string) => Promise<boolean>;
   completeJob: (workerId: string, facts: ResearchFacts, usage: Usage) => Promise<CompleteResult>;
   failJob: (workerId: string, isin: string, error: string, usage: { model?: string; ms?: number }) => Promise<boolean>;
@@ -79,6 +86,8 @@ export function createBatcher(deps: Deps) {
   const waiting = new Map<string, { jobs: Waiting[]; leaseUntil: number }>();
   const active = new Map<string, { workerId: string; leaseUntil: number; bond: PublicBond | null }>();
   const pending: Pending[] = [];
+  const swept = new Set<string>();                        // workers whose leftovers from before this process started were already given back
+  const startedAt = deps.startedAt ?? deps.now();
   let kb: Map<string, unknown> | null = null;
   const dirty = new Set<string>();
   let closing = false;
@@ -182,6 +191,17 @@ export function createBatcher(deps: Deps) {
         // A write that fails here never stops the claim: research goes on and the held items are tried again in the next burst.
         await writePending().catch((e) => console.error("[credit-batch] write failed:", (e as Error).message));
         if (stale.length) await deps.releaseJobs(workerId, stale);
+        // The first claim of a worker in this process: nothing is in memory yet, so anything the database still shows as held by this worker from before the start is
+        // an orphan of a hard stop. Never within ORPHAN_GRACE_MS of the start: an old process of a blue-green release may still be holding its batch (and flushing results).
+        // Then the sweep is run once the grace is over (the SQL only touches jobs not updated since the start, so the batch claimed below is safe). A failed sweep never
+        // stops the claim (the 6-hour lease is the last resort).
+        if (!swept.has(workerId) && deps.releaseOrphans) {
+          swept.add(workerId);
+          const sweep = () => deps.releaseOrphans!(workerId, startedAt).then((n) => { if (n) console.log(`[credit-batch] gave back ${n} job(s) held from before this server started`); }, (e) => { swept.delete(workerId); console.error("[credit-batch] orphan release failed:", (e as Error).message); });
+          const wait = startedAt + ORPHAN_GRACE_MS - deps.now();
+          if (wait > 0) (deps.later ?? ((ms, fn) => { const t = setTimeout(fn, ms); (t as { unref?: () => void }).unref?.(); }))(wait, () => { void serial(sweep); });
+          else await sweep();
+        }
         const claimed = await deps.claimJobs(workerId, BATCH_SIZE, BATCH_LEASE_MINUTES);
         if (!claimed.length) return null;
         const leaseUntil = deps.now() + BATCH_LEASE_MINUTES * 60_000;
@@ -265,7 +285,7 @@ let shared: Batcher | null = null;
 export function creditBatch(): Batcher {
   if (shared) return shared;
   const b = createBatcher({
-    claimJobs: db.claimJobs, releaseJobs: db.releaseJobs, heartbeat: db.heartbeat, completeJob: db.completeJob, failJob: db.failJob,
+    claimJobs: db.claimJobs, releaseJobs: db.releaseJobs, releaseOrphans: db.releaseOrphans, startedAt: Date.now() - Math.round(process.uptime() * 1000), heartbeat: db.heartbeat, completeJob: db.completeJob, failJob: db.failJob,
     kbAll: db.kbAll, kbPut: db.kbPut, writeWorkers: db.writeRememberedWorkers, extras: defaultExtras, enrich: defaultEnrich,
     now: () => Date.now(),
   });

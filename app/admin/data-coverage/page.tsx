@@ -24,10 +24,17 @@ export default async function AdminDataCoverage() {
         ["With a yield", n(s.withYtm), pct(s.withYtm, s.total)],
         ["With a rating (any agency)", n(s.withRating), pct(s.withRating, s.total)],
         ["Yield dated in the last 24 hours", n(s.ytmLast24h), pct(s.ytmLast24h, s.total)],
-        [`Newest ${s.freshness.basis === "price_as_of" ? "price" : "yield"} date`, day(s.freshness.newest), ""],
-        [`Oldest ${s.freshness.basis === "price_as_of" ? "price" : "yield"} date`, day(s.freshness.oldest), ""],
-        ["Older than 7 days", n(s.freshness.olderThan7d), pct(s.freshness.olderThan7d, s.total)],
-        ["Without a date", n(s.freshness.noDate), pct(s.freshness.noDate, s.total)],
+        ["Newest yield date", day(s.freshness.newest), ""],
+        ["Oldest yield date", day(s.freshness.oldest), ""],
+        [`Yield older than ${s.freshness.ruleDays} days`, n(s.freshness.olderThanRule), pct(s.freshness.olderThanRule, s.total)],
+        ["Without a yield date", n(s.freshness.noDate), pct(s.freshness.noDate, s.total)],
+        ...(s.freshness.price
+          ? ([
+              ["Priced bonds without a price date", n(s.freshness.price.noPriceDate), pct(s.freshness.price.noPriceDate, s.freshness.price.withPrice)],
+              [`Price date older than ${s.freshness.ruleDays} days`, n(s.freshness.price.olderThanRule), pct(s.freshness.price.olderThanRule, s.freshness.price.withPrice)],
+              ["Newest price date", day(s.freshness.price.newest), ""],
+            ] as [string, string, string][])
+          : []),
         ["Shown on the site", n(s.shownOnSite), pct(s.shownOnSite, s.total)],
       ]
     : [];
