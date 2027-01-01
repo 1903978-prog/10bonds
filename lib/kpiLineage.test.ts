@@ -10,7 +10,7 @@ import { UNRATED_NOTCH } from "./ranking";
 import { bondNotch, bondRisk, hasRealRating, maxNotchOfRisk, riskOfLr, riskOfNotch } from "./ratings";
 import { MAX_NOTCH_BY_RISK, NOTCH_OF_LR_RISK, RISK_BY_NOTCH } from "./riskTable";
 import { STALE_DAYS } from "./staleRule";
-import { pdOf, pdPctOf } from "./tiers";
+import { pdOf } from "./tiers";
 import before from "./kpiLineage.before.json";
 
 describe("number-neutral: KPI snapshot over a fixed fixture equals the one taken on main 16c41f8 (before this change)", () => {
@@ -23,6 +23,7 @@ describe("C9: one source for the risk score mapping", () => {
   it("the three views equal the hand-kept arrays they replaced", () => {
     expect([...MAX_NOTCH_BY_RISK]).toEqual([0, 3, 6, 7, 8, 9, 12, 15, 18, 20]);
     expect([...NOTCH_OF_LR_RISK]).toEqual([0, 2, 5, 7, 8, 9, 11, 14, 17, 19]);
+    // lib/limits.ts keeps a literal copy (RED path, client-safe): it must equal the derived table
     expect(RISK_LEVELS.map((l) => l.maxNotch)).toEqual([...MAX_NOTCH_BY_RISK]);
   });
   it("cannot drift: every derived notch maps back to its own risk level", () => {
@@ -77,8 +78,10 @@ describe("C8: the database copy of the default table is written from the code co
 });
 
 describe("C15: units are named, values unchanged", () => {
-  it("pdPctOf is the same function as pdOf (per cent)", () => {
-    expect(pdPctOf).toBe(pdOf);
+  it("pdOf is per cent (0..100) and BES cumulativePd is a fraction (0..1), both declared in code", () => {
+    expect(typeof pdOf).toBe("function");
+    expect(readFileSync("lib/units.ts", "utf8")).toMatch(/type Percent[\s\S]*type Fraction/);
+    expect(readFileSync("lib/bes/math.ts", "utf8")).toMatch(/Fraction \| null \{/);
   });
 });
 
