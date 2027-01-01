@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { publicApiLimited } from "@/lib/publicApiLimit";
 import { capsFor } from "@/lib/bestTable";
 import { loadBondsFor } from "@/lib/bonds";
 import { parseFilter } from "@/lib/bondFilter";
@@ -13,6 +14,8 @@ export const dynamic = "force-dynamic";
 
 /** Highest target yield per risk level and duration step for the chosen filters, the highest risk level with bonds per duration step, plus whether minimum sizes are known yet. */
 export async function GET(req: Request) {
+  const limited = publicApiLimited(req, "caps");
+  if (limited) return limited;
   try {
     const f = parseFilter(new URL(req.url).searchParams);
     // Start working out the 30 slider positions for every term of this filter, so they are ready when asked for.
