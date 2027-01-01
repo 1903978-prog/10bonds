@@ -3,8 +3,8 @@
 #   1. dump schema app from the live database (read only);
 #   2. encrypt the dump (AES-256, key from BACKUP_KEY);
 #   3. decrypt that encrypted file again and restore it into an empty database (RESTORE_URL);
-#   4. compare table by table: every table restored, row counts match the live ones (small drift allowed on
-#      the three tables that grow while the dump runs).
+#   4. compare table by table and foreign key by foreign key (scripts/backup-check.mjs): every table restored with
+#      the same row count and content checksum as live (same snapshot as the dump), no orphan rows.
 # Env: SOURCE_URL, RESTORE_URL, BACKUP_KEY, OUT (encrypted file to write). PG_RUN optionally prefixes the Postgres
 # tools (CI runs them from a postgres:18 container so pg_dump is never older than the server).
 set -euo pipefail
@@ -15,18 +15,27 @@ SOURCE_URL=${SOURCE_URL/-pooler./.}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-count_rows() { # $1 = database link; prints "table count" lines for schema app
-  local tables
-  tables=$($PG_RUN psql "$1" -X -A -t -c "select tablename from pg_tables where schemaname = 'app' order by 1")
-  for t in $tables; do
-    printf '%s %s\n' "$t" "$($PG_RUN psql "$1" -X -A -t -c "select count(*) from app.\"$t\"")"
-  done
-}
+check="$(dirname "$0")/backup-check.mjs"
+PSQL_CHECK=(-X -q -A -t -F'|' -v ON_ERROR_STOP=1)
+node "$check" sql > "$work/check.sql"
 
+# One read-only snapshot serves both the dump and the live checksums, so writes made while this runs cannot
+# cause a difference: live and restored must be exactly equal.
 echo "== dump (schema app)"
-$PG_RUN pg_dump "$SOURCE_URL" --schema=app --no-owner --no-privileges --format=custom > "$work/app.dump"
-count_rows "$SOURCE_URL" > "$work/live.txt"
-echo "dump size: $(wc -c < "$work/app.dump") bytes, tables: $(wc -l < "$work/live.txt")"
+coproc SRC { $PG_RUN psql "$SOURCE_URL" "${PSQL_CHECK[@]}"; }
+src_pid=$SRC_PID
+exec {src_out}<&"${SRC[0]}" {src_in}>&"${SRC[1]}"
+eval "exec ${SRC[1]}>&-"
+printf '%s\n' "set idle_in_transaction_session_timeout = 0;" \
+  "begin isolation level repeatable read read only;" "select pg_export_snapshot();" >&"$src_in"
+# SET and BEGIN print nothing (-q), so the first line out is the snapshot id.
+read -r -t 120 snapshot <&"$src_out" || { echo "No snapshot from the live database."; exit 1; }
+$PG_RUN pg_dump "$SOURCE_URL" --snapshot="$snapshot" --schema=app --no-owner --no-privileges --format=custom > "$work/app.dump"
+{ cat "$work/check.sql"; echo "commit;"; } >&"$src_in"
+exec {src_in}>&-
+cat <&"$src_out" > "$work/live.txt"
+wait "$src_pid"
+echo "dump size: $(wc -c < "$work/app.dump") bytes, tables: $(grep -c '^table|' "$work/live.txt")"
 [ -s "$work/app.dump" ] || { echo "Empty dump."; exit 1; }
 
 echo "== encrypt"
@@ -38,19 +47,7 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_KEY -in "$OUT"
 cmp -s "$work/app.dump" "$work/restored.dump" || { echo "Decrypted file differs from the dump."; exit 1; }
 $PG_RUN psql "$RESTORE_URL" -X -q -c "drop schema if exists app cascade"
 $PG_RUN pg_restore --dbname="$RESTORE_URL" --no-owner --no-privileges --exit-on-error < "$work/restored.dump"
-count_rows "$RESTORE_URL" > "$work/restored.txt"
+$PG_RUN psql "$RESTORE_URL" "${PSQL_CHECK[@]}" < "$work/check.sql" > "$work/restored.txt"
 
-echo "== compare (table: live / restored)"
-fail=0
-while read -r t live; do
-  got=$(awk -v t="$t" '$1 == t { print $2 }' "$work/restored.txt")
-  if [ -z "$got" ]; then echo "MISSING $t"; fail=1; continue; fi
-  diff=$(( live > got ? live - got : got - live ))
-  case "$t" in
-    events|search_usage|daily_counts) allowed=$(( live / 50 + 20 )) ;; # still being written while the dump runs (daily_counts: one row per page view/day; failed the nightly 06-08 Nov 2026 at 7110 live / 7101 restored)
-    *) allowed=0 ;;
-  esac
-  status=ok; [ "$diff" -le "$allowed" ] || { status=DIFF; fail=1; }
-  printf '%-24s %8s / %-8s %s\n' "$t" "$live" "$got" "$status"
-done < "$work/live.txt"
-[ "$fail" = 0 ] && echo "Restore test passed." || { echo "Restore test FAILED."; exit 1; }
+echo "== compare rows, content and foreign keys (live / restored)"
+node "$check" compare "$work/live.txt" "$work/restored.txt" && echo "Restore test passed." || { echo "Restore test FAILED."; exit 1; }
