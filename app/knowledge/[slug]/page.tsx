@@ -21,6 +21,7 @@ import { faqFromHtml, sanitizeHtml } from "@/lib/seo/sanitize";
 import { ANALYST_NAME } from "@/lib/seo/store";
 import { enBondsPath, enComparisons, enText } from "@/lib/seo/comparisonsEn";
 import { comparisonPages, publishedGuides, shown } from "@/lib/seo/site";
+import { languageVersionsOf } from "@/lib/seo/alternatesFor";
 import { OG_IMAGES } from "@/lib/ogImage";
 import { formatDate } from "@/lib/formatDate";
 
@@ -29,12 +30,6 @@ import { formatDate } from "@/lib/formatDate";
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
-
-/** The Italian/French/German versions of an English guide that are published. */
-async function languageVersions(group: string): Promise<Partial<Record<Locale, string>>> {
-  const all = await publishedGuides();
-  return Object.fromEntries(all.filter((g) => g.translationGroup === group && !g.noindex).map((g) => [g.locale, pathOf(g.locale, "guides", g.slug)]));
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -63,7 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: g.seoTitle },
     description: g.metaDescription,
-    alternates: withEnglish(enPath(g.slug), enPath(g.slug), await languageVersions(g.group)),
+    alternates: withEnglish(enPath(g.slug), enPath(g.slug), languageVersionsOf(g.group, await publishedGuides())),
     openGraph: { images: OG_IMAGES, type: "article", locale: "en_GB", title: g.seoTitle, description: g.metaDescription },
   };
 }

@@ -17,13 +17,14 @@ import { CALCULATORS } from "@/lib/seo/calculators";
 import { comparisonById, comparisonBySlug, type ComparisonDef } from "@/lib/seo/comparisons";
 import { SITE_URL } from "@/lib/seo/crawl";
 import { isLocale, LOCALE, pathOf, sectionOf, T, type Locale } from "@/lib/seo/locales";
-import { calcLangs, CALCULATOR_EN, enGuideByGroup, enPath, withEnglish } from "@/lib/seo/knowledgeEn";
+import { calcLangs, CALCULATOR_EN, enPath, withEnglish } from "@/lib/seo/knowledgeEn";
 import { unlinkMissing } from "@/lib/seo/links";
 import { landingFor, splitLead } from "@/lib/seo/landingOwner";
 import { curveAlternates, curvePath, CURVE_TEXT } from "@/lib/seo/yieldCurves";
 import { insightsAlternates, insightsPath, INSIGHTS_TEXT } from "@/lib/seo/insights";
 import { faqFromHtml, sanitizeHtml } from "@/lib/seo/sanitize";
-import { comparisonAlternates, comparisonPages, fmtDate, guideAlternates, indexable, publicPeople, publishedGuide, publishedGuides, shown } from "@/lib/seo/site";
+import { guideWithEnglish } from "@/lib/seo/alternatesFor";
+import { comparisonAlternates, comparisonPages, fmtDate, indexable, publicPeople, publishedGuide, publishedGuides, shown } from "@/lib/seo/site";
 import { guideBySlug, type Guide } from "@/lib/seo/store";
 import BondIsinPage, { bondByIsin } from "@/components/seo/BondIsinPage";
 import { bondAlternates, bondDescription, bondTitle, isIsin } from "@/lib/seo/bondPages";
@@ -59,14 +60,6 @@ async function resolve(props: Props): Promise<Resolved> {
   if (!preview || !(await currentUser())?.isAdmin) return null;
   const g = await guideBySlug(lang, slug).catch(() => null);
   return g ? { l: lang, kind: "guide", guide: g } : null;
-}
-
-/** Language versions of a guide, plus its English version on /knowledge when there is one. */
-function guideWithEnglish(g: Guide, siblings: Guide[]): Metadata["alternates"] {
-  const base = guideAlternates(g, siblings);
-  const en = enGuideByGroup(g.translationGroup);
-  if (!en || g.noindex) return base;
-  return { ...base, languages: { ...(base?.languages ?? { [LOCALE[g.locale].hreflang]: pathOf(g.locale, "guides", g.slug) }), en: enPath(en.slug), "x-default": enPath(en.slug) } };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

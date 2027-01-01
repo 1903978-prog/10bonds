@@ -1,3 +1,4 @@
+import { ldLanguage, type Locale } from "@/lib/seo/locales";
 import Link from "next/link";
 import { JsonLd } from "@/components/seo/Seo";
 import BundCurveChart from "@/components/seo/BundCurveChart";
@@ -43,7 +44,7 @@ export default async function BundCurveSection({ locale, text }: { locale: strin
         <h2 className="text-[16px] font-semibold">{text.faqTitle}</h2>
         {text.faq.map(([q, a]) => <div key={q} className="mt-3"><h3 className="text-[14px] font-semibold">{q}</h3><p className="text-[14px] text-mute">{a}</p></div>)}
       </section>
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "Dataset", name: text.h1, description: text.description, url: SITE_URL + bundCurvePath(locale as "en"), inLanguage: locale, dateModified: curve.asOf, temporalCoverage: curve.asOf, variableMeasured: text.yieldCol, creator: { "@type": "Organization", name: "10BONDS" } }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Dataset", name: text.h1, description: text.description, url: SITE_URL + bundCurvePath(locale as "en"), inLanguage: ldLanguage(locale as Locale | "en"), dateModified: curve.asOf, temporalCoverage: curve.asOf, variableMeasured: text.yieldCol, creator: { "@type": "Organization", name: "10BONDS" } }} />
       <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: text.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
     </>
   );

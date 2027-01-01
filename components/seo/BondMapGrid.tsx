@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { MATURITY_BUCKETS, RISKS, type BondMap, type BondMapText } from "@/lib/seo/bondMap";
 
+const CURRENCY_LABEL: Record<string, string> = { it: "Valuta", fr: "Devise", de: "Währung" };
+
 type Tab = { key: string; label: string; map: BondMap };
 type Text = Pick<BondMapText, "h1" | "maturity" | "years" | "risk" | "lower" | "higher" | "legend">;
 
@@ -15,7 +17,7 @@ export default function BondMapGrid({ locale, text, tabs, asOf }: { locale: stri
   return (
     <section className="mt-3 rounded-lg border border-line bg-white p-4 sm:p-5" data-testid="bond-map">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Currency" className="inline-flex rounded-full bg-canvas p-1 text-sm">
+        <div role="tablist" aria-label={CURRENCY_LABEL[locale] ?? "Currency"} className="inline-flex rounded-full bg-canvas p-1 text-sm">
           {tabs.map((t) => (
             <button
               key={t.key}
