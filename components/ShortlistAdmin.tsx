@@ -92,7 +92,7 @@ export default function ShortlistAdmin() {
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {lists?.map((l) => (
-          <button key={l.id} type="button" onClick={() => setSel(l.id)} data-testid="shortlist-tab" className={`rounded-full border px-3 py-1 text-xs font-medium ${l.id === sel ? "border-amber-400 bg-yellow-200 text-ink" : "border-line bg-white text-mute"}`}>{l.name} <span className="text-[10px] opacity-70">{l.isins.length}</span></button>
+          <button key={l.id} type="button" onClick={() => setSel(l.id)} data-testid="shortlist-tab" className={`rounded-full border px-3 py-1 text-xs font-medium ${l.id === sel ? "border-amber-400 bg-yellow-200 text-ink" : "border-line bg-white text-mute"}`}>{l.name} <span className="text-[10px] opacity-90">{l.isins.length}</span></button>
         ))}
         <button type="button" onClick={() => setEdit({ id: null, name: `LM #${(lists?.length ?? 0) + 1}`, isins: "" })} className="rounded-full border border-dashed border-amber-400 px-3 py-1 text-xs font-medium text-amber-900" data-testid="shortlist-new">+ New shortlist</button>
       </div>

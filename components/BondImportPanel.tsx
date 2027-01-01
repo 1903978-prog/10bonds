@@ -44,7 +44,7 @@ export default function BondImportPanel() {
   return (
     <div className="mt-6 space-y-6 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <input type="file" accept=".xls,.xlsx,.csv" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); setMsg(""); }} />
+        <input aria-label="Bond file to import (.xls, .xlsx or .csv)" type="file" accept=".xls,.xlsx,.csv" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); setMsg(""); }} />
         <button disabled={!file || busy} onClick={() => send("preview")} className="rounded-full bg-accent px-4 py-1.5 text-white disabled:opacity-40">Preview</button>
       </div>
       {msg && <p className="rounded-lg bg-yellow-100 px-3 py-2">{msg}</p>}

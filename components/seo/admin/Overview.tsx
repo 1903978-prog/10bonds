@@ -372,7 +372,7 @@ function Roadmap({ market, items, onChange }: { market: SeoMarket; items: (Recom
             <td className="pr-3 whitespace-nowrap">+{num(r.gain, 1)}</td>
             <td className="pr-3">{r.effort}</td>
             <td>
-              <select value={r.status} onChange={(e) => set(r.key, e.target.value)} className="rounded-lg border border-line px-2 py-1 text-xs">
+              <select aria-label={`Status: ${r.action.slice(0, 60)}`} value={r.status} onChange={(e) => set(r.key, e.target.value)} className="rounded-lg border border-line px-2 py-1 text-xs">
                 <option value="not_started">Not started</option><option value="in_progress">In progress</option><option value="completed">Completed</option>
               </select>
             </td>

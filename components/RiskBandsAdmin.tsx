@@ -26,8 +26,8 @@ export default function RiskBandsAdmin({ initial }: { initial: BandConfig }) {
           {c.bands.map((b, i) => (
             <tr key={b.k} className="border-t border-line/60">
               <td className="py-1 tabular-nums">{b.k}</td>
-              <td><input value={String(b.min)} onChange={(e) => set(i, "min", e.target.value)} className="w-20 rounded border border-line px-2 py-1" data-testid={`band-min-${b.k}`} /></td>
-              <td><input value={String(b.max)} onChange={(e) => set(i, "max", e.target.value)} className="w-20 rounded border border-line px-2 py-1" data-testid={`band-max-${b.k}`} /></td>
+              <td><input aria-label={`Position ${b.k}: average risk from`} value={String(b.min)} onChange={(e) => set(i, "min", e.target.value)} className="w-20 rounded border border-line px-2 py-1" data-testid={`band-min-${b.k}`} /></td>
+              <td><input aria-label={`Position ${b.k}: average risk to`} value={String(b.max)} onChange={(e) => set(i, "max", e.target.value)} className="w-20 rounded border border-line px-2 py-1" data-testid={`band-max-${b.k}`} /></td>
             </tr>
           ))}
         </tbody>
