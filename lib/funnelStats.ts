@@ -1,6 +1,5 @@
 import { FUNNEL, FUNNEL_EXTRA } from "./trackRules";
 
-export type FunnelDay = { day: string; counts: Record<string, number> };
 export type FunnelStep = { kind: string; visitors: number; fromPrevious: number | null; fromTop: number | null };
 
 /** Turns visitor counts per step into conversion percentages (null where there is nothing to compare). Pure, for tests. */

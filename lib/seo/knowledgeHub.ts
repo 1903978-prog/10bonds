@@ -1,5 +1,5 @@
 import type { Guide } from "./store";
-import { FIRST_WAVE, KC_SECTIONS, type KcSection } from "./knowledge";
+import { FIRST_WAVE, type KcSection } from "./knowledge";
 import type { Locale } from "./locales";
 
 // The public Knowledge Center: one page per language with the owner's six sections. It only links to pages that are
@@ -61,7 +61,6 @@ export const KC_TEXT: Record<Locale, HubText> = {
 };
 
 /** English names, for the international page and the admin. */
-export const KC_EN = KC_SECTIONS;
 
 const BEST = /miglior|meilleur|beste|confront|compar|vergleich/i;
 const RISK = /rating|rischi|risque|risiko|default|duration|spread|insolv|ausfall/i;

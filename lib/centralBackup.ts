@@ -6,7 +6,6 @@
  */
 export const CENTRAL_STATUS_URL = "https://lm-op-model.fly.dev/api/version";
 /** Monday-only backups: a validated backup up to 8 days old is current (used by secval, outside this repository). */
-export const CENTRAL_BACKUP_MAX_AGE_DAYS = 8;
 
 export function validatedAtOf(status: unknown): string | null {
   const v = (status as { centralBackup?: { apps?: Record<string, { validatedAt?: unknown }> } } | null)?.centralBackup?.apps?.["10bonds"]?.validatedAt;

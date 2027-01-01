@@ -1,4 +1,3 @@
-import type { Locale } from "./locales";
 
 // The owner's 16 Italian landing pages (19 Oct 2026), one per tracked Italian keyword. His own text, approved by him:
 // kept word for word, only turned into HTML. His notes to us ("Elemento SEO essenziale", "Nota tecnica") are not
@@ -415,5 +414,3 @@ export function splitLead(html: string): [string, string] {
   const i = html.indexOf("<h2");
   return i < 0 ? [html, ""] : [html.slice(0, i), html.slice(i)];
 }
-
-export const isLandingLocale = (l: Locale) => l === "it";

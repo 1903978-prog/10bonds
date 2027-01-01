@@ -190,21 +190,6 @@ export function issuerKey(b: Pick<PublicBond, "issuer" | "isin">): string {
     .trim() || `isin:${b.isin}`;
 }
 
-const START_BAND = 1; // years either side of the target duration (1-bond mode)
-const MAX_BAND = 3;
-
-/** 1-bond mode: bonds within 1 year of the target duration, widened in half-years (up to 3) until `count` different issuers are in. */
-export function durationPool(bonds: PublicBond[], targetDuration: number, count = RESULT_COUNT): { pool: PublicBond[]; band: number } {
-  const usable = bonds.filter((b) => b.grossYtm !== null && b.modifiedDuration !== null);
-  let band = START_BAND;
-  let pool = usable.filter((b) => nearHorizon(b.modifiedDuration!, targetDuration, band));
-  while (distinctIssuers(pool) < count && band < MAX_BAND) {
-    band += 0.5;
-    pool = usable.filter((b) => nearHorizon(b.modifiedDuration!, targetDuration, band));
-  }
-  return { pool, band };
-}
-
 /**
  * The highest target yield worth asking for at each duration step: the average yield of the best bond of each of the
  * 10 highest-yielding issuers in the portfolio pool for that duration (fewer when fewer issuers exist),

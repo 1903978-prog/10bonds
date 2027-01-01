@@ -8,7 +8,6 @@ import { loadBondIdentities } from "./bonds";
 
 export const CODE_RE = /^[A-Z]{3}[0-9]{5}$/;
 export const MAX_SEQ = 99999;
-export const WARN_SEQ = 95000;
 
 export type BondIdentity = { isin: string; name: string | null; issuer: string | null; currency: string | null; maturity: string | null };
 export const normName = (s: string | null) => (s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

@@ -7,7 +7,6 @@ import { SCENARIO_CAVEAT, SCENARIO_SOURCE } from "@/lib/scenarioText";
 /** Admin only: the "BR" (bond rating) and "IR" (issuer rating) column headers, both from GPT. */
 export const BR_HEAD = "BR";
 export const IR_HEAD = "IR";
-export const GPT_HEAD = "BR";
 
 /** One bond's GPT rating in the yellow admin style (basis and date on hover): the bond rating (BR) or issuer rating (IR), "–" when GPT gave none. Fixed width. */
 export function GptRate({ isin, kind = "br" }: { isin?: string | null; kind?: "br" | "ir" }) {
