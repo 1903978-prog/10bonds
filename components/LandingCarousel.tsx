@@ -22,12 +22,32 @@ export function SlideCard({ title, children, href, long }: { title: ReactNode; c
   return <div className={box}>{inner(title, children, long)}</div>;
 }
 
+/** The one-line action title, made smaller only when it does not fit its card (the French one was clipped on desktop, 01 Jan 2027). */
+function FitTitle({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current, box = el?.parentElement;
+    if (!el || !box) return;
+    const fit = () => {
+      box.style.fontSize = "";
+      let px = parseFloat(getComputedStyle(box).fontSize);
+      while (px > 14 && el.offsetWidth > box.clientWidth) box.style.fontSize = `${(px -= 0.5)}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    document.fonts?.ready.then(fit).catch(() => {});
+    return () => ro.disconnect();
+  }, [children]);
+  return <span ref={ref} className="whitespace-nowrap">{children}</span>;
+}
+
 function inner(title: ReactNode, children: ReactNode, long?: boolean) {
   return (
     <>
       {/* The action title, headline size (the owner, 25/10/2026), one line. */}
       {/* A long title wraps to two smaller lines inside the same fixed-height slot, so no slide shifts. */}
-      <h2 className={`flex h-[30px] items-center font-bold leading-tight tracking-[-0.02em] sm:h-[34px] lg:h-[38px] ${long ? "text-[12px] leading-[1.15] min-[400px]:text-[13px] sm:text-[14px] lg:text-[16px]" : "truncate text-[19px] min-[400px]:text-[21px] sm:text-[24px] lg:text-[26px]"}`} style={{ color: "var(--land-navy, #112D3B)" }}>{long ? <span className="line-clamp-2">{title}</span> : title}</h2>
+      <h2 className={`flex h-[30px] items-center font-bold leading-tight tracking-[-0.02em] sm:h-[34px] lg:h-[38px] ${long ? "text-[12px] leading-[1.15] min-[400px]:text-[13px] sm:text-[14px] lg:text-[16px]" : "truncate text-[19px] min-[400px]:text-[21px] sm:text-[24px] lg:text-[26px]"}`} style={{ color: "var(--land-navy, #112D3B)" }}>{long ? <span className="line-clamp-2">{title}</span> : <FitTitle>{title}</FitTitle>}</h2>
       <div className="mt-3 flex min-h-0 flex-1 flex-col">{children}</div>
     </>
   );

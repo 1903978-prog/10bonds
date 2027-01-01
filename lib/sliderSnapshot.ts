@@ -138,18 +138,21 @@ export async function applyBes(snapshotId?: number): Promise<{ holdings: number;
   const ids = snapshotId ? [snapshotId] : (await s`select id from app.efficient_portfolio_snapshots where status = 'published'`).map((x) => Number(x.id));
   let holdings = 0, scored = 0;
   for (const sid of ids) {
-    await s`update app.efficient_portfolio_holdings h set bes_score = b.efficiency_score, bes_status = coalesce(b.efficiency_status, 'unavailable'), bes_run_id = ${run?.id ?? null}
-      from (select h2.isin, x.efficiency_score, x.efficiency_status from app.efficient_portfolio_holdings h2 left join app.bes_bonds x on x.run_id = ${run?.id ?? 0} and x.isin = h2.isin where h2.snapshot_id = ${sid}) b
-      where h.snapshot_id = ${sid} and h.isin = b.isin`;
-    await s`update app.efficient_portfolio_holdings h set gross_spread_bp = b.g, net_spread_bp = b.n, delta_loss_bp = case when b.g is not null and b.n is not null then b.g - b.n end
-      from (select h2.isin, case when x.efficiency_status <> 'unavailable' and x.credit_adjusted_spread_bp is not null then x.gross_spread_bp end g, case when x.efficiency_status <> 'unavailable' then x.credit_adjusted_spread_bp end n
-        from app.efficient_portfolio_holdings h2 left join app.bes_bonds x on x.run_id = ${run?.id ?? 0} and x.isin = h2.isin where h2.snapshot_id = ${sid}) b
-      where h.snapshot_id = ${sid} and h.isin = b.isin`;
-    await s`update app.efficient_portfolio_positions p set
-        avg_bond_bes = case when a.n = 10 and a.sc = 10 then round(a.m, 1) end, bes_scored = a.sc, portfolio_bes = null, portfolio_bes_status = 'unavailable', portfolio_bes_reason = ${PORTFOLIO_BES_REASON},
-        avg_gross_spread_bp = case when a.n = 10 and a.ns = 10 then round(a.g, 1) end, avg_delta_loss_bp = case when a.n = 10 and a.ns = 10 then round(a.d, 1) end, avg_net_spread_bp = case when a.n = 10 and a.ns = 10 then round(a.nt, 1) end
-      from (select horizon, portfolio_id, count(*)::int n, count(bes_score)::int sc, avg(bes_score) m, count(net_spread_bp)::int ns, avg(gross_spread_bp) g, avg(delta_loss_bp) d, avg(net_spread_bp) nt from app.efficient_portfolio_holdings where snapshot_id = ${sid} group by 1, 2) a
-      where p.snapshot_id = ${sid} and p.horizon = a.horizon and p.portfolio_id = a.portfolio_id`;
+    // One snapshot is updated as a whole: readers never see new scores beside old averages.
+    await s.begin(async (tx) => {
+      await tx`update app.efficient_portfolio_holdings h set bes_score = b.efficiency_score, bes_status = coalesce(b.efficiency_status, 'unavailable'), bes_run_id = ${run?.id ?? null}
+        from (select h2.isin, x.efficiency_score, x.efficiency_status from app.efficient_portfolio_holdings h2 left join app.bes_bonds x on x.run_id = ${run?.id ?? 0} and x.isin = h2.isin where h2.snapshot_id = ${sid}) b
+        where h.snapshot_id = ${sid} and h.isin = b.isin`;
+      await tx`update app.efficient_portfolio_holdings h set gross_spread_bp = b.g, net_spread_bp = b.n, delta_loss_bp = case when b.g is not null and b.n is not null then b.g - b.n end
+        from (select h2.isin, case when x.efficiency_status <> 'unavailable' and x.credit_adjusted_spread_bp is not null then x.gross_spread_bp end g, case when x.efficiency_status <> 'unavailable' then x.credit_adjusted_spread_bp end n
+          from app.efficient_portfolio_holdings h2 left join app.bes_bonds x on x.run_id = ${run?.id ?? 0} and x.isin = h2.isin where h2.snapshot_id = ${sid}) b
+        where h.snapshot_id = ${sid} and h.isin = b.isin`;
+      await tx`update app.efficient_portfolio_positions p set
+          avg_bond_bes = case when a.n = 10 and a.sc = 10 then round(a.m, 1) end, bes_scored = a.sc, portfolio_bes = null, portfolio_bes_status = 'unavailable', portfolio_bes_reason = ${PORTFOLIO_BES_REASON},
+          avg_gross_spread_bp = case when a.n = 10 and a.ns = 10 then round(a.g, 1) end, avg_delta_loss_bp = case when a.n = 10 and a.ns = 10 then round(a.d, 1) end, avg_net_spread_bp = case when a.n = 10 and a.ns = 10 then round(a.nt, 1) end
+        from (select horizon, portfolio_id, count(*)::int n, count(bes_score)::int sc, avg(bes_score) m, count(net_spread_bp)::int ns, avg(gross_spread_bp) g, avg(delta_loss_bp) d, avg(net_spread_bp) nt from app.efficient_portfolio_holdings where snapshot_id = ${sid} group by 1, 2) a
+        where p.snapshot_id = ${sid} and p.horizon = a.horizon and p.portfolio_id = a.portfolio_id`;
+    });
     const [c] = await s`select count(*)::int n, count(bes_score)::int sc from app.efficient_portfolio_holdings where snapshot_id = ${sid}`;
     holdings += c.n; scored += c.sc;
   }

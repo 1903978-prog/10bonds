@@ -3,8 +3,10 @@ import { makeSettingsCache } from "./settingsCache";
 import { purgeUnconfirmed } from "./unconfirmedPurge";
 import postgres from "postgres";
 import { metered } from "./readMeter";
+import { retryOnConnection, retrying } from "./dbRetry";
 import { accountsUrl } from "./pgUrl";
 import type { Tier } from "./types";
+import { ensureConstraints } from "./dbConstraints";
 import { ensureLinks } from "./dbLinks";
 import { makeBuffer, onWindowFlush, onWindowRefresh } from "./idleWindow";
 
@@ -20,8 +22,10 @@ export function accountsConfigured(): boolean {
 function db() {
   const url = process.env.ACCOUNTS_DATABASE_URL;
   if (!url) throw new Error("Accounts are not connected yet.");
-  sql ??= metered(postgres(accountsUrl(url, process.env.DATABASE_URL), { ssl: url.includes("localhost") ? false : "require", max: 8, idle_timeout: 20, prepare: false, onnotice: () => {} }), "accounts");   // 13 Dec 2026: read meter (lib/readMeter.ts)
-  ready ??= setupLocked(sql).catch((e) => {
+  sql ??= metered(retrying(postgres(accountsUrl(url, process.env.DATABASE_URL), { ssl: url.includes("localhost") ? false : "require", max: 8, idle_timeout: 20, prepare: false, onnotice: () => {} }), "accounts"), "accounts");   // 13 Dec 2026: read meter (lib/readMeter.ts)
+  // Setup is additive and repeatable, so a database that is still waking up gets the whole of it again.
+  const client = sql;
+  ready ??= retryOnConnection(() => setupLocked(client), "accounts setup").catch((e) => {
     ready = null;
     throw e;
   });
@@ -298,6 +302,7 @@ async function setup(sql: ReturnType<typeof postgres>) {
   await purgeUnconfirmed(sql, ADMIN_EMAILS);
   await indexLazyForeignKeys(sql);
   await ensureLinks(sql);
+  await ensureConstraints(sql); // owner-gated, off by default (lib/dbConstraints.ts)
 }
 
 /**
@@ -383,8 +388,10 @@ function isReadOnlyAdminRow(r: UserRow): boolean {
 export async function forgetVisitor(visitorId: string): Promise<void> {
   await eventBuffer.drop((b) => b.rows.some((r) => r.visitorId === visitorId));   // events still waiting for the window are dropped, a write already running finishes first
   const sql = await accountsSql();
-  await sql`delete from app.events where visitor_id = ${visitorId}`;
-  await sql`delete from app.visitors where visitor_id = ${visitorId}`;
+  await sql.begin(async (tx) => {
+    await tx`delete from app.events where visitor_id = ${visitorId}`;
+    await tx`delete from app.visitors where visitor_id = ${visitorId}`;
+  });
 }
 
 /** Cookie set on every device that opens the admin page: events from that browser are never recorded, even signed out. */
@@ -956,9 +963,11 @@ export async function exportUserData(userId: number) {
 export async function eraseActivity(userId: number): Promise<{ events: number; searches: number }> {
   const { sql, ready } = db();
   await ready;
-  const e = await sql`delete from app.events where user_id = ${userId}`;
-  const q = await sql`delete from app.search_usage where user_id = ${userId}`;
-  return { events: e.count, searches: q.count };
+  return sql.begin(async (tx) => {
+    const e = await tx`delete from app.events where user_id = ${userId}`;
+    const q = await tx`delete from app.search_usage where user_id = ${userId}`;
+    return { events: e.count, searches: q.count };
+  });
 }
 
 /** Delete the account and every row about it. Usage stats, search counts and the professional request go with it;

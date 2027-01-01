@@ -9,7 +9,7 @@ const deps = (over: Partial<DbHealthDeps> = {}): DbHealthDeps => ({
       : q === "standalone" ? [{ n: 4 }]
       : [{ n: 0 }],
   schemaReady: async () => true,
-  centralBackup: async () => "2026-11-06T02:20:00Z",
+  centralBackup: async () => ({ validatedAt: "2026-11-06T02:20:00Z", failed: false }),
   orphanRankings: async () => 0,
   bondCopyOk: async () => true,
   ...over,
@@ -25,7 +25,7 @@ describe("secval database report", () => {
       version: 1, engine: "postgresql", checkedAt: "2026-11-06T12:00:00.000Z",
       tables: 20, tablesWithoutPrimaryKey: 0, foreignKeys: 8, foreignKeysWithoutIndex: 0, tablesInLinks: 15, standaloneTables: 4, orphanRows: 0,
       uniqueConstraints: 5, checkConstraints: 12, pendingMigrations: 0,
-      lastBackupAt: "2026-11-06T02:20:00.000Z", lastRestoreTestAt: "2026-11-06T02:20:00.000Z", integrityOk: true,
+      lastBackupAt: "2026-11-06T02:20:00.000Z", lastRestoreTestAt: "2026-11-06T02:20:00.000Z", integrityOk: true, lastBackupOk: true,
     });
     expect(JSON.stringify(r).length).toBeLessThan(16_000);
   });
@@ -55,6 +55,11 @@ describe("secval database report", () => {
     resetDbHealthCache();
     await Promise.all([cachedReport(d, 0), cachedReport(d, 0)]);
     expect(calls).toBe(3);
+  });
+
+  it("says the last backup run failed even when the last good one is recent", async () => {
+    const r = await buildReport(deps({ centralBackup: async () => ({ validatedAt: "2026-11-06T02:20:00Z", failed: true }) }), NOW);
+    expect(r).toMatchObject({ lastBackupOk: false, lastBackupAt: "2026-11-06T02:20:00.000Z" });
   });
 
   it("accepts only the exact token", () => {

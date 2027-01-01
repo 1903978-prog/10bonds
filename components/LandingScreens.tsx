@@ -281,23 +281,25 @@ const curveAt = (end: [number, number], u: number) => {
 };
 
 export function MultiYearScreen({ example, sub, subShort, insightShort, yLabel, xLabel, insightK, insight }: { example: string; sub: string; subShort: string; insightShort: string; yLabel: string; xLabel: string; insightK: string; insight: string }) {
-  const [box, size] = useBoxSize<HTMLDivElement>({ w: 600, h: 300 }, { w: 200, h: 120 });
+  const [box, size] = useBoxSize<HTMLDivElement>({ w: 600, h: 300 }, { w: 200, h: 48 });
   const narrow = size.w < 520;
   const F = narrow ? 12 : 12;
-  const W = size.w, H = size.h, L = narrow ? (size.h >= 200 ? 58 : 48) : 60, R = narrow ? 30 : 40, T = 8, B = narrow ? 34 : 44;
+  const W = size.w, H = size.h, L = narrow ? (size.h >= 200 ? 58 : 48) : 60, R = narrow ? 30 : 40, T = 8, B = H < 90 ? 20 : narrow ? 34 : 44;
+  // A short box (phone with the cookie bar up) keeps both axes: fewer grid lines, and no axis title when there is no room.
+  const yTicks = H >= 170 ? [3, 3.5, 4, 4.5, 5, 5.5, 6] : H >= 90 ? [3, 4, 5, 6] : [3, 6];
   const X = (v: number) => L + (v / 4.95) * (W - L - R);
   const Y = (v: number) => T + ((6.4 - v) / 3.4) * (H - T - B);
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col [container-type:size]">
       <p className="hidden text-[13px] text-[#52666F] sm:block sm:text-[14px]"><span className="sm:hidden">{subShort}</span><span className="hidden sm:inline">{sub}</span></p>
       {/* The chart is drawn over the box (absolute), not inside its flow: its size changes once the box is measured, and that must never move the page (CLS). */}
       <div ref={box} className="relative mt-2 min-h-0 flex-1 overflow-hidden rounded-[12px] border border-[#e3ebe7]">
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="absolute left-0 top-0 block" fontSize={F} role="img" aria-label={sub}>
-          {[3, 3.5, 4, 4.5, 5, 5.5, 6].map((v) => (
+          {yTicks.map((v) => (
             <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="#eef2f0" /><text x={L - 8} y={Y(v) + 4} textAnchor="end" fill="#6b7b83">{v.toFixed(1)}%</text></g>
           ))}
           {(narrow ? [0, 2.48, 4.95] : [0, 1.24, 2.48, 3.71, 4.95]).map((v) => <text key={v} x={X(v)} y={H - B + 16} textAnchor="middle" fill="#6b7b83">{v.toFixed(2)}%</text>)}
-          <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" fill="#6b7b83" fontSize={F - 1}>{xLabel}</text>
+          {H >= 90 && <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" fill="#6b7b83" fontSize={F - 1}>{xLabel}</text>}
           {size.h >= 200 && <text transform={`translate(11 ${(T + H - B) / 2}) rotate(-90)`} textAnchor="middle" fill="#6b7b83" fontSize={F - 1}>{yLabel}</text>}
           {YEAR_ENDS.map((e, i) => {
             const pts = Array.from({ length: 24 }, (_, j) => curveAt(e, j / 23));
@@ -311,7 +313,8 @@ export function MultiYearScreen({ example, sub, subShort, insightShort, yLabel, 
       </div>
       <div className="mt-2 shrink-0 rounded-[10px] bg-[#EDF6F1] px-3 py-2 text-[12px] leading-snug text-[#132D3B] sm:text-[13px]">
         <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#127052]">{insightK} · {example}</span>
-        <span className="sm:hidden">{insightShort}</span><span className="hidden sm:inline">{insight}</span>
+        {/* On a very short card the sentence gives its room to the chart; the "example" label above always stays. */}
+        <span className="[@container(max-height:200px)]:hidden"><span className="sm:hidden">{insightShort}</span><span className="hidden sm:inline">{insight}</span></span>
       </div>
     </div>
   );

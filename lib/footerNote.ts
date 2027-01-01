@@ -1,3 +1,5 @@
+import { COMPANY } from "./legal";
+
 // One short regulatory line for the whole site, kept short enough to fit one line on desktop (the owner, 24/10/2026), in the page's language (plan terms live on the Pricing page).
 export const FOOTER_NOTE = {
   en: "Information only, not advice or an offer. Gross returns, not guaranteed; figures are indicative. Bonds can lose value and issuers can default. The risk score is 10BONDS' internal assessment, not a credit rating.",
@@ -12,6 +14,13 @@ export function footerLang(pathname: string | null): keyof typeof FOOTER_NOTE {
 }
 
 export type FooterLang = keyof typeof FOOTER_NOTE;
+
+const REGISTRY_LABEL: Record<FooterLang, string> = { en: "Registry code", it: "Codice di registro", fr: "Code de registre", de: "Registercode" };
+
+/** Who operates the site, shown under the legal menu on every page. All facts come from COMPANY (lib/legal.ts). */
+export function footerCompany(lang: FooterLang): string {
+  return `${COMPANY.legalName} · ${REGISTRY_LABEL[lang]} ${COMPANY.registryCode} · ${COMPANY.address}`;
+}
 
 /** The light grey legal menu at the bottom of every page. */
 export const FOOTER_LINKS: Record<FooterLang, { disclaimer: string; methodology: string; rating: string; ranking: string; selection: string; terms: string; privacy: string; cookies: string; cookieSettings: string; legalNotice: string; pro: string; widget: string }> = {

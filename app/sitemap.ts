@@ -12,6 +12,7 @@ import { insightsAlternates, insightsPath } from "@/lib/seo/insights";
 import { bondMapAlternates, bondMapPath } from "@/lib/seo/bondMap";
 import { bundCurveAlternates, bundCurvePath } from "@/lib/seo/bundCurve";
 import { SITE_URL } from "@/lib/seo/crawl";
+import { staticLastmod } from "@/lib/seo/staticLastmod";
 import { LOCALE, LOCALES, pathOf, type Locale, type Section } from "@/lib/seo/locales";
 import { comparisonPages, indexable, publishedGuides } from "@/lib/seo/site";
 import { absoluteLanguages, enGuideAlternates, guideWithEnglish } from "@/lib/seo/alternatesFor";
@@ -43,7 +44,7 @@ async function build(): Promise<MetadataRoute.Sitemap> {
   const [{ pages, asOf, source }, guides, brokers] = await Promise.all([comparisonPages(), publishedGuides(), loadPublicData()]);
   const out: MetadataRoute.Sitemap = [
     { url: SITE_URL + "/", changeFrequency: "daily", priority: 1, alternates: { languages: { en: SITE_URL + "/", ...langs((l) => `/${l}`), "x-default": SITE_URL + "/" } } },
-    ...["/pricing", "/widget", "/disclaimer", "/ranking-methodology", "/selection-methodology", "/how-we-calculate", "/terms", "/privacy", "/cookies", "/legal-notice", "/about"].map((p) => ({ url: SITE_URL + p, changeFrequency: "monthly" as const, priority: 0.3 })),
+    ...["/pricing", "/widget", "/disclaimer", "/ranking-methodology", "/selection-methodology", "/how-we-calculate", "/terms", "/privacy", "/cookies", "/legal-notice", "/about"].map((p) => ({ url: SITE_URL + p, lastModified: staticLastmod(p), changeFrequency: "monthly" as const, priority: 0.3 })),
   ];
   // English Knowledge Center.
   out.push({ url: SITE_URL + enPath(), changeFrequency: "weekly", priority: 0.7, alternates: { languages: absoluteLanguages(withEnglish(enPath(), enPath(), hubLangs()), SITE_URL) } });
@@ -61,7 +62,7 @@ async function build(): Promise<MetadataRoute.Sitemap> {
   }
   for (const g of EN_GUIDES) out.push({ url: SITE_URL + enPath(g.slug), ...((g.updated ?? g.published) ? { lastModified: g.updated ?? g.published } : {}), changeFrequency: "monthly", priority: 0.7, alternates: { languages: absoluteLanguages(enGuideAlternates(g.slug, g.group, guides), SITE_URL) } });
   for (const l of LOCALES) {
-    out.push({ url: `${SITE_URL}/${l}`, changeFrequency: "daily", priority: 1, alternates: { languages: { en: SITE_URL + "/", ...langs((x) => `/${x}`), "x-default": SITE_URL + "/" } } });
+    out.push({ url: `${SITE_URL}/${l}`, lastModified: asOf ?? undefined, changeFrequency: "daily", priority: 1, alternates: { languages: { en: SITE_URL + "/", ...langs((x) => `/${x}`), "x-default": SITE_URL + "/" } } });
     for (const s of ["knowledge", "guides", "bonds", "tools", "method", "team"] as Section[]) {
       out.push({ url: SITE_URL + pathOf(l, s), changeFrequency: s === "bonds" ? "daily" : "weekly", priority: 0.7, alternates: { languages: absoluteLanguages(s === "knowledge" ? withEnglish(pathOf(l, "knowledge"), enPath(), hubLangs()) : { languages: Object.fromEntries(LOCALES.map((x) => [LOCALE[x].hreflang, pathOf(x, s)])) }, SITE_URL) } });
     }

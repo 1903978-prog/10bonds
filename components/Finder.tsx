@@ -1547,7 +1547,7 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
                   </div>
                 ) : paid ? (
                   <div className="truncate" title={r.name}>{r.name}</div>
-                ) : <Dim />}
+                ) : <Locked label={signedIn ? t.withPlus : t.freeAccount} />}
               </td>}
               {!narrow && <td className="py-0 pr-2">
                 {paid || admin ? <CopyIsin isin={r.isin} admin={admin} /> : signedIn ? (
@@ -1558,7 +1558,7 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
               </td>}
               <td className={`${narrow ? "px-1" : "px-3"} py-0 text-center font-semibold tabular-nums`} title={r.why ? t.riskWhy(r.why) : undefined}>{pct(r.ytm)}</td>
               <td className={`${narrow ? "px-1" : "px-3"} py-0 text-center tabular-nums`}>{r.duration != null ? r.duration.toFixed(1) : <Dim />}</td>
-              {!narrow && <td className="px-3 py-0 text-center tabular-nums">{signedIn ? fmtMin(r.minInvestment, currency) : <Dim />}</td>}
+              {!narrow && <td className="px-1 py-0 text-center tabular-nums">{signedIn ? fmtMin(r.minInvestment, currency) : <Locked label={t.freeAccount} />}</td>}
               <td className="px-1 py-0 text-center">{r.risk !== undefined ? <RiskBadge risk={r.risk} title={t.riskNote} sp={r.sp} /> : <Dim />}</td>
               {admin ? <><td className="px-1 py-0 text-center"><GptRate isin={r.isin} kind="ir" /></td><td className="px-1 py-0 text-center"><GptRate isin={r.isin} /></td><td className="px-1 py-0 text-center"><Spread ytm={r.ytm} years={r.duration} /></td><td className="px-1 py-0 text-center"><RiskPayCell isin={r.isin} ytm={r.ytm} years={r.duration} pd={r.pd} life={r.life} lgd={r.lgd} /></td></> : null}
               <td className="py-0 text-center">{canEdit && canSwap && <SwapButton onClick={() => setPanel({ kind: "swap", slot: i })} label={`${t.swap}: ${r.issuer}`} />}</td>
@@ -1972,6 +1972,11 @@ function HiddenName({ rank }: { rank: number }) {
 
 function Dim() {
   return <span className="inline-block h-3 w-8 rounded bg-line align-middle" />;
+}
+
+/** A cell this visitor cannot see says why, never a blank (10B-W0101-13). */
+function Locked({ label }: { label: string }) {
+  return <span data-testid="locked-cell" title={label} className="flex items-center justify-center gap-1 whitespace-nowrap text-xs font-normal text-mute"><Lock /> <span className="truncate">{label}</span></span>;
 }
 
 function Lock() {

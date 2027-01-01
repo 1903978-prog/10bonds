@@ -214,6 +214,8 @@ html:has(.report) body { overflow-x: clip; }
    does not move by 13 px or more when the bar mounts (layout shift on the one-screen landing). */
 html[data-cookie] body { padding-bottom: 78px; }
 @media (max-width: 639px) { html[data-cookie] body { padding-bottom: 115px; } }
+/* Desktop finder fits with no scroll (owner rule): the bar lies over the footer instead of lengthening the page (31-50 px at 1366x768 and 1280x720 on a first visit). */
+@media (min-width: 1024px) and (min-height: 640px) { html body:has(.finder-wide) { padding-bottom: 0 !important; } }
 html.dark .logo-green { fill: #5fbf88; }
 /* Dark theme: fixed hex colours used in components (text, surfaces, borders). */
 html.dark .text-\[\#132D3B\] { color:#f5f5f7; }

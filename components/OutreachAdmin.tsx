@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { OutreachRow } from "@/lib/outreach";
 
 const tone: Record<string, string> = { draft: "bg-amber-100 text-amber-900", sent: "bg-green-100 text-green-800", failed: "bg-red-100 text-red-800", optout: "bg-canvas text-mute" };
@@ -11,6 +11,8 @@ export default function OutreachAdmin() {
   const [replyTo, setReplyTo] = useState(true);
   const [open, setOpen] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const inFlight = useRef(new Set<number>());
+  const [sending, setSending] = useState<number[]>([]);
   const load = useCallback(async () => {
     const r = await fetch("/api/admin/outreach", { cache: "no-store" });
     if (r.ok) { const j = await r.json(); setRows(j.rows); setReplyTo(j.replyToSet); } else setMsg("Could not load.");
@@ -19,9 +21,18 @@ export default function OutreachAdmin() {
   const post = async (body: object) => (await fetch("/api/admin/outreach", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json().catch(() => ({}));
 
   async function send(r: OutreachRow) {
+    if (inFlight.current.has(r.id)) return;
     if (!window.confirm(`Send this e-mail to ${r.firm} (${r.email}) now? This cannot be undone.`)) return;
-    const res = await fetch("/api/admin/outreach", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "send", id: r.id, confirm: true }) });
-    const j = await res.json().catch(() => ({}));
+    inFlight.current.add(r.id);
+    setSending([...inFlight.current]);
+    let j: { result?: string } = {};
+    try {
+      const res = await fetch("/api/admin/outreach", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "send", id: r.id, confirm: true }) });
+      j = await res.json().catch(() => ({}));
+    } finally {
+      inFlight.current.delete(r.id);
+      setSending([...inFlight.current]);
+    }
     setMsg(j.result === "sent" ? `Sent to ${r.firm}.` : j.result === "not-configured" ? "Not sent: set OUTREACH_REPLY_TO (an inbox that receives replies) and the e-mail service on the server first." : j.result === "blocked" ? "Not sent: e-mail to firms in this country needs prior consent." : "Not sent.");
     load();
   }
@@ -53,7 +64,7 @@ export default function OutreachAdmin() {
                   <td className="pr-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${tone[r.status]}`}>{r.status}</span>{r.blocked && r.status === "draft" && <span className="ml-1 text-xs text-mute">send blocked</span>}</td>
                   <td className="space-x-2 whitespace-nowrap text-right">
                     <button onClick={() => setOpen(open === r.id ? null : r.id)} className="rounded-full bg-canvas px-3 py-1">Read</button>
-                    {(r.status === "draft" || r.status === "failed") && <button onClick={() => send(r)} disabled={r.blocked} className="rounded-full bg-ink px-3 py-1 text-white disabled:opacity-40" data-testid="outreach-send">Send</button>}
+                    {(r.status === "draft" || r.status === "failed") && <button onClick={() => send(r)} disabled={r.blocked || sending.includes(r.id)} className="rounded-full bg-ink px-3 py-1 text-white disabled:opacity-40" data-testid="outreach-send">Send</button>}
                     {r.status !== "sent" && r.status !== "optout" && <button onClick={async () => { await post({ action: "optout", id: r.id }); load(); }} className="rounded-full bg-canvas px-3 py-1">Do not contact</button>}
                   </td>
                 </tr>

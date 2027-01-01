@@ -47,17 +47,27 @@ export class StripeError extends Error {
   }
 }
 
-export async function stripe<T = Record<string, any>>(method: "GET" | "POST" | "DELETE", path: string, params: Record<string, unknown> = {}): Promise<T> {
+export async function stripe<T = Record<string, any>>(method: "GET" | "POST" | "DELETE", path: string, params: Record<string, unknown> = {}, opts: { idempotencyKey?: string } = {}): Promise<T> {
   const body = formEncode(params);
   // A stand-in Stripe for local tests only: never with a live key.
   const base = process.env.STRIPE_API_BASE && stripeMode() === "test" ? process.env.STRIPE_API_BASE : "https://api.stripe.com";
   const url = `${base}/v1${path}${method === "GET" && body.size ? `?${body}` : ""}`;
-  const res = await fetch(url, {
+  const send = () => fetch(url, {
     method,
-    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
+    headers: {
+      Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
+      ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+      ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
+    },
     body: method === "POST" ? body : undefined,
     signal: AbortSignal.timeout(20_000),
   });
+  let res = await send();
+  // 409 with a key: the twin request is still running at Stripe. Wait for it and then receive its answer.
+  for (let i = 1; i <= 3 && opts.idempotencyKey && res.status === 409; i++) {
+    await new Promise((r) => setTimeout(r, i * 500));
+    res = await send();
+  }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new StripeError(res.status, json?.error?.code ?? null, json?.error?.message ?? `Stripe HTTP ${res.status}`);
   return json as T;

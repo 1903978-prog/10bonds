@@ -4,6 +4,9 @@ name: Weekly top 10 e-mail
 on:
   workflow_call:
   workflow_dispatch:
+concurrency:
+  group: weekly-email-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   send:
     runs-on: ubuntu-24.04

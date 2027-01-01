@@ -20,10 +20,11 @@ From a terminal instead: `flyctl releases -a 10bonds --image` then `flyctl deplo
 ## Backups
 - Bond data: a read-only copy filled by lm-op-model; the source of truth is in lm-op-model, so it can be refilled from there.
 - Policy (Livio, 16 Dec 2026): backups run Monday only, to OneDrive only, one attempt, no retries. The 10bonds database, including schema `app`, is backed up every Monday by the central lm-op-model backup (status: `centralBackup.apps.10bonds` there). The repository's own GitHub backup below has NO schedule since that date; it is a manual tool.
-- Dropbox is discontinued (switched off 28 Oct 2026; rule of 29 Dec 2026: backups go only to OneDrive, folder `CLAUDE WEEKLY B-UP`). `scripts/dropbox-upload.mjs` is obsolete and must not be used or extended.
+- Dropbox is discontinued (switched off 28 Oct 2026; rule of 29 Dec 2026: backups go only to OneDrive, folder `CLAUDE WEEKLY B-UP`). `scripts/dropbox-upload.mjs` uploads nothing and only prints that message; `lib/noDropbox.test.ts` fails if code calls Dropbox again.
 - Accounts database (schema `app`: accounts, plans, codes, Pro requests, stats, guides, broker data):
   - **Manual restore test** (`.github/workflows/backup.yml`, run by hand only): dumps schema `app`, encrypts it, restores it into an
-    empty Postgres and compares every table's row count with the live one. It keeps **no file**: nothing is uploaded to GitHub
+    empty Postgres and compares every table's row count and content checksum with the live one (same snapshot as the dump) and counts
+    orphan rows on every foreign key (`scripts/backup-check.mjs`). It keeps **no file**: nothing is uploaded to GitHub
     (30 Dec 2026). The kept copies are the Monday OneDrive backup and Neon's restore history below; before a risky change use Neon's
     history (note the time first) to go back.
     A green run is a restore TEST, not a kept backup: the production-change guards and the 24-hour check still read it, so a change

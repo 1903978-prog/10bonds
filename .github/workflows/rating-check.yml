@@ -6,6 +6,9 @@ on:
       duration:
         description: "Horizon in years (±20% window)"
         default: "16.7"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.duration }}
+  cancel-in-progress: true
 jobs:
   count:
     runs-on: ubuntu-24.04

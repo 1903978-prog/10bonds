@@ -67,9 +67,11 @@ export async function saveFrontier(key: string, f: CoherentFrontier): Promise<vo
     const { at: _at, ...data } = f;
     // Older lists for the same filter, horizon and rules (other data signatures) are replaced by this one.
     const rest = key.slice(key.indexOf("|"));
-    await s`delete from app.frontier_cache where key like ${"%" + esc(rest)} and key <> ${key}`;
-    await s`insert into app.frontier_cache (key, data) values (${key}, ${s.json(data as never)})
-            on conflict (key) do update set data = excluded.data, created_at = now()`;
+    await s.begin(async (tx) => {
+      await tx`delete from app.frontier_cache where key like ${"%" + esc(rest)} and key <> ${key}`;
+      await tx`insert into app.frontier_cache (key, data) values (${key}, ${s.json(data as never)})
+              on conflict (key) do update set data = excluded.data, created_at = now()`;
+    });
   } catch (e) {
     console.error("[frontier-store] save failed:", (e as Error).message);
   }
@@ -101,9 +103,11 @@ export async function saveSlider(key: string, data: unknown): Promise<void> {
     const s = await sql();
     const k = `slider:${key}|slider`;
     const rest = k.slice(k.indexOf("|"));
-    await s`delete from app.frontier_cache where key like ${"slider:%" + esc(rest)} and key <> ${k}`;
-    await s`insert into app.frontier_cache (key, data) values (${k}, ${s.json(data as never)})
-            on conflict (key) do update set data = excluded.data, created_at = now()`;
+    await s.begin(async (tx) => {
+      await tx`delete from app.frontier_cache where key like ${"slider:%" + esc(rest)} and key <> ${k}`;
+      await tx`insert into app.frontier_cache (key, data) values (${k}, ${s.json(data as never)})
+              on conflict (key) do update set data = excluded.data, created_at = now()`;
+    });
   } catch (e) {
     console.error("[frontier-store] slider save failed:", (e as Error).message);
   }

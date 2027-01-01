@@ -3,6 +3,9 @@ name: Risk premium validation
 # bond copy, current vs risk-adjusted top 10, bonds below the hurdle, exceptional spreads, sensitivity. Read-only.
 on:
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-24.04

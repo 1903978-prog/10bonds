@@ -4,10 +4,11 @@ import { currentUser } from "@/lib/currentUser";
 import { siteUrl } from "@/lib/email";
 import { allow } from "@/lib/rateLimit";
 import { serialByKey } from "@/lib/serialByKey";
-import { customerForUser } from "@/lib/stripeCustomer";
+import { customerForUser, newCustomerRequest } from "@/lib/stripeCustomer";
 import { isInterval, isPaidPlan } from "@/lib/plans";
 import { proStatus } from "@/lib/pro";
 import { activePromo } from "@/lib/promoServer";
+import { idempotencyKey } from "@/lib/stripeKeys";
 import { ensureStripePrices, ensurePromoCoupon, priceKey, stripe, stripeConfigured } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
     const { prices } = await ensureStripePrices();
     // One customer per account, also when the button is clicked twice at once (lib/stripeCustomer.ts).
     const customer = await customerForUser(user, {
-      create: async (u) => (await stripe("POST", "/customers", { email: u.email, metadata: { user_id: u.id, app: "10bonds" } })).id as string,
+      create: async (u) => (await stripe(...newCustomerRequest(u))).id as string,
       stored: storedStripeCustomer,
       claim: claimStripeCustomer,
     });
@@ -54,13 +55,13 @@ export async function POST(req: Request) {
     // One payable checkout per account: one at a time, ask Stripe (the webhook may not be stored yet), close older open ones.
     const session = await serialByKey(`checkout:${user.id}`, async () => {
       // Close first, look for a subscription second: a payment finishing in between is then still seen.
-      const open = await stripe("GET", "/checkout/sessions", { customer, status: "open", limit: 100 });
+      const recent = (await stripe("GET", "/checkout/sessions", { customer, limit: 100 })).data as { id: string; status: string }[];
       let expireError: unknown;
-      for (const o of open.data as { id: string }[]) await stripe("POST", `/checkout/sessions/${o.id}/expire`).catch((e) => { expireError = e; });
+      for (const o of recent.filter((x) => x.status === "open")) await stripe("POST", `/checkout/sessions/${o.id}/expire`).catch((e) => { expireError = e; });
       const subs = await stripe("GET", "/subscriptions", { customer, status: "all", limit: 100 });
       if ((subs.data as { status: string }[]).some((x) => ["active", "trialing", "past_due"].includes(x.status))) return null;
       if (expireError) throw expireError; // an older page may still be payable: do not open another
-      return stripe("POST", "/checkout/sessions", {
+      const params = {
         mode: "subscription",
         customer,
         client_reference_id: String(user.id),
@@ -79,7 +80,10 @@ export async function POST(req: Request) {
         ...(plan === "pro" ? { tax_id_collection: { enabled: true }, customer_update: { name: "auto", address: "auto" } } : {}),
         success_url: `${siteUrl()}/pricing?paid=1`,
         cancel_url: `${siteUrl()}/pricing?cancelled=1`,
-      });
+      };
+      // Two machines at the same instant get one session. The newest earlier session is part of the key, so a later click never
+      // gets back a session that was closed or paid meanwhile.
+      return stripe("POST", "/checkout/sessions", params, { idempotencyKey: idempotencyKey(`checkout-${user.id}-after-${recent[0]?.id ?? "none"}`, params) });
     });
     if (!session) return NextResponse.json({ error: "You already have a subscription. Change plan on your profile page." }, { status: 409 });
     return NextResponse.json({ url: session.url });
