@@ -114,7 +114,8 @@ describe("spread, expected loss and risk pay", () => {
     for (const notch of [0, 5, 9, 12, 15]) {
       const row = DEFAULT_RATES[notch][2], ys = DEFAULT_YEARS as readonly number[];
       for (const t of [1, 2, 4, 6, 8.5, 12, 15]) {
-        const i = ys.findIndex((y) => t <= y), cum: number;
+        const i = ys.findIndex((y) => t <= y);
+        let cum: number;
         if (ys[i] === t) cum = row[i]; else cum = row[i - 1] + ((row[i] - row[i - 1]) * (t - ys[i - 1])) / (ys[i] - ys[i - 1]);
         expect(cumulativeDefault(notch, t)).toBeCloseTo(cum, 9);
         expect(expectedLoss(notch, t, 0.6)).toBeCloseTo((cum / t) * 0.6, 9);
