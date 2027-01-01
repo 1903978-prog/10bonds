@@ -47,14 +47,15 @@ export class StripeError extends Error {
   }
 }
 
-export async function stripe<T = Record<string, any>>(method: "GET" | "POST" | "DELETE", path: string, params: Record<string, unknown> = {}): Promise<T> {
+/** `idempotencyKey` (POST only): Stripe answers a repeat of the same key with the first answer, so two servers cannot create the same thing twice. */
+export async function stripe<T = Record<string, any>>(method: "GET" | "POST" | "DELETE", path: string, params: Record<string, unknown> = {}, opts: { idempotencyKey?: string } = {}): Promise<T> {
   const body = formEncode(params);
   // A stand-in Stripe for local tests only: never with a live key.
   const base = process.env.STRIPE_API_BASE && stripeMode() === "test" ? process.env.STRIPE_API_BASE : "https://api.stripe.com";
   const url = `${base}/v1${path}${method === "GET" && body.size ? `?${body}` : ""}`;
   const res = await fetch(url, {
     method,
-    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
+    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}), ...(method === "POST" && opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}) },
     body: method === "POST" ? body : undefined,
     signal: AbortSignal.timeout(20_000),
   });
@@ -173,7 +174,10 @@ export function verifySignature(payload: string, header: string | null, secret: 
   if (!Number.isFinite(t) || Math.abs(nowSec - t) > tolerance) return false;
   const expected = createHmac("sha256", secret).update(`${t}.${payload}`).digest();
   return header.split(",").filter((p) => p.trim().startsWith("v1=")).some((p) => {
-    const got = Buffer.from(p.trim().slice(3), "hex");
+    const hex = p.trim().slice(3);
+    // Exactly 64 hex characters: Buffer.from(hex, "hex") silently drops a bad tail, so "<valid signature>+junk" would otherwise pass.
+    if (!/^[0-9a-fA-F]{64}$/.test(hex)) return false;
+    const got = Buffer.from(hex, "hex");
     return got.length === expected.length && timingSafeEqual(got, expected);
   });
 }

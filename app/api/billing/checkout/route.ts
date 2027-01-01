@@ -5,6 +5,7 @@ import { siteUrl } from "@/lib/email";
 import { allow } from "@/lib/rateLimit";
 import { serialByKey } from "@/lib/serialByKey";
 import { customerForUser } from "@/lib/stripeCustomer";
+import { idempotencyKey, planCheckout } from "@/lib/stripeIdempotency";
 import { isInterval, isPaidPlan } from "@/lib/plans";
 import { proStatus } from "@/lib/pro";
 import { activePromo } from "@/lib/promoServer";
@@ -35,7 +36,11 @@ export async function POST(req: Request) {
     const { prices } = await ensureStripePrices();
     // One customer per account, also when the button is clicked twice at once (lib/stripeCustomer.ts).
     const customer = await customerForUser(user, {
-      create: async (u) => (await stripe("POST", "/customers", { email: u.email, metadata: { user_id: u.id, app: "10bonds" } })).id as string,
+      create: async (u) => {
+        const params = { email: u.email, metadata: { user_id: u.id, app: "10bonds" } };
+        // Two servers creating the customer at the same moment get the same Stripe customer (lib/stripeIdempotency.ts).
+        return (await stripe("POST", "/customers", params, { idempotencyKey: idempotencyKey(`customer:${u.id}`, params) })).id as string;
+      },
       stored: storedStripeCustomer,
       claim: claimStripeCustomer,
     });
@@ -55,12 +60,7 @@ export async function POST(req: Request) {
     const session = await serialByKey(`checkout:${user.id}`, async () => {
       // Close first, look for a subscription second: a payment finishing in between is then still seen.
       const open = await stripe("GET", "/checkout/sessions", { customer, status: "open", limit: 100 });
-      let expireError: unknown;
-      for (const o of open.data as { id: string }[]) await stripe("POST", `/checkout/sessions/${o.id}/expire`).catch((e) => { expireError = e; });
-      const subs = await stripe("GET", "/subscriptions", { customer, status: "all", limit: 100 });
-      if ((subs.data as { status: string }[]).some((x) => ["active", "trialing", "past_due"].includes(x.status))) return null;
-      if (expireError) throw expireError; // an older page may still be payable: do not open another
-      return stripe("POST", "/checkout/sessions", {
+      const params = {
         mode: "subscription",
         customer,
         client_reference_id: String(user.id),
@@ -79,7 +79,17 @@ export async function POST(req: Request) {
         ...(plan === "pro" ? { tax_id_collection: { enabled: true }, customer_update: { name: "auto", address: "auto" } } : {}),
         success_url: `${siteUrl()}/pricing?paid=1`,
         cancel_url: `${siteUrl()}/pricing?cancelled=1`,
-      });
+      };
+      // The same click made on another server in the same minute gets the same page, not a second one (lib/stripeIdempotency.ts).
+      const key = idempotencyKey(`checkout:${user.id}`, params, Date.now(), 60_000);
+      const { reuse, expire } = planCheckout(open.data as { id: string; url?: string; metadata?: Record<string, string> }[], key);
+      let expireError: unknown;
+      for (const o of expire) await stripe("POST", `/checkout/sessions/${o.id}/expire`).catch((e) => { expireError = e; });
+      const subs = await stripe("GET", "/subscriptions", { customer, status: "all", limit: 100 });
+      if ((subs.data as { status: string }[]).some((x) => ["active", "trialing", "past_due"].includes(x.status))) return null;
+      if (expireError) throw expireError; // an older page may still be payable: do not open another
+      if (reuse) return reuse;
+      return stripe("POST", "/checkout/sessions", { ...params, metadata: { ...params.metadata, idem: key } }, { idempotencyKey: key });
     });
     if (!session) return NextResponse.json({ error: "You already have a subscription. Change plan on your profile page." }, { status: 409 });
     return NextResponse.json({ url: session.url });
