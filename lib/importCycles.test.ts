@@ -37,16 +37,8 @@ function groups(): string[][] {
   return res;
 }
 
-// The guide seed files import each other through their shared registry (lib/seo/guidesSeed.ts) and the calculators. Content files, loaded
-// once at start-up; not part of the money, ranking or account code. Allowed as they are; no other group is.
-const ALLOWED: string[][] = [
-  ["lib/seo/guidesEn.ts", "lib/seo/guidesEnCalc.ts"],
-  ["lib/seo/summary.ts", "lib/seo/assess.ts"],
-  [
-    "lib/seo/guidesOwnerFr.ts", "lib/seo/guidesSeed.ts", "lib/seo/guidesSeedCalc.ts", "lib/seo/guidesSeedDe.ts", "lib/seo/guidesSeedDe2.ts",
-    "lib/seo/guidesSeedFr.ts", "lib/seo/guidesSeedFr2.ts", "lib/seo/guidesSeedOwner.ts", "lib/seo/guidesSeedWave.ts", "lib/seo/guidesSeedWave2.ts",
-  ],
-];
+// No import cycle is allowed any more (all 11 groups fixed 01 Jan 2027: shared guide types and the PageSpeed store moved into leaf modules).
+const ALLOWED: string[][] = [];
 
 describe("import cycles", () => {
   it("the scanner sees the source tree", () => {
@@ -54,7 +46,7 @@ describe("import cycles", () => {
     expect(existsSync(path.join(ROOT, "lib/ranking.ts"))).toBe(true);
     expect(edges.get("lib/ranking.ts")).toContain("lib/expectedLoss.ts");
   });
-  it("no circular imports except the listed seo guide-seed files", () => {
+  it("no circular imports at all", () => {
     const allowed = new Set(ALLOWED.map((g) => [...g].sort().join("|")));
     const bad = groups().filter((g) => !allowed.has(g.join("|")));
     expect(bad).toEqual([]);

@@ -1,4 +1,4 @@
-import type { SeedGuide } from "./guidesSeed";
+import type { SeedGuide } from "./guideTypes";
 
 // First-wave Knowledge Center pages from the research brief that had no page yet. They go in as DRAFTS with an
 // outline: the facts to research are marked, nothing is published until the owner completes and approves them.

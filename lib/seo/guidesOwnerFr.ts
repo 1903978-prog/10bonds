@@ -1,4 +1,4 @@
-import type { SeedGuide } from "./guidesSeed";
+import type { SeedGuide } from "./guideTypes";
 
 // The owner's three French articles (19 Oct 2026). His text is kept word for word (only turned into HTML; his notes to us
 // are left out). The sections marked "complément" below his text were added at his request so the French guides match

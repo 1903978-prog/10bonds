@@ -1,4 +1,4 @@
-import { storedPsi } from "./assess";
+import { storedPsi } from "./psiStore";
 import type { CrawlResult } from "./crawl";
 import { bing, google } from "./engines";
 import { geoAssessed } from "./geo";

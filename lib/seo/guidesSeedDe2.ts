@@ -1,4 +1,4 @@
-import type { SeedGuide } from "./guidesSeed";
+import type { SeedGuide } from "./guideTypes";
 
 // Zweite Welle deutscher Ratgeber: für Anleger in Deutschland geschrieben (Bund, Depot, Abgeltungsteuer), keine
 // wörtlichen Übersetzungen. Jede Seite trägt die Übersetzungsgruppe ihrer italienischen Vorlage. Zahlen stammen nur

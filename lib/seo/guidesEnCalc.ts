@@ -1,4 +1,4 @@
-import type { EnGuide } from "./guidesEn";
+import type { EnGuide } from "./guideTypesEn";
 
 // The English cluster around the yield calculator at /knowledge/bond-yield-calculator (29 Oct 2026). Each guide answers
 // one search question, shows its arithmetic and links back to the calculator. Examples were computed with lib/seo/calc.ts.

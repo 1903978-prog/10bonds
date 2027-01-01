@@ -1,11 +1,11 @@
-import type { KcSection } from "./knowledge";
 import { EN_GUIDES_CALC } from "./guidesEnCalc";
 
 // English versions of the published guides, for the international (English) Knowledge Center at /knowledge.
 // Translated from the Italian originals (and the owner's own article); `group` matches the translation group of the
 // Italian/French/German versions so the pages point to each other with hreflang.
 
-export type EnGuide = { slug: string; group: string; section: KcSection; title: string; seoTitle: string; metaDescription: string; primaryKeyword: string; bodyHtml: string; published?: string; updated?: string; relatedKeywords?: string[]; revisions?: { date: string; note: string }[] };
+export type { EnGuide } from "./guideTypesEn";
+import type { EnGuide } from "./guideTypesEn";
 
 export const EN_GUIDES: EnGuide[] = [
   {
