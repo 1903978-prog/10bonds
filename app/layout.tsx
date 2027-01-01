@@ -50,6 +50,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f5f5f7" };
 
+// Label of the keyboard "skip to content" link (WCAG 2.4.1), in the page language.
+const SKIP: Record<string, string> = { en: "Skip to main content", it: "Vai al contenuto principale", fr: "Aller au contenu principal", de: "Zum Hauptinhalt springen" };
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Builds every page per request, so each one gets the fresh script nonce from middleware.ts.
   const hdrs = await headers();
@@ -71,6 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: COOKIE_BAR_SPACE }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: HYDRATION_REPORT }} />
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-white">{SKIP[lang]}</a>
         <header className="sticky top-0 z-20 border-b border-line bg-white">
           <nav className="header-wide mx-auto flex h-14 min-w-0 max-w-6xl items-center justify-between px-4 sm:px-6">
             <Link href="/" aria-label="10BONDS home" className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight"><Logo className="h-11 w-auto" /></Link>
@@ -99,7 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {/* Searches left today: for signed-in accounts on the finder pages, fixed height so nothing moves. */}
           {hasSession && /^\/((it|fr|de)\/?)?$|^\/isin-search|^\/bond-card/.test(path) && <DailyCounter />}
         </header>
-        <main className="mx-auto max-w-6xl px-4 pb-6 pt-3 sm:px-6 sm:pt-5">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-6 pt-3 focus:outline-none sm:px-6 sm:pt-5">
           <AccountNotices />
           {children}
         </main>

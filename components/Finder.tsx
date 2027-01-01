@@ -1695,9 +1695,19 @@ function Results({ data, list, setList, features, onExcluded, signedIn, currency
   );
 }
 
+/** Escape closes a pop-up (WCAG 2.1.1 keyboard, modals close without a mouse). */
+function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+}
+
 /** Small centered pop-up for plans without Excel (same soft tone as the other upgrade prompts). */
 function ExcelUpsell({ onClose, title, body }: { onClose: () => void; title?: string; body?: string }) {
   const t = useFinderText();
+  useEscape(onClose);
   return (
     <div role="dialog" aria-modal="true" aria-label={title ?? t.excelUpTitle} data-testid="excel-upsell" onClick={onClose} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4">
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xs whitespace-normal rounded-lg border border-line bg-white p-5 text-center shadow-xl">
@@ -1733,6 +1743,7 @@ function PhoneResults({ controls, caption, arrows, title, onClose, data, list, s
     return () => { el.style.overflow = before; };
   }, []);
   const rows = message ? [] : (list ?? data?.rows ?? []).slice(0, SLOTS);
+  useEscape(onClose);
   const locked = message ? 0 : Math.min(data?.lockedCount ?? 0, SLOTS - rows.length);
   const paid = features.has("isin");
   const canSwap = features.has("swap");
@@ -2101,6 +2112,7 @@ function ExcludeButton({ row, allowed, signedIn, onExcluded, big = false, tip }:
 
 function PanelShell({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
   const t = useFinderText();
+  useEscape(onClose);
   return (
     <div className="absolute inset-0 z-20 flex flex-col overflow-hidden rounded-lg border border-line bg-white p-3" role="dialog" aria-label={typeof title === "string" ? title : undefined}>
       <div className="flex h-7 shrink-0 items-center justify-between gap-3">

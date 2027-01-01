@@ -107,13 +107,13 @@ export default function LegalRiskAdmin({ initial }: { initial: Dashboard }) {
         <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white" data-testid="lr-checks">
           {d.checks.map((c) => (
             <li key={c.id} className="flex items-start gap-3 px-5 py-3 text-sm">
-              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[c.level]}`} aria-label={c.level} />
+              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[c.level]}`} role="img" aria-label={c.level} />
               <div className="min-w-0"><p className="font-medium">{c.title} <span className="text-xs font-normal text-mute">· criteria {c.criteria.join(", ")}</span></p><p className="text-xs text-mute">{c.detail}</p></div>
             </li>
           ))}
           {d.sourceChecks.map((c) => (
             <li key={c.id} className="flex items-start gap-3 px-5 py-3 text-sm">
-              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-300" aria-label="runs in release tests" />
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-300" role="img" aria-label="runs in release tests" />
               <div className="min-w-0"><p className="font-medium">{c.title} <span className="text-xs font-normal text-mute">· criteria {c.criteria.join(", ")}</span></p><p className="text-xs text-mute">Runs in the release tests (lib/legalRisk/sourceChecks.test.ts), not on the live site.</p></div>
             </li>
           ))}

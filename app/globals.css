@@ -110,7 +110,7 @@ p a.text-accent:not([class*="rounded"]), li a.text-accent:not([class*="rounded"]
 
 /* Dark mode only (light stays as it is): white text on the lighter dark-mode blue was 2.6:1, so buttons use dark text there (WCAG AA, 7:1);
    buttons that darken on hover (hover:bg-[#0077ed]) get a lighter blue (#7bbcff, 9.1:1 with the dark text) instead; buttons that do not change colour on hover keep dark text (6.9:1). Links in the sign-up tick line are underlined like links in running text. */
-html.dark .bg-accent.text-white { color: #0a1626; }
+html.dark .bg-accent.text-white, html.dark a.cta { color: #0a1626; }
 html.dark .bg-accent.text-white.hover\:bg-\[\#0077ed\]:hover:not(:disabled) { background-color: #7bbcff; }
 html.dark .bg-accent.text-white.hover\:bg-\[\#0077ed\]:hover:disabled { background-color: #4da3ff; }
 html.dark .text-\[\#127052\] { color: var(--land-green); } /* the fixed green text was 2.3 to 3.1:1 on dark */
@@ -251,3 +251,6 @@ html.dark .text-amber-900, html.dark .text-amber-800 { color: #f3d9a0; }
 html.dark .text-amber-700 { color: #e6c27a; }
 html.dark .border-amber-300, html.dark .border-amber-400 { border-color: #6b5420; }
 html.dark .bg-yellow-200.text-ink, html.dark .bg-yellow-300.text-ink { color: #1d1d1f; }
+
+/* Reduced motion (WCAG 2.3.3): people who ask the system for less movement get no animated transitions or smooth scrolling. */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }

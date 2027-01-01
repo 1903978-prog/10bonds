@@ -77,7 +77,7 @@ export default function FunnelAdmin() {
               </tbody>
             </table>
           </div>
-          <div className="overflow-x-auto rounded-lg border border-line bg-white p-5">
+          <div className="overflow-x-auto rounded-lg border border-line bg-white p-5" tabIndex={0} role="region" aria-label="Funnel table (scrollable)">
             <h2 className="font-semibold">Daily visitors per step</h2>
             <table className="mt-2 w-full text-xs">
               <thead><tr className="text-left text-mute"><th className="pb-2 pr-3">Day</th>{kinds.map((k) => <th key={k} className="pb-2 pr-3 text-right font-medium">{FUNNEL_LABEL[k]}</th>)}</tr></thead>

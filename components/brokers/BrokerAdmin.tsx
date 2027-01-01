@@ -164,6 +164,7 @@ export default function BrokerAdmin() {
                     <td className="py-2 pr-2">
                       <input
                         type="checkbox"
+                        aria-label={`Show ${name(id)} in the list`}
                         checked={!excluded}
                         onChange={() => {
                           if (excluded) return setCountrySettings({ ...settings, excluded: settings.excluded.filter((e) => e.id !== id) }, "Back in the list.");
@@ -218,7 +219,7 @@ export default function BrokerAdmin() {
             </label>
           </div>
           <Evidence json={editing.json} />
-          <textarea value={editing.json} onChange={(e) => setEditing({ ...editing, json: e.target.value })} rows={22} className="mt-3 w-full rounded-xl border border-line p-3 font-mono text-xs" spellCheck={false} />
+          <textarea aria-label="Broker data (JSON)" value={editing.json} onChange={(e) => setEditing({ ...editing, json: e.target.value })} rows={22} className="mt-3 w-full rounded-xl border border-line p-3 font-mono text-xs" spellCheck={false} />
           <div className="mt-3 flex gap-2">
             <button
               disabled={busy}
@@ -248,7 +249,7 @@ export default function BrokerAdmin() {
             affiliate.status &quot;active&quot; switches the broker&apos;s links to the tracking url and labels them as advertising. Use it only once an agreement is signed.
             &quot;sponsored&quot; lists the countries where a separate Sponsored box is shown. Neither changes scores or order.
           </p>
-          <textarea value={profileEdit} onChange={(e) => setProfileEdit(e.target.value)} rows={18} className="mt-3 w-full rounded-xl border border-line p-3 font-mono text-xs" spellCheck={false} />
+          <textarea aria-label="Broker profile (JSON)" value={profileEdit} onChange={(e) => setProfileEdit(e.target.value)} rows={18} className="mt-3 w-full rounded-xl border border-line p-3 font-mono text-xs" spellCheck={false} />
           <div className="mt-3 flex gap-2">
             <button
               disabled={busy}
@@ -379,7 +380,7 @@ function IntroEditor({ value, onSave }: { value: string[] | null; onSave: (v: st
   const [text, setText] = useState((value ?? []).join("\n"));
   return (
     <div>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} className="mt-3 w-full rounded-xl border border-line p-3 text-sm" />
+      <textarea aria-label="Introduction text, one paragraph per line" value={text} onChange={(e) => setText(e.target.value)} rows={4} className="mt-3 w-full rounded-xl border border-line p-3 text-sm" />
       <button className={`${btnMain} mt-2`} onClick={() => onSave(text.trim() ? text.split("\n").map((s) => s.trim()).filter(Boolean) : null)}>Save text</button>
     </div>
   );
