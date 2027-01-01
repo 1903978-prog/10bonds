@@ -1,3 +1,4 @@
+// OBSOLETE (29 Dec 2026): backups only to OneDrive, folder CLAUDE WEEKLY B-UP. Do not use or extend.
 // Uploads the given files to a Dropbox folder and keeps only the newest KEEP files per kind (kind = name before the date).
 // Usage: node scripts/dropbox-upload.mjs file1 file2 ...
 // Env: DROPBOX_APP_KEY, DROPBOX_APP_SECRET, DROPBOX_REFRESH_TOKEN, optional DROPBOX_FOLDER (default "/App backups/10bonds"), KEEP (default 14).

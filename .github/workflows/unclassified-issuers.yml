@@ -2,6 +2,9 @@ name: Unclassified issuers
 # Read-only list of the issuers with no country (and what else is missing), biggest first.
 on:
   workflow_dispatch:
+concurrency:
+  group: unclassified-issuers
+  cancel-in-progress: true
 jobs:
   list:
     runs-on: ubuntu-24.04

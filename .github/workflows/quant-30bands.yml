@@ -5,6 +5,9 @@ on:
     inputs:
       baseline_run_id: { description: "Run id of a 'Quant baseline' run", required: true }
       horizons: { description: "Comma list: short,mid,long (empty = all)", required: false, default: "" }
+concurrency:
+  group: quant-30bands
+  cancel-in-progress: true
 jobs:
   bands:
     runs-on: ubuntu-24.04

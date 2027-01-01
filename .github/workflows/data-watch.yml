@@ -1,6 +1,6 @@
 name: Daily data watch
-# Every morning: is the live bond list fresh (yields at most 4 days old) and complete (all columns, no duplicate ISINs)?
-# A red run means the daily copy from lm-op-model stopped or changed shape; GitHub e-mails the repo owner.
+# Every morning: is the live bond list fresh (newest yield at most 8 days old, because the copy from lm-op-model is weekly, Monday) and complete (all columns, no duplicate ISINs)?
+# A red run means the weekly copy from lm-op-model stopped or changed shape; GitHub e-mails the repo owner.
 # Read-only: it only calls the public health pages.
 on:
   schedule:

@@ -4,6 +4,9 @@ name: Quant baseline
 # prints the summary in the log. Never writes to the database. Manual only (heavy: solves the three EUR horizons).
 on:
   workflow_dispatch:
+concurrency:
+  group: quant-baseline
+  cancel-in-progress: true
 jobs:
   baseline:
     runs-on: ubuntu-24.04

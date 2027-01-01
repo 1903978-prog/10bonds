@@ -1,6 +1,9 @@
 name: Bond data coverage
 # Manual: counts what the shared bond table holds (columns, currencies, how many bonds have each field). Counts only.
 on: workflow_dispatch
+concurrency:
+  group: data-coverage
+  cancel-in-progress: true
 jobs:
   count:
     runs-on: ubuntu-24.04

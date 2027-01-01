@@ -3,6 +3,9 @@ name: Frontier live check
 # order size, against the earlier positions from main. Read-only; fails if a frontier is not monotonic.
 on:
   workflow_dispatch:
+concurrency:
+  group: frontier-live-check
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-24.04

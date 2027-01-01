@@ -5,6 +5,9 @@ name: SEO & GEO re-score after deploy
 # CPU busy for minutes (health check failed, visitors got 502/503). The weekly and daily refreshes remain.
 on:
   workflow_dispatch:
+concurrency:
+  group: seo-after-deploy
+  cancel-in-progress: true
 jobs:
   rescore:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'

@@ -11,6 +11,9 @@ on:
       to:
         description: "Recipient of the plain test e-mail (when the key cannot list domains)"
         default: "1903978@gmail.com"
+concurrency:
+  group: email-check
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-24.04

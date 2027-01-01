@@ -5,6 +5,9 @@ name: Phone speed check (Lighthouse)
 # competed with real visitors on the one small CPU. Weekly and manual only.
 on:
   workflow_dispatch:
+concurrency:
+  group: lighthouse
+  cancel-in-progress: true
 jobs:
   measure:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
