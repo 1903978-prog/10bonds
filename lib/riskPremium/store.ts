@@ -145,37 +145,48 @@ export async function listVersions(): Promise<CurveVersion[]> {
   return (await s<VersionRow[]>`select * from app.risk_premium_versions order by id desc`).map(toVersion);
 }
 
+/** A change and its audit row are saved together or not at all. */
+async function tx<T>(s: Sql, work: (t: Sql) => Promise<T>): Promise<T> {
+  return (await s.begin((t) => work(t as unknown as Sql))) as T;
+}
+
 async function audit(s: Sql, by: string, action: string, versionId: number | null, justification: string | null, detail: unknown = null) {
   await s`insert into app.risk_premium_audit (by_email, version_id, action, justification, detail) values (${by}, ${versionId}, ${action}, ${justification}, ${detail === null ? null : s.json(detail as never)})`;
 }
 
 export async function createDraft(c: CurveConfig, notes: string | null, justification: string, by: string): Promise<number> {
   const s = await db();
-  const [r] = await s<{ id: string }[]>`
-    insert into app.risk_premium_versions (version, status, currency, issuer_category, min_maturity, max_maturity, floor, exceptional_bp, premiums, notes, justification, created_by)
-    values (${c.version}, 'draft', ${c.currency}, ${c.issuerCategory}, ${c.minMaturity}, ${c.maxMaturity}, ${c.floor}, ${c.exceptionalBp}, ${s.json(c.premiums as never)}, ${notes}, ${justification}, ${by})
-    returning id`;
-  await audit(s, by, "create_draft", Number(r.id), justification, { version: c.version, premiums: c.premiums, minMaturity: c.minMaturity, maxMaturity: c.maxMaturity, floor: c.floor, exceptionalBp: c.exceptionalBp });
-  return Number(r.id);
+  return tx(s, async (t) => {
+    const [r] = await t<{ id: string }[]>`
+      insert into app.risk_premium_versions (version, status, currency, issuer_category, min_maturity, max_maturity, floor, exceptional_bp, premiums, notes, justification, created_by)
+      values (${c.version}, 'draft', ${c.currency}, ${c.issuerCategory}, ${c.minMaturity}, ${c.maxMaturity}, ${c.floor}, ${c.exceptionalBp}, ${s.json(c.premiums as never)}, ${notes}, ${justification}, ${by})
+      returning id`;
+    await audit(t, by, "create_draft", Number(r.id), justification, { version: c.version, premiums: c.premiums, minMaturity: c.minMaturity, maxMaturity: c.maxMaturity, floor: c.floor, exceptionalBp: c.exceptionalBp });
+    return Number(r.id);
+  });
 }
 
 /** Change a draft. Returns false when the version is not a draft (active and archived versions never change). */
 export async function updateDraft(id: number, c: CurveConfig, notes: string | null, justification: string, by: string): Promise<boolean> {
   const s = await db();
-  const r = await s`
-    update app.risk_premium_versions set version = ${c.version}, min_maturity = ${c.minMaturity}, max_maturity = ${c.maxMaturity}, floor = ${c.floor},
-      exceptional_bp = ${c.exceptionalBp}, premiums = ${s.json(c.premiums as never)}, notes = ${notes}, justification = ${justification}
-    where id = ${id} and status = 'draft'`;
-  if (!r.count) return false;
-  await audit(s, by, "edit_draft", id, justification, { version: c.version, premiums: c.premiums, minMaturity: c.minMaturity, maxMaturity: c.maxMaturity, floor: c.floor, exceptionalBp: c.exceptionalBp });
-  return true;
+  return tx(s, async (t) => {
+    const r = await t`
+      update app.risk_premium_versions set version = ${c.version}, min_maturity = ${c.minMaturity}, max_maturity = ${c.maxMaturity}, floor = ${c.floor},
+        exceptional_bp = ${c.exceptionalBp}, premiums = ${s.json(c.premiums as never)}, notes = ${notes}, justification = ${justification}
+      where id = ${id} and status = 'draft'`;
+    if (!r.count) return false;
+    await audit(t, by, "edit_draft", id, justification, { version: c.version, premiums: c.premiums, minMaturity: c.minMaturity, maxMaturity: c.maxMaturity, floor: c.floor, exceptionalBp: c.exceptionalBp });
+    return true;
+  });
 }
 
 export async function deleteDraft(id: number, justification: string, by: string): Promise<boolean> {
   const s = await db();
-  const r = await s`delete from app.risk_premium_versions where id = ${id} and status = 'draft'`;
-  if (r.count) await audit(s, by, "delete_draft", id, justification);
-  return r.count > 0;
+  return tx(s, async (t) => {
+    const r = await t`delete from app.risk_premium_versions where id = ${id} and status = 'draft'`;
+    if (r.count) await audit(t, by, "delete_draft", id, justification);
+    return r.count > 0;
+  });
 }
 
 /** Activate a validated draft; the previously active version is archived (kept, unchanged). */
@@ -184,11 +195,19 @@ export async function activateVersion(id: number, justification: string, by: str
   const all = await listVersions();
   const problems = activationProblems(all.find((v) => v.id === id), all);
   if (problems.length) return problems;
-  await s.begin(async (t) => {
-    await t`update app.risk_premium_versions set status = 'archived' where status = 'active'`;
-    await t`update app.risk_premium_versions set status = 'active', activated_at = now(), activated_by = ${by} where id = ${id} and status = 'draft'`;
-    await t`insert into app.risk_premium_audit (by_email, version_id, action, justification) values (${by}, ${id}, 'activate', ${justification})`;
-  });
+  const raced = new Error("not a draft");
+  try {
+    await s.begin(async (t) => {
+      await t`update app.risk_premium_versions set status = 'archived' where status = 'active'`;
+      const r = await t`update app.risk_premium_versions set status = 'active', activated_at = now(), activated_by = ${by} where id = ${id} and status = 'draft'`;
+      // Deleted or activated since the check above: undo the archive, so there is never a moment with no active curve.
+      if (!r.count) throw raced;
+      await t`insert into app.risk_premium_audit (by_email, version_id, action, justification) values (${by}, ${id}, 'activate', ${justification})`;
+    });
+  } catch (e) {
+    if (e !== raced) throw e;
+    return ["This version is no longer a draft. Reload and try again."];
+  }
   modeCache = null;
   return [];
 }
@@ -196,8 +215,11 @@ export async function activateVersion(id: number, justification: string, by: str
 /** Archive the active version: the risk-adjusted ranking then has no curve and the current ranking is used. */
 export async function deactivateActive(justification: string, by: string): Promise<boolean> {
   const s = await db();
-  const r = await s<{ id: string }[]>`update app.risk_premium_versions set status = 'archived' where status = 'active' returning id`;
-  if (r.length) await audit(s, by, "deactivate", Number(r[0].id), justification);
+  const r = await tx(s, async (t) => {
+    const rows = await t<{ id: string }[]>`update app.risk_premium_versions set status = 'archived' where status = 'active' returning id`;
+    if (rows.length) await audit(t, by, "deactivate", Number(rows[0].id), justification);
+    return rows;
+  });
   modeCache = null;
   return r.length > 0;
 }
@@ -225,8 +247,10 @@ export async function getWeight(): Promise<number> {
 export async function setWeight(weight: number, justification: string, by: string) {
   const s = await db();
   const w = String(Math.round(Math.min(MAX_WEIGHT, Math.max(0, weight)) * 100) / 100);
-  await s`insert into app.settings (key, value) values (${WEIGHT_KEY}, ${w}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
-  await audit(s, by, "weight", null, justification, { weight: Number(w) });
+  await tx(s, async (t) => {
+    await t`insert into app.settings (key, value) values (${WEIGHT_KEY}, ${w}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    await audit(t, by, "weight", null, justification, { weight: Number(w) });
+  });
   modeCache = null;
 }
 
@@ -243,8 +267,10 @@ export async function getOutlierSd(): Promise<number> {
 export async function setOutlierSd(sd: number, justification: string, by: string) {
   const s = await db();
   const v = String(cleanSd(sd));
-  await s`insert into app.settings (key, value) values (${OUTLIER_SD_KEY}, ${v}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
-  await audit(s, by, "outlier_sd", null, justification, { sd: Number(v) });
+  await tx(s, async (t) => {
+    await t`insert into app.settings (key, value) values (${OUTLIER_SD_KEY}, ${v}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    await audit(t, by, "outlier_sd", null, justification, { sd: Number(v) });
+  });
   modeCache = null;
 }
 
@@ -261,8 +287,10 @@ export async function getSpreadMatrix(): Promise<SpreadMatrix | null> {
 export async function saveSpreadMatrix(m: SpreadMatrix, justification: string, by: string) {
   const s = await db();
   const v = JSON.stringify(m);
-  await s`insert into app.settings (key, value) values (${SPREAD_KEY}, ${v}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
-  await audit(s, by, "spread_matrix", null, justification, { matrix: m });
+  await tx(s, async (t) => {
+    await t`insert into app.settings (key, value) values (${SPREAD_KEY}, ${v}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    await audit(t, by, "spread_matrix", null, justification, { matrix: m });
+  });
   modeCache = null;
 }
 
@@ -283,18 +311,28 @@ export async function getCoherencePolicy(): Promise<StoredPolicy | null> {
 
 export async function saveCoherencePolicy(policy: CoherencePolicy, justification: string, by: string): Promise<number> {
   const s = await db();
-  const version = ((await getCoherencePolicy())?.version ?? 0) + 1;
-  const v = JSON.stringify({ version, policy });
-  await s`insert into app.settings (key, value) values (${POLICY_KEY}, ${v}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
-  await audit(s, by, "coherence_policy", null, justification, { version, policy });
+  const version = await tx(s, async (t) => {
+    // Two saves at once must not both take the same version number.
+    await t`select pg_advisory_xact_lock(hashtext(${POLICY_KEY}))`;
+    const [r] = await t<{ value: string }[]>`select value from app.settings where key = ${POLICY_KEY}`;
+    let previous = 0;
+    try { const j = r ? JSON.parse(r.value) : null; previous = j && cleanPolicy(j.policy) ? Number(j.version) || 1 : 0; } catch { previous = 0; }
+    const next = previous + 1;
+    const v = JSON.stringify({ version: next, policy });
+    await t`insert into app.settings (key, value) values (${POLICY_KEY}, ${v}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    await audit(t, by, "coherence_policy", null, justification, { version: next, policy });
+    return next;
+  });
   modeCache = null;
   return version;
 }
 
 export async function resetCoherencePolicy(justification: string, by: string) {
   const s = await db();
-  await s`delete from app.settings where key = ${POLICY_KEY}`;
-  await audit(s, by, "coherence_policy_reset", null, justification, {});
+  await tx(s, async (t) => {
+    await t`delete from app.settings where key = ${POLICY_KEY}`;
+    await audit(t, by, "coherence_policy_reset", null, justification, {});
+  });
   modeCache = null;
 }
 
@@ -309,9 +347,11 @@ export async function getRiskParams(): Promise<RiskParams> {
 
 export async function saveRiskParams(p: RiskParams, justification: string, by: string, reset = false) {
   const s = await db();
-  if (reset) await s`delete from app.settings where key = ${PARAMS_KEY}`;
-  else await s`insert into app.settings (key, value) values (${PARAMS_KEY}, ${JSON.stringify(p)}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
-  await audit(s, by, reset ? "risk_params_reset" : "risk_params", null, justification, { params: p });
+  await tx(s, async (t) => {
+    if (reset) await t`delete from app.settings where key = ${PARAMS_KEY}`;
+    else await t`insert into app.settings (key, value) values (${PARAMS_KEY}, ${JSON.stringify(p)}) on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    await audit(t, by, reset ? "risk_params_reset" : "risk_params", null, justification, { params: p });
+  });
   setRiskParams(reset ? null : p);
   modeCache = null;
 }
@@ -320,8 +360,10 @@ export type Review = { isin: string; decision: "approved" | "rejected"; note: st
 
 export async function addReview(isin: string, decision: "approved" | "rejected", note: string, versionId: number | null, by: string) {
   const s = await db();
-  await s`insert into app.risk_spread_reviews (isin, decision, note, by_email, version_id) values (${isin}, ${decision}, ${note}, ${by}, ${versionId})`;
-  await audit(s, by, `review_${decision}`, versionId, note, { isin });
+  await tx(s, async (t) => {
+    await t`insert into app.risk_spread_reviews (isin, decision, note, by_email, version_id) values (${isin}, ${decision}, ${note}, ${by}, ${versionId})`;
+    await audit(t, by, `review_${decision}`, versionId, note, { isin });
+  });
   modeCache = null;
 }
 

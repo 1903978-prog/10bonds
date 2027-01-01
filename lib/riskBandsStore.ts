@@ -100,8 +100,10 @@ export async function saveStoredBands(key: string, data: StoredBands): Promise<v
     const s = await sql();
     const k = keyOf(key);
     const rest = k.slice(k.indexOf("|"));
-    await s`delete from app.frontier_cache where key like ${"bands:%" + esc(rest)} and key <> ${k}`;
-    await s`insert into app.frontier_cache (key, data) values (${k}, ${s.json(data as never)}) on conflict (key) do update set data = excluded.data, created_at = now()`;
+    await s.begin(async (tx) => {
+      await tx`delete from app.frontier_cache where key like ${"bands:%" + esc(rest)} and key <> ${k}`;
+      await tx`insert into app.frontier_cache (key, data) values (${k}, ${s.json(data as never)}) on conflict (key) do update set data = excluded.data, created_at = now()`;
+    });
     storedMemo.clear();
   } catch (e) {
     console.error("[risk-bands] save failed:", (e as Error).message);

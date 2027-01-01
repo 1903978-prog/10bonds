@@ -767,9 +767,11 @@ export async function importKeywordData(market: SeoMarket, rows: { keyword: stri
 /** Search Console figures for one keyword (exact query match), with the date range end they cover. */
 export async function setKeywordMetrics(id: number, m: { position: number | null; clicks: number; impressions: number; at: string }) {
   const s = await seoSql();
-  await s`update app.seo_keywords set position = ${m.position}, clicks = ${m.clicks}, impressions = ${m.impressions}, metrics_at = ${m.at} where id = ${id}`;
-  await s`insert into app.seo_keyword_history (keyword_id, at, position, clicks, impressions) values (${id}, ${m.at}, ${m.position}, ${m.clicks}, ${m.impressions})
-    on conflict (keyword_id, at) do update set position = excluded.position, clicks = excluded.clicks, impressions = excluded.impressions`;
+  await s.begin(async (tx) => {
+    await tx`update app.seo_keywords set position = ${m.position}, clicks = ${m.clicks}, impressions = ${m.impressions}, metrics_at = ${m.at} where id = ${id}`;
+    await tx`insert into app.seo_keyword_history (keyword_id, at, position, clicks, impressions) values (${id}, ${m.at}, ${m.position}, ${m.clicks}, ${m.impressions})
+      on conflict (keyword_id, at) do update set position = excluded.position, clicks = excluded.clicks, impressions = excluded.impressions`;
+  });
 }
 
 /** Search Console positions of a market's keywords, newest first, for the trend. */
