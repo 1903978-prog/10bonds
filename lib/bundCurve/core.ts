@@ -8,7 +8,6 @@ export type CurveType = "ZAR" | "ZST";
 export const CURVE_TYPES: CurveType[] = ["ZAR", "ZST"];
 export const MATURITIES = Array.from({ length: 30 }, (_, i) => i + 1);
 export const SOURCE = "Deutsche Bundesbank, dataset BBSIS";
-export const ATTRIBUTION = "Source: Deutsche Bundesbank";
 
 export const seriesId = (type: CurveType, years: number) => `BBSIS.D.I.${type}.ZI.EUR.S1311.B.A604.R${String(years).padStart(2, "0")}XX.R.A.A._Z._Z.A`;
 const ID_RE = /^BBSIS\.D\.I\.(ZAR|ZST)\.ZI\.EUR\.S1311\.B\.A604\.R(\d{2})XX\.R\.A\.A\._Z\._Z\.A$/;

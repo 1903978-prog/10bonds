@@ -93,4 +93,3 @@ export async function loadCreditAnalysis(isin: string): Promise<CreditRow | null
 }
 
 /** Fails open (no exclusions, no IR/BR) if the accounts database cannot be reached, so the site keeps working. */
-export const creditAnalysesOrNone = () => loadCreditAnalyses().catch((e) => { console.error("[credit]", (e as Error).message); return {} as Record<string, CreditRow>; });
