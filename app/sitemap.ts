@@ -5,13 +5,14 @@ import { COUNTRIES, type Country } from "@/lib/brokers/types";
 import { countryView } from "@/lib/brokers/view";
 import { CALCULATORS } from "@/lib/seo/calculators";
 import { EN_GUIDES } from "@/lib/seo/guidesEn";
+import { CALCULATOR_EN, enGuideByGroup, enPath } from "@/lib/seo/knowledgeEn";
 import { enBondsPath, enComparisons, enText } from "@/lib/seo/comparisonsEn";
-import { CALCULATOR_EN, enPath } from "@/lib/seo/knowledgeEn";
 import { curvePath } from "@/lib/seo/yieldCurves";
 import { insightsPath } from "@/lib/seo/insights";
 import { bondMapPath } from "@/lib/seo/bondMap";
 import { bundCurvePath } from "@/lib/seo/bundCurve";
 import { SITE_URL } from "@/lib/seo/crawl";
+import { staticLastmod } from "@/lib/seo/staticLastmod";
 import { LOCALE, LOCALES, pathOf, type Locale, type Section } from "@/lib/seo/locales";
 import { comparisonPages, indexable, publishedGuides } from "@/lib/seo/site";
 
@@ -42,7 +43,7 @@ async function build(): Promise<MetadataRoute.Sitemap> {
   const [{ pages, asOf, source }, guides, brokers] = await Promise.all([comparisonPages(), publishedGuides(), loadPublicData()]);
   const out: MetadataRoute.Sitemap = [
     { url: SITE_URL + "/", changeFrequency: "daily", priority: 1, alternates: { languages: { en: SITE_URL + "/", ...langs((l) => `/${l}`), "x-default": SITE_URL + "/" } } },
-    ...["/pricing", "/widget", "/disclaimer", "/ranking-methodology", "/selection-methodology", "/how-we-calculate", "/terms", "/privacy", "/cookies", "/legal-notice", "/about"].map((p) => ({ url: SITE_URL + p, changeFrequency: "monthly" as const, priority: 0.3 })),
+    ...["/pricing", "/widget", "/disclaimer", "/ranking-methodology", "/selection-methodology", "/how-we-calculate", "/terms", "/privacy", "/cookies", "/legal-notice", "/about"].map((p) => ({ url: SITE_URL + p, lastModified: staticLastmod(p), changeFrequency: "monthly" as const, priority: 0.3 })),
   ];
   // English Knowledge Center.
   out.push({ url: SITE_URL + enPath(), changeFrequency: "weekly", priority: 0.7, alternates: { languages: { ...langs((x) => pathOf(x, "knowledge")), en: SITE_URL + enPath() } } });
@@ -58,25 +59,35 @@ async function build(): Promise<MetadataRoute.Sitemap> {
     const c = pages.find((p) => p.def.id === d.id);
     if (c && indexable(c, source)) out.push({ url: SITE_URL + enBondsPath(enText(d).slug), lastModified: asOf ?? undefined, changeFrequency: "daily", priority: 0.8 });
   }
-  for (const g of EN_GUIDES) out.push({ url: SITE_URL + enPath(g.slug), ...((g.updated ?? g.published) ? { lastModified: g.updated ?? g.published } : {}), changeFrequency: "monthly", priority: 0.7 });
+  // A guide's language versions, plus its English one on /knowledge: the same set the page's own <head> names.
+  const versions = (group: string | null): Record<string, string> => {
+    if (!group) return {};
+    const en = enGuideByGroup(group);
+    const own = guides.filter((x) => x.translationGroup === group && !x.noindex);
+    return {
+      ...Object.fromEntries(own.map((x) => [LOCALE[x.locale].hreflang, SITE_URL + pathOf(x.locale, "guides", x.slug)])),
+      ...(en ? { en: SITE_URL + enPath(en.slug), "x-default": SITE_URL + enPath(en.slug) } : {}),
+    };
+  };
+  const linked = (languages: Record<string, string>) => (Object.keys(languages).filter((k) => k !== "x-default").length > 1 ? { alternates: { languages } } : {});
+  for (const g of EN_GUIDES) out.push({ url: SITE_URL + enPath(g.slug), ...((g.updated ?? g.published) ? { lastModified: g.updated ?? g.published } : {}), changeFrequency: "monthly", priority: 0.7, ...linked(versions(g.group)) });
   for (const l of LOCALES) {
-    out.push({ url: `${SITE_URL}/${l}`, changeFrequency: "daily", priority: 1, alternates: { languages: { en: SITE_URL + "/", ...langs((x) => `/${x}`), "x-default": SITE_URL + "/" } } });
+    out.push({ url: `${SITE_URL}/${l}`, lastModified: asOf ?? undefined, changeFrequency: "daily", priority: 1, alternates: { languages: { en: SITE_URL + "/", ...langs((x) => `/${x}`), "x-default": SITE_URL + "/" } } });
     for (const s of ["knowledge", "guides", "bonds", "tools", "method", "team"] as Section[]) {
-      out.push({ url: SITE_URL + pathOf(l, s), changeFrequency: s === "bonds" ? "daily" : "weekly", priority: 0.7, alternates: { languages: langs((x) => pathOf(x, s)) } });
+      out.push({ url: SITE_URL + pathOf(l, s), changeFrequency: s === "bonds" ? "daily" : "weekly", priority: 0.7, alternates: { languages: { ...langs((x) => pathOf(x, s)), ...(s === "knowledge" ? { en: SITE_URL + enPath() } : {}) } } });
     }
-    out.push({ url: SITE_URL + pathOf(l, "tools", CALCULATORS[l].slug), changeFrequency: "monthly", priority: 0.8, alternates: { languages: langs((x) => pathOf(x, "tools", CALCULATORS[x].slug)) } });
+    out.push({ url: SITE_URL + pathOf(l, "tools", CALCULATORS[l].slug), changeFrequency: "monthly", priority: 0.8, alternates: { languages: { ...langs((x) => pathOf(x, "tools", CALCULATORS[x].slug)), en: SITE_URL + enPath(CALCULATOR_EN.slug) } } });
     for (const c of pages.filter((p) => indexable(p, source))) {
       out.push({ url: SITE_URL + pathOf(l, "bonds", c.def.text[l].slug), lastModified: asOf ?? undefined, changeFrequency: "daily", priority: 0.8, alternates: { languages: langs((x) => pathOf(x, "bonds", c.def.text[x].slug)) } });
     }
   }
   for (const g of guides.filter((x) => !x.noindex && !x.canonicalUrl)) {
-    const sib = guides.filter((x) => g.translationGroup && x.translationGroup === g.translationGroup && !x.noindex);
     out.push({
       url: SITE_URL + pathOf(g.locale, "guides", g.slug),
       lastModified: g.reviewedAt ?? g.updatedAt,
       changeFrequency: "monthly",
       priority: 0.8,
-      ...(sib.length > 1 ? { alternates: { languages: Object.fromEntries(sib.map((x) => [LOCALE[x.locale].hreflang, SITE_URL + pathOf(x.locale, "guides", x.slug)])) } } : {}),
+      ...linked(versions(g.translationGroup)),
     });
   }
   // Broker fee pages (built and published per market from Admin -> Brokers).
