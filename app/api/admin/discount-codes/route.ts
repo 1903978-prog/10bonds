@@ -4,6 +4,7 @@ import { createTrialCodes, findUserById, listDiscountCodes, markDiscountUsed, sa
 import { makeCode } from "@/lib/codes";
 import { currentUser } from "@/lib/currentUser";
 import { stripe, stripeConfigured, stripeMode } from "@/lib/stripe";
+import { newCustomerRequest } from "@/lib/stripeCustomer";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
   try {
     let customer = user?.stripeCustomerId ?? null;
     if (user && !customer) {
-      customer = (await stripe("POST", "/customers", { email: user.email, metadata: { user_id: user.id, app: "10bonds" } })).id as string;
+      customer = (await stripe(...newCustomerRequest(user))).id as string;
       await setStripeCustomer(user.id, customer);
     }
     const coupon = await stripe("POST", "/coupons", {
