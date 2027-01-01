@@ -108,11 +108,11 @@ async function reevaluateAll(s: Sql) {
     if (r.validated) continue;
     if (!r.facts) {
       await s`update app.bond_credit_analysis set publish_ir = false, publish_br = false, publication_status = 'insufficient_evidence',
-        gate = ${s.json({ ir: { kind: "IR", allowed: false, reasons: ["No research facts are stored for this rating (it was not produced by the evidence pipeline)."], gateVersion: GATE_VERSION }, br: { kind: "BR", allowed: false, reasons: ["No research facts are stored for this rating."], gateVersion: GATE_VERSION }, state: "insufficient_evidence", evaluatedAt: new Date().toISOString() } as never)} where isin = ${r.isin}`;
+        gate = ${s.json({ ir: { kind: "IR", allowed: false, reasons: ["No research facts are stored for this rating (it was not produced by the evidence pipeline)."], gateVersion: GATE_VERSION }, br: { kind: "BR", allowed: false, reasons: ["No research facts are stored for this rating."], gateVersion: GATE_VERSION }, state: "insufficient_evidence", evaluatedAt: new Date().toISOString() } as never)} where isin = ${r.isin} and human_validated_at is null`;
       continue;
     }
     const g = evaluate(r.facts);
-    await s`update app.bond_credit_analysis set gate = ${s.json(gateJson(g) as never)}, publication_status = ${g.state}, publish_ir = ${g.publishIr}, publish_br = ${g.publishBr} where isin = ${r.isin}`;
+    await s`update app.bond_credit_analysis set gate = ${s.json(gateJson(g) as never)}, publication_status = ${g.state}, publish_ir = ${g.publishIr}, publish_br = ${g.publishBr} where isin = ${r.isin} and human_validated_at is null`;
   }
 }
 
@@ -474,14 +474,18 @@ export async function heartbeat(workerId: string, isin: string, stage: string): 
 export async function failJob(workerId: string, isin: string, error: string, usage: { model?: string; ms?: number } = {}): Promise<boolean> {
   wakeIdleWorker();
   const s = await sql();
-  const [j] = await s<{ attempts: number }[]>`select attempts from app.credit_research_jobs where isin = ${isin} and status = 'processing' and claimed_by = ${workerId}`;
-  if (!j) return false;
-  const backoffMin = Math.min(720, 5 * 2 ** (j.attempts - 1));
-  await s`update app.credit_research_jobs set status = case when attempts >= ${MAX_ATTEMPTS} then 'failed' else 'queued' end, last_error = ${clean(error, 500)},
-    next_attempt_at = now() + ${backoffMin} * interval '1 minute', claimed_by = null, lease_until = null, updated_at = now() where isin = ${isin}`;
-  wakeIdleWorker();
-  await s`insert into app.credit_research_runs (isin, worker_id, ok, model, ms, error) values (${isin}, ${workerId}, false, ${clean(usage.model, 80)}, ${usage.ms ?? null}, ${clean(error, 500)})`;
-  return true;
+  // The row is locked until both writes are in, so a lease handed to another worker meanwhile is never overwritten.
+  const done = await s.begin(async (tx) => {
+    const [j] = await tx<{ attempts: number }[]>`select attempts from app.credit_research_jobs where isin = ${isin} and status = 'processing' and claimed_by = ${workerId} for update`;
+    if (!j) return false;
+    const backoffMin = Math.min(720, 5 * 2 ** (j.attempts - 1));
+    await tx`update app.credit_research_jobs set status = case when attempts >= ${MAX_ATTEMPTS} then 'failed' else 'queued' end, last_error = ${clean(error, 500)},
+      next_attempt_at = now() + ${backoffMin} * interval '1 minute', claimed_by = null, lease_until = null, updated_at = now() where isin = ${isin}`;
+    await tx`insert into app.credit_research_runs (isin, worker_id, ok, model, ms, error) values (${isin}, ${workerId}, false, ${clean(usage.model, 80)}, ${usage.ms ?? null}, ${clean(error, 500)})`;
+    return true;
+  });
+  if (done) wakeIdleWorker();
+  return done;
 }
 
 export type CompleteResult = { ok: true; duplicate: boolean; ir: [number, number]; br: [number, number]; status: string } | { ok: false; error: string; code: number };

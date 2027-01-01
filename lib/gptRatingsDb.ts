@@ -198,10 +198,14 @@ export async function saveBondsRun(r: { isin: string; provider: string; model: s
   if (!ISIN.test(r.isin)) return;
   const s = await sql();
   const ok = !!r.parsed && !!(r.cells.ir || r.cells.br || r.cells.riskPay);
-  await s`insert into app.bond_runs (isin, provider, model, skill_version, grounded, raw, parsed, parsed_ok) values (${r.isin}, ${r.provider}, ${r.model.slice(0, 80)}, ${r.skillVersion}, ${r.grounded}, ${r.raw.slice(0, 200000)}, ${r.parsed ? s.json(r.parsed as never) : null}, ${ok})`;
-  if (!ok) return;
-  const row = { isin: r.isin, rating: r.cells.br, issuer_rating: r.cells.ir, risk_pay: r.cells.riskPay, basis: "$bonds skill (provisional)", full_answer: r.raw.slice(0, 200000), model: r.model.slice(0, 80), prompt_version: r.skillVersion.slice(0, 20) };
-  await s`
-    insert into app.gpt_ratings ${s(row, "isin", "rating", "issuer_rating", "risk_pay", "basis", "full_answer", "model", "prompt_version")}
-    on conflict (isin) do update set rating = coalesce(excluded.rating, app.gpt_ratings.rating), issuer_rating = coalesce(excluded.issuer_rating, app.gpt_ratings.issuer_rating), risk_pay = coalesce(excluded.risk_pay, app.gpt_ratings.risk_pay), full_answer = excluded.full_answer, detail = null, basis = excluded.basis, model = excluded.model, prompt_version = excluded.prompt_version, pasted_at = now()`;
+  // The run history and the table cells are saved together.
+  await s.begin(async (t) => {
+    const tx = t as unknown as typeof s;
+    await tx`insert into app.bond_runs (isin, provider, model, skill_version, grounded, raw, parsed, parsed_ok) values (${r.isin}, ${r.provider}, ${r.model.slice(0, 80)}, ${r.skillVersion}, ${r.grounded}, ${r.raw.slice(0, 200000)}, ${r.parsed ? s.json(r.parsed as never) : null}, ${ok})`;
+    if (!ok) return;
+    const row = { isin: r.isin, rating: r.cells.br, issuer_rating: r.cells.ir, risk_pay: r.cells.riskPay, basis: "$bonds skill (provisional)", full_answer: r.raw.slice(0, 200000), model: r.model.slice(0, 80), prompt_version: r.skillVersion.slice(0, 20) };
+    await tx`
+      insert into app.gpt_ratings ${tx(row, "isin", "rating", "issuer_rating", "risk_pay", "basis", "full_answer", "model", "prompt_version")}
+      on conflict (isin) do update set rating = coalesce(excluded.rating, app.gpt_ratings.rating), issuer_rating = coalesce(excluded.issuer_rating, app.gpt_ratings.issuer_rating), risk_pay = coalesce(excluded.risk_pay, app.gpt_ratings.risk_pay), full_answer = excluded.full_answer, detail = null, basis = excluded.basis, model = excluded.model, prompt_version = excluded.prompt_version, pasted_at = now()`;
+  });
 }
