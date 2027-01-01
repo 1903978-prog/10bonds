@@ -16,10 +16,9 @@ async function worker() {
 }
 
 describe("credit worker helpers", () => {
-  it("uses only qwen3:8b and never an embedding model", async () => {
+  it("uses only qwen3:8b", async () => {
     const w: any = await worker();
     expect(w.ONLY_MODEL).toBe("qwen3:8b");
-    expect(await w.embedAvailable()).toBe(false);
   });
   it("cleans a model reply into JSON", async () => {
     const w = await worker();
@@ -135,14 +134,5 @@ describe("shared memory, liquidity ratios and final-terms seniority (worker)", (
     await kbPull("LEI1", b, call);                                                                   // pulling again adds nothing twice
     expect(b.financials.LEI1.records).toHaveLength(1);
     expect(await kbPull("LEI1", b, async () => null)).toBe(false);                                   // website down: the local copy stays usable
-  });
-  it("BGE-M3 retrieval picks the passage closest to the question, and is off when the model is not installed", async () => {
-    const { semanticPick } = (await worker()) as unknown as Record<string, (...a: never[]) => unknown> & Record<string, any>;
-    expect(await semanticPick([{ url: "u", method: "html", text: "x".repeat(5000) }], 1400, null, false)).toBeNull();
-    const vec = (t: string) => (/CET1|capital|ratio|rank|guarantee|rating|EBITDA|refinanc|proceedings/i.test(t) ? [1, 0] : [0, 1]);
-    const call = async (ts: string[]) => ts.map(vec);
-    const text = "Weather in the region. ".repeat(40).slice(0, 700) + "The CET1 capital ratio was 16.1% at 30 June 2026. " + "Canteen menu. ".repeat(80);
-    const pick = await semanticPick([{ url: "u", method: "html", text }], 700, call, true);
-    expect(pick?.get("u")).toContain("CET1 capital ratio was 16.1%");
   });
 });

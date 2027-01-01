@@ -19,9 +19,8 @@ const TOKEN = process.env.WORKER_TOKEN ?? "";
 const OLLAMA = (process.env.OLLAMA_URL ?? "http://127.0.0.1:11434").replace(/\/$/, "");
 // Standing rule (Livio, 04 Nov 2026): the Lenovo uses ONLY qwen3:8b. No other model is ever requested, loaded or warmed up (OLLAMA_MODEL is ignored).
 export const ONLY_MODEL = "qwen3:8b";
-const MODEL = ONLY_MODEL;
 const ID = process.env.WORKER_ID ?? `worker-${hostname().replace(/[^A-Za-z0-9._-]/g, "")}`.slice(0, 60);
-export const WORKER_VERSION = "2026-12-31.1";
+export const WORKER_VERSION = "2027-01-01.1";
 let NET_DIAG = null;
 const IDLE_MS = Number(process.env.IDLE_SECONDS ?? 60) * 1000;
 const MAX_DOCS = Number(process.env.MAX_DOCS ?? 6);
@@ -117,7 +116,7 @@ export async function completeWithRetry(send, tries = 4, wait = sleep) {
 }
 
 async function api(path, body) {
-  const r = await fetch(`${SITE}/api/credit-worker/${path}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` }, body: JSON.stringify({ workerId: ID, model: MODEL, host: hostname(), ...body }), signal: AbortSignal.timeout(30_000) });
+  const r = await fetch(`${SITE}/api/credit-worker/${path}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` }, body: JSON.stringify({ workerId: ID, model: ONLY_MODEL, host: hostname(), ...body }), signal: AbortSignal.timeout(30_000) });
   const j = await r.json().catch(() => ({}));
   return { status: r.status, ...j };
 }
@@ -530,55 +529,16 @@ const SCHEMA = { type: "object", required: ["issuerType", "seniority", "agencyRa
   risks: { type: "array", items: { type: "object", required: ["key", "color", "explanation", "evidence"], properties: { key: { enum: RISKS }, color: { enum: COLORS }, explanation: { type: "string" }, evidence: { type: "array", items: { type: "string" } } } } },
   conflicts: { type: "array", items: { type: "string" } } } };
 
-// ---- Optional semantic retrieval with BGE-M3 (only when the model is installed in Ollama; nothing is downloaded by the worker). It only chooses WHICH passages the model reads;
-// every figure still needs a quoted sentence found by the fixed rules, so it cannot invent a number. Embeddings are cached on disk by passage hash. ----
-const EMBED_MODEL = process.env.EMBED_MODEL ?? "bge-m3";
-const EMBED_FILE = join(DATA_DIR, "embeddings.json");
-let embedState = null; let EMB = null;
-export const embedStats = { used: false, chunks: 0, fromCache: 0 };
-export async function embedAvailable() {
-  return false; // embeddings would load a second model: keyword retrieval only (standing rule: qwen3:8b only)
-  if (embedState !== null) return embedState;
-  try { const t = await fetch(`${OLLAMA}/api/tags`, { signal: AbortSignal.timeout(5000) }).then((r) => r.json()); embedState = (t.models ?? []).some((m) => m.name.split(":")[0] === EMBED_MODEL); } catch { embedState = false; }
-  return embedState;
-}
-export const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return x && y ? d / Math.sqrt(x * y) : 0; };
-async function embedTexts(texts, call = null) {
-  if (call) return call(texts);
-  const r = await fetch(`${OLLAMA}/api/embed`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: EMBED_MODEL, input: texts }), signal: AbortSignal.timeout(120_000) });
-  if (!r.ok) throw new Error(`embed HTTP ${r.status}`);
-  return (await r.json()).embeddings;
-}
-async function loadEmb() { if (EMB) return; try { EMB = JSON.parse(await readFile(EMBED_FILE, "utf8")); } catch { EMB = {}; } }
-async function saveEmb() { try { const keys = Object.keys(EMB); if (keys.length > 1200) for (const k of keys.slice(0, keys.length - 1200)) delete EMB[k]; await mkdir(DATA_DIR, { recursive: true }); await writeFile(EMBED_FILE, JSON.stringify(EMB)); } catch { /* cache only */ } }
-const QUERIES = ["Common Equity Tier 1 capital ratio CET1", "liquidity coverage ratio LCR and net stable funding ratio NSFR", "non-performing exposures ratio NPE", "total capital ratio, return on equity, cost income ratio, profit before tax",
-  "ranking of the notes: senior preferred, senior non-preferred, subordinated", "guarantee of the notes", "credit ratings Moody's S&P Fitch", "net debt to EBITDA leverage and interest cover", "refinancing, liquidity and maturity profile", "legal proceedings, investigation, sanctions"];
-/** For each document, the passages (about 700 characters) closest in meaning to what is still to be found, as text in reading order. Returns null when BGE-M3 is not installed or fails. */
-export async function semanticPick(docs, budgetPerDoc, call = null, avail = null) {
-  if (!(avail ?? await embedAvailable()) ) return null;
-  try {
-    await loadEmb();
-    const crypto = await import("node:crypto");
-    const key = (t) => crypto.createHash("sha1").update(t).digest("hex");
-    const qv = await embedTexts(QUERIES, call);
-    const out = new Map();
-    for (const d of docs) {
-      if (d.method === "api" || d.text.length <= budgetPerDoc) continue;
-      const chunks = []; for (let i = 0; i < d.text.length && chunks.length < 400; i += 700) chunks.push({ i, t: d.text.slice(i, i + 700) });
-      const need = chunks.filter((c) => !EMB[key(c.t)]);
-      embedStats.fromCache += chunks.length - need.length;
-      for (let b = 0; b < need.length; b += 24) { const vs = await embedTexts(need.slice(b, b + 24).map((c) => c.t), call); need.slice(b, b + 24).forEach((c, j) => { EMB[key(c.t)] = vs[j].map((x) => Math.round(x * 1e4) / 1e4); }); }
-      embedStats.chunks += need.length;
-      const scored = chunks.map((c) => ({ ...c, sc: Math.max(...qv.map((q) => cosine(q, EMB[key(c.t)]))) })).sort((x, y) => y.sc - x.sc).slice(0, Math.max(1, Math.floor(budgetPerDoc / 700)));
-      out.set(d.url, scored.sort((x, y) => x.i - y.i).map((c) => c.t).join(" … "));
-    }
-    embedStats.used = true; await saveEmb();
-    return out;
-  } catch (e) { log("semantic retrieval failed, using keyword retrieval:", e.message); return null; }
+// Every model request is built here: the one allowed model, always with keep_alive. Nothing else may load a model on the Lenovo.
+export const KEEP_ALIVE = "30m";
+export function chatBody({ format, messages, think }) {
+  const body = { model: ONLY_MODEL, stream: true, format, keep_alive: KEEP_ALIVE, options: { temperature: 0, num_ctx: CTX, num_predict: NUM_PREDICT }, messages };
+  if (think !== undefined) body.think = think;
+  return body;
 }
 
 export async function extract(job, docs) {
-  const body = docs.map((d, i) => `### SOURCE ${i + 1}: ${d.url}\n${job.semantic?.get(d.url) ?? relevantText(d.text, Math.floor((CTX * 2.5) / Math.max(1, docs.length)))}`).join("\n\n");
+  const body = docs.map((d, i) => `### SOURCE ${i + 1}: ${d.url}\n${relevantText(d.text, Math.floor((CTX * 2.5) / Math.max(1, docs.length)))}`).join("\n\n");
   const prompt = `You extract credit facts for ONE bond. Use ONLY the sources below; never use memory or guess. If a fact is not stated, use null / "unknown" / GREY.\n` +
     `Bond: ${JSON.stringify({ isin: job.isin, ...job.known })}\n` +
     `Rules: seniority is the BOND's own ranking (senior_non_preferred, tier2, at1 are NOT senior_preferred), set "unknown" unless the sources state it. agencyRatings: only ratings written in the sources; scope "issuer" for issuer ratings, "instrument" for a single bond/class rating. ` +
@@ -590,9 +550,8 @@ export async function extract(job, docs) {
   let lastErr = "";
   for (const [n, a] of attempts.entries()) {
     const ask = (withThink) => {
-      const body = { model: MODEL, stream: true, format: a.format, keep_alive: "30m", options: { temperature: 0, num_ctx: CTX, num_predict: NUM_PREDICT },
-        messages: [{ role: "system", content: "Return only JSON, no explanation." + (n ? ` Required keys: ${Object.keys(SCHEMA.properties).join(", ")}.` : "") }, { role: "user", content: prompt }] };
-      if (withThink) body.think = THINK;
+      const body = chatBody({ format: a.format, think: withThink ? THINK : undefined,
+        messages: [{ role: "system", content: "Return only JSON, no explanation." + (n ? ` Required keys: ${Object.keys(SCHEMA.properties).join(", ")}.` : "") }, { role: "user", content: prompt }] });
       return ollamaChat(body, Number(process.env.INFERENCE_TIMEOUT_S ?? 1800) * 1000);
     };
     let r = await ask(true);
@@ -600,7 +559,7 @@ export async function extract(job, docs) {
     if (r.status !== 200) { lastErr = `ollama ${r.status}: ${r.raw.slice(0, 200)}`; log(lastErr); continue; }
     const j = r.last;
     const parsed = parseJsonReply(r.content);
-    log(`ollama ${MODEL} ${Math.round((Date.now() - t0) / 1000)}s, in ${j.prompt_eval_count ?? "?"} out ${j.eval_count ?? "?"} tokens, ${parsed ? "valid JSON" : "NOT valid JSON"}`);
+    log(`ollama ${ONLY_MODEL} ${Math.round((Date.now() - t0) / 1000)}s, in ${j.prompt_eval_count ?? "?"} out ${j.eval_count ?? "?"} tokens, ${parsed ? "valid JSON" : "NOT valid JSON"}`);
     if (parsed) return { result: parsed, ms: Date.now() - t0, tokensIn: j.prompt_eval_count ?? 0, tokensOut: j.eval_count ?? 0 };
     lastErr = `model did not return JSON (${r.content.slice(0, 160).replace(/\s+/g, " ")}${j.done_reason === "length" ? " ... cut at the length limit" : ""})`;
   }
@@ -723,7 +682,7 @@ function summaryBlock(job, docs, figures, conflicts, x, res) {
     `   shared memory: ${kbWarned ? "website database not available (local file used)" : "website database in use"}`,
     `2 access:     ${stats.fetchOk} fetched, ${blocked.length ? `refused: ${blocked.join(", ")}` : "none refused"}${Object.keys(stats.failedHosts).length ? `, unreachable: ${Object.keys(stats.failedHosts).join(", ")}` : ""}`,
     `3 parsing:    ${stats.pdfParsed} PDF parsed, ${stats.pdfFailed} failed`,
-    `4 extraction: ${figures.length} figure(s) found${x ? `, model ${Math.round((x.ms ?? 0) / 1000)} s` : ", model not used"}; retrieval: ${embedStats.used ? `BGE-M3 (${embedStats.chunks} passages embedded, ${embedStats.fromCache} from cache)` : embedState === false ? "keywords (BGE-M3 not used: only qwen3:8b is allowed)" : "keywords"}`,
+    `4 extraction: ${figures.length} figure(s) found${x ? `, model ${Math.round((x.ms ?? 0) / 1000)} s` : ", model not used"}; retrieval: keywords`,
     `5 verification: ${verified.length} with quote + source (${figures.filter((f) => f.cached).length} from earlier jobs); missing mandatory: ${missing.join(", ") || "none"}; conflicts: ${conflicts.length ? conflicts.join(" | ") : "none"}`,
     ...figures.map((f) => `   ${f.parameter} = ${f.value} ${f.unit} · ${f.period ?? "period unknown"} · ${f.url.slice(0, 90)}${f.page ? ` p.${f.page}` : ""}${f.cached ? " (cached)" : ""}`),
     `6 scoring/publication: ${res ? `IR ${res.ir ?? "?"} · BR ${res.br ?? "?"} · ${res.status}` : "not reached"}`,
@@ -731,7 +690,7 @@ function summaryBlock(job, docs, figures, conflicts, x, res) {
 }
 
 async function work(job) {
-  resetStats(); embedStats.used = false; embedStats.chunks = 0; embedStats.fromCache = 0; await loadKB();
+  resetStats(); await loadKB();
   const ikey0 = issuerKey(job); const pulled = await kbPull(ikey0); if (pulled) await saveKB();
   let stage = "collecting";
   const t0 = Date.now(); const tm = {};                                   // step times, written to the local log only (31 Dec 2026: nothing measured them before)
@@ -768,14 +727,14 @@ async function work(job) {
     if (docs.length) {
       stage = "extracting";
       await api("heartbeat", { isin: job.isin, stage });
-      try { job.semantic = await semanticPick(docs, Math.floor((CTX * 2.5) / Math.max(1, docs.length))); x = await extract(job, docs); } catch (e) { problem = `extraction failed: ${e.message}`; log(job.isin, problem); }
+      try { x = await extract(job, docs); } catch (e) { problem = `extraction failed: ${e.message}`; log(job.isin, problem); }
     }
     tm.extractMs = Date.now() - t0 - tm.collectMs - tm.figuresMs;
     // Two tries per bond; after that the site still gets a provisional assessment from the data it already holds (ratings, seniority),
     // marked "review required" with the gap listed, instead of the bond staying empty forever.
     if (!x && (job.attempts ?? 1) < 2) throw new Error(problem);
     const { evidence, metrics, extra } = buildExtra(job, docs, figures, figConflicts);
-    const result0 = x ? { ...x.result, ...extra, metrics: { ...(x.result.metrics ?? {}), ...metrics }, notes: [...(x.result.notes ?? []), ...extra.notes], conflicts: [...(x.result.conflicts ?? []), ...extra.conflicts], evidence, usage: { model: MODEL, ms: x.ms, tokensIn: x.tokensIn, tokensOut: x.tokensOut } } : { ...extra, metrics, notes: [`automatic research incomplete: ${problem}`, ...extra.notes], evidence, usage: { model: MODEL, ms: 0, tokensIn: 0, tokensOut: 0 } };
+    const result0 = x ? { ...x.result, ...extra, metrics: { ...(x.result.metrics ?? {}), ...metrics }, notes: [...(x.result.notes ?? []), ...extra.notes], conflicts: [...(x.result.conflicts ?? []), ...extra.conflicts], evidence, usage: { model: ONLY_MODEL, ms: x.ms, tokensIn: x.tokensIn, tokensOut: x.tokensOut } } : { ...extra, metrics, notes: [`automatic research incomplete: ${problem}`, ...extra.notes], evidence, usage: { model: ONLY_MODEL, ms: 0, tokensIn: 0, tokensOut: 0 } };
     const result = mergeDeterministic(result0, job.det);
     stage = "publishing";
     const res = await completeWithRetry(() => api("complete", { isin: job.isin, result }));
@@ -868,9 +827,7 @@ export async function lenovoCheck() {
   // 2 Ollama, models
   const tags = await fetch(`${OLLAMA}/api/tags`, { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null);
   line(!!tags, "Ollama answers", OLLAMA);
-  line(!!tags?.models?.some((m) => m.name === MODEL), `model ${MODEL} installed`);
-  const emb = await embedAvailable(); info("BGE-M3 retrieval", emb ? "installed - used for choosing passages" : "not used: only qwen3:8b is allowed on the Lenovo; keyword retrieval is used");
-  if (emb) { try { const v = await embedTexts(["capital ratio"]); line(Array.isArray(v?.[0]) && v[0].length > 100, "BGE-M3 embedding works", `${v?.[0]?.length ?? 0} dimensions`); } catch (e) { line(false, "BGE-M3 embedding works", e.message); } }
+  line(!!tags?.models?.some((m) => m.name === ONLY_MODEL), `model ${ONLY_MODEL} installed`);
   // 3 PDF reader
   let pdfOk = false; try { await run("pdftotext", ["-v"], { timeout: 8000 }); pdfOk = true; } catch (e) { pdfOk = e.code !== "ENOENT" && !!e.stderr; }
   if (!pdfOk) { try { await import("pdfjs-dist/legacy/build/pdf.mjs"); pdfOk = true; } catch { /* missing */ } }
@@ -897,12 +854,7 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv
 if (isMain && process.argv.includes("--check")) { const bad = await lenovoCheck(); process.exit(bad ? 2 : 0); }
 if (isMain && process.argv.includes("--selftest")) { const ok = await selftest(); process.exit(ok === LBBW_EXPECTED.length ? 0 : 2); }
 if (isMain) {
-  if (false) {
-    const t = await fetch(`${OLLAMA}/api/tags`).then((r) => r.json()).catch(() => null);
-    console.error(t ? `Set OLLAMA_MODEL to one of: ${t.models.map((m) => m.name).join(", ")}` : `Ollama is not answering at ${OLLAMA}`);
-    process.exit(1);
-  }
-  log(`worker ${ID} v${WORKER_VERSION} -> ${SITE}, model ${MODEL}, ollama ${OLLAMA}`);
+  log(`worker ${ID} v${WORKER_VERSION} -> ${SITE}, model ${ONLY_MODEL}, ollama ${OLLAMA}`);
   // One look at what this computer can reach, sent with every job request, so the admin page shows why a job found no sources.
   NET_DIAG = (await Promise.all(["https://api.gleif.org/api/v1/lei-records?page[size]=1", "https://api.worldbank.org/v2/country/DE?format=json", "https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json", "https://www.lbbw.de/", "https://www.bundesbank.de/"].map(async (u) => {
     try { const r = await fetch(u, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(15_000) }); return `${new URL(u).hostname} ${r.status}`; } catch (e) { return `${new URL(u).hostname} ${e.cause?.code ?? e.message}`; }
