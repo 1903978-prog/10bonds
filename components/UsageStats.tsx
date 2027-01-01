@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { countOpposed, flushNow, getCategories, getConsent, reopenCookieBanner, setCategories, setCountOpposed, track, type Categories } from "@/lib/track";
 import { COOKIE_TEXT, cookieLang, type CookieLang } from "@/lib/cookieText";
+import { urlLang } from "@/lib/urlLang";
 
 function browserZone(): string | null {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? null; } catch { return null; }
@@ -20,6 +21,9 @@ export default function UsageStats() {
   const [opposed, setOpposed] = useState(false);
   const [settings, setSettings] = useState(false); // Details: the purposes and the opt-out; the first view is a short notice
 
+  // The banner follows the language of the page (/it, /fr, /de), not only the menu cookie; pages without a prefix keep the cookie.
+  useEffect(() => { setLang(urlLang(pathname) ?? cookieLang()); }, [pathname]);
+
   useEffect(() => {
     const read = () => {
       const c = getCategories();
@@ -29,7 +33,6 @@ export default function UsageStats() {
       if (c !== null) document.documentElement.removeAttribute("data-cookie");
     };
     read();
-    setLang(cookieLang());
     setOpposed(countOpposed());
     const reopen = () => {
       const c = getCategories();
@@ -105,7 +108,7 @@ export default function UsageStats() {
       data-testid="cookie-banner"
       role="dialog"
       aria-label={t.label}
-      className="fixed inset-x-2 bottom-2 z-40 mx-auto max-h-[85vh] max-w-5xl overflow-y-auto rounded-lg border border-line bg-white px-3 py-2 text-[11.5px] shadow-[0_8px_40px_rgba(0,0,0,0.18)] sm:inset-x-4 sm:bottom-4 sm:px-4 sm:py-3 sm:text-[13px]"
+      className="fixed inset-x-2 bottom-2 z-40 mx-auto max-h-[85vh] [@media(max-width:639px)]:min-h-[99px] max-w-5xl overflow-y-auto rounded-lg border border-line bg-white px-3 py-2 text-[11.5px] shadow-[0_8px_40px_rgba(0,0,0,0.18)] sm:inset-x-4 sm:bottom-4 sm:px-4 sm:py-3 sm:text-[13px]"
     >
       {!settings ? (
         <>

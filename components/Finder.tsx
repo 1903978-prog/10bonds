@@ -31,6 +31,7 @@ import Frontier from "./Frontier";
 import { fmtMin, minForExcel } from "@/lib/fmtMin";
 import type { BondFilter } from "@/lib/bondFilter";
 import { ageDays, isStale } from "@/lib/dataHealth";
+import { STALE_DAYS } from "@/lib/staleRule";
 import { loadMe } from "@/lib/me";
 import ConsentGate from "./ConsentGate";
 import WhyTable from "./WhyTable";
@@ -999,15 +1000,15 @@ export default function Finder({ lang = "en", heading = true }: { lang?: FinderL
 
         <div className="mt-auto pt-2">
           {data?.source === "live" && isStale(data.asOf) ? (
-            <p className="truncate text-[11px] leading-snug text-amber-800" role="status" data-testid="yields-stale">
-              {t.stale(ageDays(data.asOf) ?? 0)}
+            <p className="text-[11px] leading-snug text-amber-800" role="status" data-testid="yields-stale">
+              {t.stale(ageDays(data.asOf) ?? 0, plainDay(data.asOf, lang))}
             </p>
           ) : data?.source === "sample" ? (
             <p className="truncate text-[11px] leading-snug text-amber-800" role="status" data-testid="yields-date">{t.sample}</p>
           ) : (
             <p className="truncate text-[11px] leading-snug text-mute" data-testid="yields-date">
               {/* Same text before and after the data arrives: only the date fills in, the line never wraps differently. */}
-              {t.asOf} {data?.asOf ? plainDate(data.asOf, lang) : "—"}.{dataFacts(data, lang, currency)} <span data-testid="return-warning">{RISK_WARNING[lang]}</span>
+              {t.asOf} {data?.asOf ? plainDate(data.asOf, lang) : "—"}. {t.weekly(STALE_DAYS)}{dataFacts(data, lang, currency)} <span data-testid="return-warning">{RISK_WARNING[lang]}</span>
               {isAdmin && <span className="text-amber-800" data-testid="admin-method-footer"> Methodology {adminM ?? siteM ?? "…"}.</span>}
             </p>
           )}
@@ -1848,7 +1849,12 @@ function PhoneResults({ controls, caption, arrows, title, onClose, data, list, s
       {data?.source === "sample" ? (
         <p className="mt-1.5 h-[13px] shrink-0 truncate text-[10px] leading-[13px] text-amber-800" data-testid="yields-date">{t.sample}</p>
       ) : (
-        <p className="mt-1.5 shrink-0 text-[10px] leading-[13px] text-mute" data-testid="yields-date">{t.asOf} {data?.asOf ? plainDate(data.asOf, lang) : "—"}.{dataFacts(data, lang, currency)} <span data-testid="return-warning">{RISK_WARNING[lang]}</span></p>
+        <>
+        {data?.source === "live" && isStale(data.asOf) && (
+          <p className="mt-1.5 shrink-0 text-[11px] leading-snug text-amber-800" role="status" data-testid="yields-stale">{t.stale(ageDays(data.asOf) ?? 0, plainDay(data.asOf, lang))}</p>
+        )}
+        <p className="mt-1.5 shrink-0 text-[10px] leading-[13px] text-mute" data-testid="yields-date">{t.asOf} {data?.asOf ? plainDate(data.asOf, lang) : "—"}. {t.weekly(STALE_DAYS)}{dataFacts(data, lang, currency)} <span data-testid="return-warning">{RISK_WARNING[lang]}</span></p>
+        </>
       )}
       <p className="mt-1 shrink-0 text-[9px] leading-tight text-mute" data-testid="phone-footer-note">{FOOTER_NOTE[lang]}</p>
     </div>
@@ -1994,6 +2000,16 @@ function dataFacts(data: Response | null, lang: FinderLang, currency: string): s
 }
 
 /** "19 Oct 2026, 06:16" in the page's language, instead of the raw ISO time. */
+/** Date only, for the stale notice: "22 Dec 2026" on English pages. */
+function plainDay(iso: string | null, lang: FinderLang): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  if (lang === "en") return formatDate(d, "Europe/Rome");
+  const loc = { en: "en-GB", it: "it-IT", fr: "fr-FR", de: "de-DE" }[lang] ?? "en-GB";
+  return d.toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Rome" });
+}
+
 function plainDate(iso: string, lang: FinderLang): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

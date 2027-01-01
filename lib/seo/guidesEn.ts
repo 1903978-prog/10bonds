@@ -332,7 +332,7 @@ export const EN_GUIDES: EnGuide[] = [
     seoTitle: "Best bonds 2026: yields, ratings and maturities",
     metaDescription: "How to compare bonds in 2026: yield to maturity, rating, maturity and duration, BTPs and corporate bonds, liquidity, costs and taxation.",
     primaryKeyword: "best bonds 2026",
-    bodyHtml: `<p><strong>Updated: 19 October 2026</strong></p>
+    bodyHtml: `<p><strong>Updated: 19 Oct 2026</strong></p>
 <p>Hunting for the best bonds in 2026 can feel like walking into a vast delicatessen without a shopping list: Italian and European government bonds, corporate bonds, short-dated issues and instruments that will not mature for more than a decade, all on the same counter.</p>
 <p>So how do you compare them without simply picking the shiniest label?</p>
 <p>The trick is to weigh <strong>yield to maturity, credit risk, maturity and purchase price</strong> together, never one at a time. A higher yield, on its own, is not proof of better terms; quite often it is the opposite.</p>

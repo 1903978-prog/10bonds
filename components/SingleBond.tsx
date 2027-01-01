@@ -12,6 +12,7 @@ import { GptRate, BR_HEAD, IR_HEAD } from "./GptRate";
 import { Spread, RiskPayCell } from "./Spread";
 import { downloadXlsx } from "@/lib/xlsx";
 import { fmtMin, minForExcel } from "@/lib/fmtMin";
+import { formatDate } from "@/lib/formatDate";
 import { dominatedLevels, dropDominated } from "@/lib/curveFilter";
 import type { FeatureKey } from "@/lib/features";
 import { Y_MAX } from "@/components/LossChart";
@@ -286,8 +287,8 @@ function BondBox(props: {
         {row(t.coupon, paid ? (bond.coupon === null || bond.coupon === undefined ? "—" : `${bond.coupon}%`) : lock)}
         {row(f.couponType, paid ? couponTypeLabel(lang, bond.couponType) : lock)}
         {row(f.seniority, paid ? seniorityLabel(lang, bond.seniority) : lock)}
-        {row(t.maturity, paid ? bond.maturity ?? "—" : lock)}
-        {row(f.issueDate, paid ? bond.issueDate ?? "–" : lock)}
+        {row(t.maturity, paid ? (bond.maturity ? formatDate(bond.maturity) || bond.maturity : "—") : lock)}
+        {row(f.issueDate, paid ? (bond.issueDate ? formatDate(bond.issueDate) || bond.issueDate : "–") : lock)}
         {row(f.callable, paid ? callableLabel(lang, bond.callable) : lock)}
         {row(t.minInvest, signedIn ? fmtMin(bond.minInvestment, props.currency) : lock)}
         {row(t.country, signedIn ? bond.country || "—" : lock)}

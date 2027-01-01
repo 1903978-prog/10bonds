@@ -32,6 +32,8 @@ import { siteUrlRaw } from "@/lib/config";
 const THEME_INIT = `try{if(localStorage.getItem("tb_theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
 const COOKIE_BAR_SPACE = `try{if(!localStorage.getItem("tb_cookie_consent")&&!localStorage.getItem("tb_consent"))document.documentElement.setAttribute("data-cookie","1")}catch(e){document.documentElement.setAttribute("data-cookie","1")}`;
 
+const SKIP_TEXT = { en: "Skip to content", it: "Vai al contenuto", fr: "Aller au contenu", de: "Zum Inhalt springen" } as const;
+
 const SITE_URL = siteUrlRaw();
 
 export const metadata: Metadata = {
@@ -74,10 +76,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: COOKIE_BAR_SPACE }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: HYDRATION_REPORT }} />
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-lg" data-testid="skip-to-content">{SKIP_TEXT[lang as "en" | "it" | "fr" | "de"] ?? SKIP_TEXT.en}</a>
+        {/* The cookie notice comes before the page in reading and tab order, so its buttons are not the last of 30 stops. It is a fixed bar: nothing moves. */}
+        <UsageStats />
         <header className="sticky top-0 z-20 border-b border-line bg-white">
           <nav className="header-wide mx-auto flex h-14 min-w-0 max-w-6xl items-center justify-between px-4 sm:px-6">
             <Link href="/" aria-label="10BONDS home" className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight"><Logo className="h-11 w-auto" /></Link>
-            <div className="ml-2 flex items-center gap-1.5 text-[13px] text-mute sm:ml-3 sm:gap-5 sm:text-sm">
+            <div className="ml-2 flex items-center gap-1.5 text-[13px] text-mute sm:ml-3 sm:gap-3 sm:text-sm lg:gap-5">
               {admin && <span className="hidden sm:contents"><DropsNavLink /></span>}
               {admin && <Link href="/admin/shortlist" data-testid="nav-shortlist" className="hidden rounded-full bg-yellow-200 px-2 py-0.5 sm:inline-block">Shortlist</Link>}
               {admin && <Link href="/admin/features" data-testid="nav-features" className="hidden rounded-full bg-yellow-200 px-2 py-0.5 sm:inline-block">Plan features</Link>}
@@ -91,7 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <PlansNavLink />
               <MobileMenu />
               {/* Fixed-width slot for the links that load after the page (Retail/Pro switch, Admin, Sign in, profile), so the menu never shifts. */}
-              <div className="flex min-w-[136px] items-center justify-end gap-1.5 sm:min-w-[260px] sm:gap-5">
+              <div className="flex min-w-[136px] items-center justify-end gap-1.5 sm:min-w-[260px] sm:gap-3 lg:gap-5">
                 {/* Language sits right before the account links (profile icon), as the owner asked. */}
                 <ThemeToggle />
                 <LangSwitch />
@@ -102,7 +107,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {/* Searches left today: for signed-in accounts on the finder pages, fixed height so nothing moves. */}
           {hasSession && /^\/((it|fr|de)\/?)?$|^\/isin-search|^\/bond-card/.test(path) && <DailyCounter />}
         </header>
-        <main className="mx-auto max-w-6xl px-4 pb-6 pt-3 sm:px-6 sm:pt-5">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-6 pt-3 focus:outline-none sm:px-6 sm:pt-5">
           <AccountNotices />
           {children}
         </main>
@@ -110,7 +115,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <FooterNote />
           <FooterLegal />
         </footer>
-        <UsageStats />
         <CopyGuard />
         {admin && <GptCalcPopup />}
       </body>
