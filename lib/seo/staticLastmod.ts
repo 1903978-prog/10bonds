@@ -9,7 +9,7 @@ export const STATIC_LASTMOD: Record<string, Entry> = {
   "/widget": { date: "2026-12-19", files: ["app/widget/page.tsx", "lib/seo/widget.ts"], hash: "91a80539dd28f1ec" },
   "/disclaimer": { date: "2026-12-19", files: ["app/disclaimer/page.tsx", "lib/disclaimer.ts"], hash: "919aa486e690b631" },
   "/selection-methodology": { date: "2026-12-31", files: ["app/selection-methodology/page.tsx", "lib/selectionMethod.ts"], hash: "54ac00cb27162421" },
-  "/how-we-calculate": { date: "2026-12-31", files: ["app/how-we-calculate/page.tsx"], hash: "4c4dde56e48b0495" },
+  "/how-we-calculate": { date: "2027-01-01", files: ["app/how-we-calculate/page.tsx"], hash: "ee479b4a87774828" },
   "/terms": { date: "2026-12-31", files: ["app/terms/page.tsx", "components/TermsText.tsx", "lib/terms.ts"], hash: "2f2d674ad522c6f9" },
   "/privacy": { date: "2026-12-30", files: ["app/privacy/page.tsx", "lib/legal.ts"], hash: "b31766e8ba47095d" },
   "/cookies": { date: "2026-12-19", files: ["app/cookies/page.tsx", "lib/legal.ts"], hash: "04031fc45e190e98" },

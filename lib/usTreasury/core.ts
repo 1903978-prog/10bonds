@@ -8,7 +8,6 @@ import { MATURITIES } from "../bundCurve/core";
 
 export const FED_URL = "https://www.federalreserve.gov/data/yield-curve-tables/feds200628.csv";
 export const FED_SOURCE = "Board of Governors of the Federal Reserve System, FEDS 2006-28 (feds200628.csv)";
-export const FED_ATTRIBUTION = "Source: Board of Governors of the Federal Reserve System";
 export const TREASURY_SOURCE = "U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates";
 export const TREASURY_TENORS = [1, 2, 3, 5, 7, 10, 20, 30];
 export const treasuryUrl = (yyyymm: string) => `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=${yyyymm}`;

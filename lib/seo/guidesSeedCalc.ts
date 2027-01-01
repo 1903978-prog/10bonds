@@ -1,4 +1,4 @@
-import type { SeedGuide } from "./guidesSeed";
+import type { SeedGuide } from "./guideTypes";
 
 // The calculator cluster in Italian, French and German (29 Oct 2026): each guide answers one search question, shows its
 // arithmetic and links back to the yield calculator. Written for each market, not translated word for word. Examples

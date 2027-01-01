@@ -1,4 +1,4 @@
-import type { SeedGuide } from "./guidesSeed";
+import type { SeedGuide } from "./guideTypes";
 
 // Second batch of French guides, written for French investors (OAT, Bund, compte-titres, PEA, flat tax) from the
 // Italian and English versions of the same translation groups. No yields, prices or statistics beyond those in the

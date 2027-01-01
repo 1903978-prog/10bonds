@@ -209,9 +209,11 @@ html:has(.report) body { overflow-x: clip; }
 /* Keyboard users always see where they are (WCAG 2.4.7): a clear ring on whatever has focus. */
 :where(a, button, summary, input, select, textarea, [role="button"], [tabindex]):focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
 
-/* Room for the cookie bar from the first paint (see layout.tsx); the bar replaces it with its exact height. */
-html[data-cookie] body { padding-bottom: 96px; }
-@media (max-width: 639px) { html[data-cookie] body { padding-bottom: 112px; } }
+/* Room for the cookie bar from the first paint (see layout.tsx); the bar replaces it with its exact height.
+   The numbers are the measured heights (bar + 16 px), and on phones the bar has a matching minimum height, so the page
+   does not move by 13 px or more when the bar mounts (layout shift on the one-screen landing). */
+html[data-cookie] body { padding-bottom: 78px; }
+@media (max-width: 639px) { html[data-cookie] body { padding-bottom: 115px; } }
 /* Desktop finder fits with no scroll (owner rule): the bar lies over the footer instead of lengthening the page (31-50 px at 1366x768 and 1280x720 on a first visit). */
 @media (min-width: 1024px) and (min-height: 640px) { html body:has(.finder-wide) { padding-bottom: 0 !important; } }
 html.dark .logo-green { fill: #5fbf88; }

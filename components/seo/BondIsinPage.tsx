@@ -11,7 +11,8 @@ import { fmtMin } from "@/lib/fmtMin";
 import { bondRisk } from "@/lib/ratings";
 import { SITE_URL } from "@/lib/seo/crawl";
 import { bondProductLd, bondWebPageLd } from "@/lib/seo/jsonLd";
-import { pathOf } from "@/lib/seo/locales";
+import { ldLanguage, pathOf, T } from "@/lib/seo/locales";
+import { enBondsPath } from "@/lib/seo/comparisonsEn";
 import type { PublicBond } from "@/lib/types";
 import {
   BOND_TEXT, bondDescription, bondLabel, bondPagePath, countryName, fmtCoupon, fmtDay, fmtPct, issuerOf, peerRank, relatedBonds, type BondLang,
@@ -26,7 +27,8 @@ export async function bondByIsin(isin: string): Promise<{ bond: PublicBond; all:
 
 const home = (l: BondLang) => (l === "en" ? "/" : `/${l}`);
 const method = (l: BondLang) => (l === "en" ? "/selection-methodology" : pathOf(l, "method"));
-const bondsHub = (l: BondLang) => (l === "en" ? "/" : pathOf(l, "bonds"));
+// English: the bond comparison hub (it used to be "/", the same address as the Home crumb).
+const bondsHub = (l: BondLang) => (l === "en" ? enBondsPath() : pathOf(l, "bonds"));
 
 /** One bond's public page: ISIN in the title, heading and text; facts for everyone; yield and rank for Plus and up. */
 export default async function BondIsinPage({ l, isin }: { l: BondLang; isin: string }) {
@@ -67,7 +69,7 @@ export default async function BondIsinPage({ l, isin }: { l: BondLang; isin: str
   const card = "rounded-lg border border-line bg-white p-4 sm:p-5";
   return (
     <article className="mx-auto max-w-5xl">
-      <nav aria-label="Breadcrumb" className="mb-3 text-xs text-mute">
+      <nav aria-label={T[l].breadcrumb} className="mb-3 text-xs text-mute">
         <ol className="flex flex-wrap items-center gap-1.5">
           {crumbs.map((c, i) => (
             <li key={c.href} className="flex items-center gap-1.5">
@@ -138,7 +140,7 @@ export default async function BondIsinPage({ l, isin }: { l: BondLang; isin: str
         }}
       />
       <JsonLd data={bondProductLd(b, { name: label, description: bondDescription(l, b), url, issuer, text: { bond: t.bond, maturity: t.maturity, currency: t.currency } })} />
-      <JsonLd data={bondWebPageLd({ name: label, url, inLanguage: l === "en" ? "en" : l, dataDate: asOf })} />
+      <JsonLd data={bondWebPageLd({ name: label, url, inLanguage: ldLanguage(l), dataDate: asOf })} />
     </article>
   );
 }

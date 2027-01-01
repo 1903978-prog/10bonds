@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { OG_IMAGES } from "@/lib/ogImage";
 import { publicLastUpdate } from "@/lib/bonds";
 import { PORTFOLIO_SPEC } from "@/lib/portfolioSpec";
+import { STALE_DAYS } from "@/lib/staleRule";
 import { LOSS_GIVEN_DEFAULT } from "@/lib/expectedLoss";
 import { RISK_WARNING } from "@/lib/riskWarning";
 import { formatDateTime } from "@/lib/formatDate";
@@ -51,7 +52,7 @@ export default async function HowWeCalculate() {
         <dt className="font-medium">Bond prices</dt><dd>Once a week, every Monday (early morning Bangkok time, the night before in Europe).</dd>
         <dt className="font-medium">Lists of 10 bonds</dt><dd>Rebuilt after each weekly price update.</dd>
         <dt className="font-medium">Benchmark curves</dt><dd>Every week, on Monday.</dd>
-        <dt className="font-medium">Stale prices</dt><dd>A bond whose price is more than {PORTFOLIO_SPEC.staleDays} days older than the newest price in our data is left out until it is refreshed. Our bond data is refreshed weekly.</dd>
+        <dt className="font-medium">Stale prices</dt><dd>A bond whose price is more than {PORTFOLIO_SPEC.staleDays} days older than the newest price in our data is left out until it is refreshed. This compares a bond with the newest price in the same copy. Our bond data is one copy, refreshed weekly on Mondays. If the whole copy is more than {STALE_DAYS} days old, nothing is left out for that reason: a notice with the date of the newest yield is shown instead.</dd>
       </dl>
       <p className="mt-6 text-[13px] text-mute">Return figures are gross, before taxes and costs.</p>
     </article>

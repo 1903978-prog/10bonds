@@ -5,7 +5,6 @@ import { cumulativeDefault, bondLossChance } from "./expectedLoss";
 import { cumulativeDefaultV2 } from "./lossModel";
 import { LGD_BY_RANK, rankOf, type Rank } from "./seniority";
 import { UNRATED_NOTCH } from "./ranking";
-import { DEFAULT_RATES } from "./seo/defaultRates";
 import { isSovereignBond } from "./sovereign";
 
 // The auditable expected-loss record of one bond (brief section 7). It states exactly what the optimiser's number is made of,
@@ -84,5 +83,3 @@ export function discountedExpectedLossPct(notch: number, years: number, lgd: num
   }
   return el;
 }
-
-export const KNOWN_NOTCHES = DEFAULT_RATES.length;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Finder from "@/components/Finder";
+import FinderSsr from "@/components/FinderSsr";
 import FinderLazy from "@/components/FinderLazy";
 import { JsonLd } from "@/components/seo/Seo";
 import { ORGANIZATION } from "@/lib/seo/org";
@@ -35,7 +35,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
       <JsonLd data={{ "@context": "https://schema.org", ...ORGANIZATION }} />
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: "10BONDS", url: SITE_URL, inLanguage: "en", publisher: ORGANIZATION }} />
       <IntroGate show={intro}>
-        {intro ? <FinderLazy /> : <Finder />}
+        {intro ? <FinderLazy /> : <FinderSsr />}
       </IntroGate>
     </>
   );

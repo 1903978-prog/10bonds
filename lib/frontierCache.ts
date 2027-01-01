@@ -11,6 +11,7 @@ import { GROUP_TABLE_VERSION } from "./issuerGroups";
 import { CREDIT_POLICY_VERSION } from "./creditOverlay";
 import { loadSavedFrontier, saveFrontier } from "./frontierStore";
 import { runLow } from "./highsSolver";
+import { liveSolveAllowed as liveSolveAllowedCfg } from "./config";
 
 /** "spread" = Methodology with spread rules (what everyone gets); "m1" = Methodology 1 (admin comparison only, lib/stepGap.ts). */
 export type FrontierMethod = "m1" | "spread";
@@ -42,7 +43,7 @@ export const frontierKey = (src: BondSource, f: BondFilter, duration: number, m:
 // The web server never solves the standard lists itself (a solve needs about 340 MB for over a minute, which a small
 // machine cannot spare while serving visitors): they come from the database, saved by the "Precompute portfolio lists"
 // job (scripts/precompute-frontiers.ts sets ALLOW_LIVE_SOLVE=1). Only a customer's own exclusions are solved on the spot.
-const liveSolveAllowed = () => process.env.NODE_ENV !== "production" || process.env.ALLOW_LIVE_SOLVE === "1";
+const liveSolveAllowed = () => liveSolveAllowedCfg();
 // A list that could not be built is not tried again for 20 s, so polling visitors do not make the server retry in a loop.
 const buildFailedAt = new Map<string, number>();
 

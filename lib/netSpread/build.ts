@@ -15,7 +15,6 @@ import type { NsCand, NsRules } from "./solve";
 
 export const NS_METHOD = `spec-${SPEC_VERSION}`;
 export const HORIZON_NAMES = { short: "SHORT", mid: "MEDIUM", long: "LONG" } as const;
-export type HorizonName = (typeof HORIZON_NAMES)[keyof typeof HORIZON_NAMES];
 export const SAMPLE_SIZE = 100;
 export const horizonOfYear = (y: number) => `YEAR${String(y).padStart(2, "0")}`;
 

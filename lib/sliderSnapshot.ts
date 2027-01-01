@@ -384,10 +384,5 @@ export async function jobHistory(limit = 40) {
   const s = await sql();
   return s`select id, snapshot_id, trigger, batch_id, status, attempt, started_at, finished_at, message, log from app.efficient_portfolio_jobs order by id desc limit ${limit}`;
 }
-export async function lastPriceBatch() {
-  const s = await sql();
-  const r = await s`select batch_id, data_as_of, calculated_at from app.efficient_portfolio_snapshots order by id desc limit 1`;
-  return r[0] ?? null;
-}
 
 export type { SnapshotRow };

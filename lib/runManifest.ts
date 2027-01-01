@@ -10,6 +10,7 @@ import { GROUP_TABLE_VERSION } from "./issuerGroups";
 import { SECTOR_TAXONOMY_VERSION } from "./sectors";
 import { SOLVER_OPTIONS, MIP_ABS_GAP } from "./highsSolver";
 import { LIMITS } from "./limits";
+import { runCommit } from "./config";
 
 const sha = (x: unknown) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 16);
 // The data hash covers every bond once; it is remembered per loaded bond list (same list object = same data), so a request does not rehash 10,000+ bonds.
@@ -37,7 +38,7 @@ export function buildManifest(args: {
   const e = activeEngine();
   return {
     computedAt: new Date().toISOString(),
-    commit: process.env.GITHUB_SHA ?? process.env.FLY_IMAGE_REF ?? null,
+    commit: runCommit(),
     data: { source: args.src.source, asOf: args.src.asOf, bonds: args.src.bonds.length, hash: dataHash(args.src) },
     inputs: args.inputs,
     engine: { ...e, signature: engineSignature(), fallback: activeFallback() },
