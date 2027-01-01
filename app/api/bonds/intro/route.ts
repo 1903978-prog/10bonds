@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { publicApiLimited } from "@/lib/publicApiLimit";
 import { currentOutlierSd, loadBondsFor } from "@/lib/bonds";
 import { capsFor } from "@/lib/bestTable";
 import { parseFilter } from "@/lib/bondFilter";
@@ -12,6 +13,8 @@ let memo: { key: string; at: number; body: IntroData } | null = null;
 
 /** The first-visit intro: every bond as a dot, the frontier per horizon and three example top 10s (the top-yield list at risk 5). No search is counted. */
 export async function GET(req: Request) {
+  const limited = publicApiLimited(req, "intro");
+  if (limited) return limited;
   try {
     const f = parseFilter(new URL(req.url).searchParams);
     const [all, ranked, caps] = await Promise.all([loadBondsFor({ currency: f.currency, size: "100k" }), loadBondsFor(f, await currentOutlierSd()), capsFor(f)]);

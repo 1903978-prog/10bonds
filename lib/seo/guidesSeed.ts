@@ -1,8 +1,6 @@
 // First Italian guides. They are added once in "review" status: the owner reads, edits and publishes them from
 // Admin -> SEO. No author credentials are claimed: until a real profile is assigned they show "Redazione 10BONDS".
 
-import type { Topic } from "./comparisons";
-import type { Locale } from "./locales";
 import { SEED_GUIDES_DE } from "./guidesSeedDe";
 import { SEED_GUIDES_FR } from "./guidesSeedFr";
 import { SEED_GUIDES_OWNER } from "./guidesSeedOwner";
@@ -15,20 +13,8 @@ import { EXTRA_IT } from "./guidesExtraIt";
 import { SEED_GUIDES_OWNER_FR } from "./guidesOwnerFr";
 import { SEED_GUIDES_CALC } from "./guidesSeedCalc";
 
-export type SeedGuide = {
-  locale: Locale;
-  topic: Topic; // shared by the language versions of the same guide
-  slug: string;
-  title: string;
-  seoTitle: string;
-  metaDescription: string;
-  primaryKeyword: string;
-  relatedKeywords: string[];
-  relatedSlugs: string[];
-  bodyHtml: string;
-  group?: string; // translation group when it differs from the topic
-  status?: "draft" | "published"; // outline drafts, or the owner's own approved articles; default "review"
-};
+export type { SeedGuide } from "./guideTypes";
+import type { SeedGuide } from "./guideTypes";
 
 const cta = (text: string) => `<p><strong>Prova subito:</strong> <a href="/it">${text}</a>. Due cursori, dieci obbligazioni, nessun impegno.</p>`;
 

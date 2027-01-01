@@ -1,4 +1,5 @@
 import { NOTCH_DOWN_BY_RANK, rankOf } from "./seniority";
+import { NOTCH_OF_LR_RISK, RISK_BY_NOTCH, maxNotchOfRiskIn } from "./riskTable";
 
 // Rating scale, best first. A notch is the position on this scale (AAA = 0).
 const SP_SCALE = [
@@ -38,7 +39,7 @@ export function riskOfLr(lr: number | null | undefined): number | null {
 }
 
 // The notch everything downstream works with (filters, expected loss) for an LR risk level: the middle of its band.
-const NOTCH_OF_LR_RISK = [0, 2, 5, 7, 8, 9, 11, 14, 17, 19];
+// Derived from the one risk table (lib/riskTable.ts), not kept by hand.
 
 /**
  * Rating used for the risk score: the 10bonds.com rating when the bond has one (the owner, 20/10/2026), else the worst
@@ -67,8 +68,7 @@ export const INVESTMENT_GRADE_LAST_NOTCH = 9; // BBB-
 // Risk score shown on the site (1 = lowest risk, 10 = highest). We may not show agency grades, so every
 // rating is turned into this score on the server and only the score leaves it. Notch -> risk:
 // AAA 1; AA+..AA- 2; A+..A- 3; BBB+ 4; BBB 5; BBB- 6; BB+..BB- 7; B+..B- 8; CCC+..CCC- 9; CC, C 10.
-// D (default) and unrated bonds have no risk score and are never shown.
-const RISK_BY_NOTCH = [1, 2, 2, 2, 3, 3, 3, 4, 5, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10];
+// D (default) and unrated bonds have no risk score and are never shown. The table itself lives in lib/riskTable.ts (one source).
 export const RISK_MIN = 1;
 export const RISK_MAX = 10;
 
@@ -99,9 +99,7 @@ export function bondRisk(b: RatedBond): number | null {
 
 /** Weakest notch inside a risk score (used to filter by "highest risk accepted"). */
 export function maxNotchOfRisk(risk: number): number {
-  let last = 0;
-  RISK_BY_NOTCH.forEach((r, n) => { if (r <= risk) last = n; });
-  return last;
+  return maxNotchOfRiskIn(RISK_BY_NOTCH, risk);
 }
 
 /** Average risk of a set, one decimal. */

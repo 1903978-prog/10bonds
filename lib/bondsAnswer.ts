@@ -1,3 +1,4 @@
+import { absurdSearchParam } from "@/lib/searchParamGuard";
 import { NextResponse } from "next/server";
 import { enqueueFromSearch } from "@/lib/creditResearchDb";
 import { allow, clientIp } from "@/lib/rateLimit";
@@ -72,6 +73,8 @@ export async function answer(req: Request, step?: BandStep): Promise<Response> {
   if (!step && !signedIn && !allow(`bonds:${clientIp(req)}`, 600, 60_000))
     return NextResponse.json({ error: "Too many requests. Please wait a moment." }, { status: 429, headers: { "Retry-After": "5" } });
   const url = new URL(req.url);
+  const absurd = absurdSearchParam(url.searchParams);
+  if (absurd) return NextResponse.json({ error: `The value of "${absurd}" is out of range.` }, { status: 400, headers: { "Cache-Control": "no-store" } });
   const duration = clampParam(url.searchParams.get("duration"), LIMITS.duration);
   const ytm = clampParam(url.searchParams.get("ytm"), LIMITS.ytm);
   const risk = Math.round(clampParam(url.searchParams.get("risk"), LIMITS.risk));

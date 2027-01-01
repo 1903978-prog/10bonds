@@ -6,27 +6,18 @@ import { EN_GUIDES } from "./guidesEn";
 import { enPath } from "./knowledgeEn";
 import { isEuMarket, SEO_MARKETS, type SeoMarket } from "./input";
 import { mergeManual, overallScore, round2, type CriterionResult } from "./rubric";
+import { psiKey, storedPsi } from "./psiStore";
 import { recordRefresh } from "./summary";
+import { isProduction } from "../config";
+
+export { storedPsi };
 import {
   ANALYST_NAME, clearStale, getSeoSetting, guideLogCounts, latestManual, listBacklinks, listGuides, listKeywords, listOpportunities, listPeople, saveAssessment, setSeoSetting,
 } from "./store";
 
 const PSI_MAX_AGE_DAYS = 7;
 
-/** The US and UK share the English pages, so they share one PageSpeed run (stored as "en"). */
-const psiKey = (m: SeoMarket) => (isEuMarket(m) ? m : "en");
 const psiPath = (m: SeoMarket) => (isEuMarket(m) ? `/${m}` : enPath());
-
-/** PageSpeed results per language home page. */
-export async function storedPsi(market: SeoMarket): Promise<{ psi: PsiResult | null; error: string | null }> {
-  const raw = await getSeoSetting(`psi_${psiKey(market)}`);
-  const err = await getSeoSetting(`psi_error_${psiKey(market)}`);
-  try {
-    return { psi: raw ? (JSON.parse(raw) as PsiResult) : null, error: err };
-  } catch {
-    return { psi: null, error: err };
-  }
-}
 
 /** Run PageSpeed Insights (mobile) on a language home page and keep the result (20-60 seconds each). */
 export async function refreshPsi(market: SeoMarket): Promise<{ psi: PsiResult | null; error: string | null }> {
@@ -54,7 +45,7 @@ export async function runAssessment(by: string, trigger: string, opts: { psi?: b
     SEO_MARKETS.filter((m) => m !== "uk").map(async (m) => {
       let r = await storedPsi(m);
       const old = !r.psi || Date.now() - Date.parse(r.psi.at) > PSI_MAX_AGE_DAYS * 86_400_000;
-      if (opts.psi || (old && process.env.NODE_ENV === "production" && trigger === "manual")) r = await refreshPsi(m);
+      if (opts.psi || (old && isProduction() && trigger === "manual")) r = await refreshPsi(m);
       psiByMarket[m] = r;
     }),
   );

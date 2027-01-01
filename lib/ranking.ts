@@ -9,7 +9,7 @@ import { isSovereignBond } from "./sovereign";
 
 export const RESULT_COUNT = 10;
 
-// Bonds with no rating are treated as just below investment grade.
+// Safety fallback only. Unrated bonds never reach the ranking: `hasRealRating` (lib/ratings.ts) drops them in `reload` (owner rule 24 Oct 2026: unrated is never shown), so live data cannot use this value (lib/kpiLineage.test.ts asserts it).
 export const UNRATED_NOTCH = 10;
 
 // Portfolio duration window: target ±20% (13 years -> 10.4 to 15.6), widened in half-years if fewer than 10 issuers.
@@ -188,21 +188,6 @@ export function issuerKey(b: Pick<PublicBond, "issuer" | "isin">): string {
     .replace(/\b(s\.?\s?a|ag|se|n\.?v|b\.?v|plc|s\.p\.a|spa|gmbh|ltd|inc|oyj|asa|ab)\b\.?/g, " ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim() || `isin:${b.isin}`;
-}
-
-const START_BAND = 1; // years either side of the target duration (1-bond mode)
-const MAX_BAND = 3;
-
-/** 1-bond mode: bonds within 1 year of the target duration, widened in half-years (up to 3) until `count` different issuers are in. */
-export function durationPool(bonds: PublicBond[], targetDuration: number, count = RESULT_COUNT): { pool: PublicBond[]; band: number } {
-  const usable = bonds.filter((b) => b.grossYtm !== null && b.modifiedDuration !== null);
-  let band = START_BAND;
-  let pool = usable.filter((b) => nearHorizon(b.modifiedDuration!, targetDuration, band));
-  while (distinctIssuers(pool) < count && band < MAX_BAND) {
-    band += 0.5;
-    pool = usable.filter((b) => nearHorizon(b.modifiedDuration!, targetDuration, band));
-  }
-  return { pool, band };
 }
 
 /**

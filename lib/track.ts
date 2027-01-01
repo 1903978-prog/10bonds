@@ -64,9 +64,6 @@ export function reopenCookieBanner() {
 }
 
 /** The id of this browser, only while statistics are allowed. */
-export function consentedVisitorId(): string | null {
-  return getConsent() === "yes" ? visitorId() : null;
-}
 
 function visitorId(): string | null {
   const s = store();

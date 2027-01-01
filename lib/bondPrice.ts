@@ -1,4 +1,4 @@
-// Indicative clean price (per 100 nominal) worked out from the yield, because the daily copy holds yields, not prices.
+// Indicative clean price (per 100 nominal) worked out from the yield, because the bond copy (weekly) holds yields, not prices.
 // Assumes one coupon a year paid on the maturity day's anniversary (the usual case for euro bonds) and actual/365 days.
 
 const DAY = 86_400_000;

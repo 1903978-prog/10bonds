@@ -3,7 +3,6 @@
 // Night window 00:00-08:00 Bangkok = 17:00-01:00 UTC: no automatic path and no inbound webhook touches the database then.
 export const WEEKLY_CRON_UTC = "0 1 * * 1";
 export const BANGKOK_OFFSET_HOURS = 7;
-export const NIGHT_START_HOUR = 0;
 export const NIGHT_END_HOUR = 8;
 
 /** Hour of day (0-23) in Asia/Bangkok. */

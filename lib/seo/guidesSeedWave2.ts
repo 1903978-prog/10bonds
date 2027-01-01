@@ -1,4 +1,4 @@
-import type { SeedGuide } from "./guidesSeed";
+import type { SeedGuide } from "./guideTypes";
 
 // The guides the translation matrix still showed as missing or as outline drafts (19 Oct 2026, the owner asked for every
 // topic in every language): "buy OAT" and "bonds vs deposit" in Italian, French and German. Written for each market

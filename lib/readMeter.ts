@@ -5,6 +5,9 @@
  * Size = an estimate of what came over the wire: the characters of every returned value (Buffers by their byte length).
  * Shown, as numbers and labels only, on /api/health/version (`dbReads`). Off with READ_METER_OFF=1.
  */
+import { readMeterOff } from "./config";
+import { log } from "./logger";
+
 type Entry = { calls: number; rows: number; bytes: number };
 type Ledger = Map<string, Map<string, Entry>>;
 const KEEP_HOURS = 48;
@@ -49,6 +52,21 @@ export function readSummary(top = 10): Array<{ hour: string; mb: number; calls: 
 }
 export function resetReadMeterForTests(): void { ledger.clear(); }
 
+/**
+ * Slow-query warning (01 Jan 2027). SLOW_QUERY_MS is the threshold in milliseconds; unset, empty, 0 or not a number means OFF (no noise by default).
+ * A query that took at least that long logs one warn line with its fixed label (never values) and the duration. Pure: testable without a database.
+ */
+export function slowThresholdMs(env: Record<string, string | undefined> = process.env): number {
+  const n = Number(env.SLOW_QUERY_MS);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+export function noteSlow(source: string, label: string, ms: number, env: Record<string, string | undefined> = process.env): boolean {
+  const limit = slowThresholdMs(env);
+  if (!limit || ms < limit) return false;
+  log.warn("slow_query", { source, label, ms: Math.round(ms), limitMs: limit });
+  return true;
+}
+
 const isTemplate = (a: unknown): a is TemplateStringsArray => Array.isArray(a) && Object.prototype.hasOwnProperty.call(a, "raw");
 /**
  * The client with metering: a tagged-template call returns the same query, wrapped so that ONLY when it is awaited (then) its result is
@@ -56,7 +74,7 @@ const isTemplate = (a: unknown): a is TemplateStringsArray => Array.isArray(a) &
  * (helpers like sql(list), sql.unsafe, sql.begin, properties) passes straight through.
  */
 export function metered<T extends object>(sql: T, source: string): T {
-  if (process.env.READ_METER_OFF === "1") return sql;
+  if (readMeterOff()) return sql;
   return new Proxy(sql, {
     apply(target, thisArg, args) {
       const q = Reflect.apply(target as (...a: unknown[]) => unknown, thisArg, args);
@@ -64,8 +82,10 @@ export function metered<T extends object>(sql: T, source: string): T {
       const label = labelOf(args[0]);
       return new Proxy(q as object, {
         get(t, p) {
-          if (p === "then") return (ok?: (v: unknown) => unknown, bad?: (e: unknown) => unknown) =>
-            (t as Promise<unknown>).then((res) => { try { noteRead(source, label, res); } catch { /* never break a query */ } return ok ? ok(res) : res; }, bad);
+          if (p === "then") return (ok?: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => {
+            const started = Date.now();
+            return (t as Promise<unknown>).then((res) => { try { noteRead(source, label, res); noteSlow(source, label, Date.now() - started); } catch { /* never break a query */ } return ok ? ok(res) : res; }, bad);
+          };
           const v = Reflect.get(t, p, t);
           return typeof v === "function" ? v.bind(t) : v;
         },

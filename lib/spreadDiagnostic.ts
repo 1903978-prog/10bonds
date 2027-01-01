@@ -38,9 +38,3 @@ export function spreadVerdicts(subjects: PublicBond[], universe: PublicBond[]): 
   }
   return out;
 }
-
-export const SPREAD_STATUS_LABEL: Record<SpreadStatus, string> = {
-  adequate: "Adequately compensated",
-  below_hurdle: "Below reference hurdle",
-  insufficient_data: "Insufficient comparison data",
-};

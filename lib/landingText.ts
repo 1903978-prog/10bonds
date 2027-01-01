@@ -9,7 +9,7 @@ const en = {
   // ETF benchmark card (the owner, 24/10/2026): no provider or fund named, no equal-risk claim; caveats live in lib/disclaimer.ts.
   tagline: "Model-based bond portfolios built from the data, from lower risk to higher return on one slider.",
   noData: "not available",
-  fresh: "Prices updated every Monday, last update",
+  fresh: "Bond data copy of",
   cardTitleBench: "Model portfolio vs bond ETF",
   cardTitleBenchShort: "Average Bond ETF vs Model",
   bench: "Bond ETF benchmark",
@@ -90,7 +90,7 @@ const en = {
     same: (r: string, d: string) => `more gross yield per year, at the same risk level (${r}) and similar duration (about ${d} years)`,
     diff: (r1: string, r2: string, d1: string, d2: string) => `gross yield per year, list vs ETF. Risk level ${r1} vs ${r2}, duration ${d1} vs ${d2} years`,
     net: (pp: string) => `${pp} pp after expected credit losses`,
-    fine: "Illustrative, based on the latest data (updated every Monday). Gross yields, before taxes, broker costs and expected credit losses. The ETF benchmark names no provider. Bond lists and ETFs differ in diversification and liquidity. Not a recommendation.",
+    fine: "Illustrative, based on the latest data copy (refreshed weekly, on Mondays). Gross yields, before taxes, broker costs and expected credit losses. The ETF benchmark names no provider. Bond lists and ETFs differ in diversification and liquidity. Not a recommendation.",
   },
   carousel: {
     // Action titles, one per slide (the owner, 24/10/2026): [desktop, phone].
@@ -121,7 +121,7 @@ export type LandingText = typeof en;
 const it: LandingText = {
   tagline: "La matematica al posto delle congetture. Portafogli obbligazionari costruiti sui dati, da meno rischio a più rendimento con un solo cursore.",
   noData: "non disponibile",
-  fresh: "Prezzi aggiornati ogni lunedì, ultimo aggiornamento",
+  fresh: "Copia dei dati obbligazionari del",
   cardTitleBench: "ETF obbligazionario medio e portafoglio del modello",
   cardTitleBenchShort: "ETF obbligazionario medio e modello",
   bench: "Benchmark di ETF obbligazionari",
@@ -198,7 +198,7 @@ const it: LandingText = {
     same: (r, d) => `di rendimento lordo in più all'anno, allo stesso livello di rischio (${r}) e con durata simile (circa ${d} anni)`,
     diff: (r1, r2, d1, d2) => `di rendimento lordo all'anno, lista vs ETF. Livello di rischio ${r1} vs ${r2}, durata ${d1} vs ${d2} anni`,
     net: (pp) => `${pp} pp dopo le perdite attese su crediti`,
-    fine: "A titolo illustrativo, sulla base degli ultimi dati (aggiornati ogni lunedì). Rendimenti lordi, al lordo di imposte, costi di intermediazione e perdite attese su crediti. Il benchmark ETF non cita alcun fornitore. Liste di obbligazioni ed ETF differiscono per diversificazione e liquidità. Non è una raccomandazione.",
+    fine: "A titolo illustrativo, sulla base dell'ultima copia dei dati (aggiornata ogni settimana, il lunedì). Rendimenti lordi, al lordo di imposte, costi di intermediazione e perdite attese su crediti. Il benchmark ETF non cita alcun fornitore. Liste di obbligazioni ed ETF differiscono per diversificazione e liquidità. Non è una raccomandazione.",
   },
   carousel: {
     act: {
@@ -227,7 +227,7 @@ const it: LandingText = {
 const fr: LandingText = {
   tagline: "Les mathématiques plutôt que l'intuition. Des portefeuilles obligataires construits sur les données, de moins de risque à plus de rendement avec un seul curseur.",
   noData: "non disponible",
-  fresh: "Prix mis à jour chaque lundi, dernière mise à jour",
+  fresh: "Copie des données obligataires du",
   cardTitleBench: "ETF obligataire moyen et portefeuille du modèle",
   cardTitleBenchShort: "ETF obligataire moyen et modèle",
   bench: "Référence d'ETF obligataires",
@@ -304,7 +304,7 @@ const fr: LandingText = {
     same: (r, d) => `de rendement brut en plus par an, au même niveau de risque (${r}) et avec une durée similaire (environ ${d} ans)`,
     diff: (r1, r2, d1, d2) => `de rendement brut par an, liste vs ETF. Niveau de risque ${r1} vs ${r2}, durée ${d1} vs ${d2} ans`,
     net: (pp) => `${pp} pp après pertes de crédit attendues`,
-    fine: "À titre illustratif, sur la base des dernières données (mises à jour chaque lundi). Rendements bruts, avant impôts, frais de courtage et pertes de crédit attendues. La référence ETF ne nomme aucun fournisseur. Les listes d'obligations et les ETF diffèrent par la diversification et la liquidité. Ne constitue pas une recommandation.",
+    fine: "À titre illustratif, sur la base de la dernière copie des données (mise à jour chaque semaine, le lundi). Rendements bruts, avant impôts, frais de courtage et pertes de crédit attendues. La référence ETF ne nomme aucun fournisseur. Les listes d'obligations et les ETF diffèrent par la diversification et la liquidité. Ne constitue pas une recommandation.",
   },
   carousel: {
     act: {
@@ -333,7 +333,7 @@ const fr: LandingText = {
 const de: LandingText = {
   tagline: "Mathematik statt Bauchgefühl. Anleihe-Portfolios, aus den Daten aufgebaut, von weniger Risiko bis mehr Rendite mit einem Regler.",
   noData: "nicht verfügbar",
-  fresh: "Kurse jeden Montag aktualisiert, letzte Aktualisierung",
+  fresh: "Kopie der Anleihedaten vom",
   cardTitleBench: "Durchschnittlicher Anleihen-ETF und Modell-Portfolio",
   cardTitleBenchShort: "Anleihen-ETF und Modell",
   bench: "Anleihen-ETF-Benchmark",
@@ -410,7 +410,7 @@ const de: LandingText = {
     same: (r, d) => `mehr Brutto-Rendite pro Jahr, bei gleicher Risikostufe (${r}) und ähnlicher Laufzeit (etwa ${d} Jahre)`,
     diff: (r1, r2, d1, d2) => `Brutto-Rendite pro Jahr, Liste vs ETF. Risikostufe ${r1} vs ${r2}, Laufzeit ${d1} vs ${d2} Jahre`,
     net: (pp) => `${pp} pp nach erwarteten Kreditverlusten`,
-    fine: "Zur Illustration, auf Basis der neuesten Daten (jeden Montag aktualisiert). Brutto-Renditen, vor Steuern, Brokerkosten und erwarteten Kreditverlusten. Der ETF-Vergleichswert nennt keinen Anbieter. Anleihelisten und ETFs unterscheiden sich in Diversifikation und Liquidität. Keine Empfehlung.",
+    fine: "Zur Illustration, auf Basis der neuesten Datenkopie (wöchentlich montags aktualisiert). Brutto-Renditen, vor Steuern, Brokerkosten und erwarteten Kreditverlusten. Der ETF-Vergleichswert nennt keinen Anbieter. Anleihelisten und ETFs unterscheiden sich in Diversifikation und Liquidität. Keine Empfehlung.",
   },
   carousel: {
     act: {

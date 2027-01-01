@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { publicApiLimited } from "@/lib/publicApiLimit";
 import { loadBondsFor } from "@/lib/bonds";
 import { parseFilter } from "@/lib/bondFilter";
 import { currentUser } from "@/lib/currentUser";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 
 /** Admin and plans with "heat_map": the risk heat map (lib/heatMap.ts) for the chosen currency, minimum order and methodology; { unavailable: true } for a methodology not built yet; { pending: true } while it is built in the background. */
 export async function GET(req: Request) {
+  const limited = publicApiLimited(req, "heatmap");
+  if (limited) return limited;
   const user = await currentUser();
   // The admin, and plans with the "heat_map" feature (/admin/features); the others are shown a blurred decoy by the page.
   if (!user?.isAdmin && !(user && (await featuresFor(user)).includes("heat_map"))) return NextResponse.json({ error: "Not found." }, { status: 404 });

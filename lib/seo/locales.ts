@@ -110,3 +110,6 @@ export const T: Record<Locale | "en", Record<string, string>> = {
     langLabel: "Sprache",
   },
 };
+
+/** Language code for JSON-LD `inLanguage`: the same tag as the page's lang attribute (en, it-IT, fr-FR, de-DE). */
+export const ldLanguage = (l: Locale | "en") => (l === "en" ? "en" : LOCALE[l].hreflang);
