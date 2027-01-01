@@ -45,7 +45,9 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "10BONDS",
   },
-  twitter: { card: "summary_large_image", images: ["/og.png"], title: "10BONDS · Model-based bond selection", description: "Model-based bond selection: pick a duration and a desired return, and get 10 euro bonds that match." },
+  // No title or description here: Next.js then copies each page's own Open Graph title and description into the Twitter tags
+  // (a fixed title here was repeated on every page, so shared links all showed the home page text).
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f5f5f7" };

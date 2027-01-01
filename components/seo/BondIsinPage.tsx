@@ -12,6 +12,7 @@ import { bondRisk } from "@/lib/ratings";
 import { SITE_URL } from "@/lib/seo/crawl";
 import { bondProductLd, bondWebPageLd } from "@/lib/seo/jsonLd";
 import { pathOf } from "@/lib/seo/locales";
+import { enBondsPath } from "@/lib/seo/comparisonsEn";
 import type { PublicBond } from "@/lib/types";
 import {
   BOND_TEXT, bondDescription, bondLabel, bondPagePath, countryName, fmtCoupon, fmtDay, fmtPct, issuerOf, peerRank, relatedBonds, type BondLang,
@@ -26,7 +27,8 @@ export async function bondByIsin(isin: string): Promise<{ bond: PublicBond; all:
 
 const home = (l: BondLang) => (l === "en" ? "/" : `/${l}`);
 const method = (l: BondLang) => (l === "en" ? "/selection-methodology" : pathOf(l, "method"));
-const bondsHub = (l: BondLang) => (l === "en" ? "/" : pathOf(l, "bonds"));
+// English: the bond comparison hub (it used to be "/", the same address as the Home crumb).
+const bondsHub = (l: BondLang) => (l === "en" ? enBondsPath() : pathOf(l, "bonds"));
 
 /** One bond's public page: ISIN in the title, heading and text; facts for everyone; yield and rank for Plus and up. */
 export default async function BondIsinPage({ l, isin }: { l: BondLang; isin: string }) {
