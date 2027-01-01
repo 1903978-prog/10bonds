@@ -2,6 +2,9 @@ name: SEO score changes (read-only)
 # Manual: prints which criteria changed between the last two SEO assessments of each market, and the current
 # evidence for the guides dimension. Reads only.
 on: workflow_dispatch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   diff:
     runs-on: ubuntu-24.04
