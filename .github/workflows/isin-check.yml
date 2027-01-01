@@ -8,6 +8,9 @@ on:
         description: "ISINs, one per line or separated by spaces"
         required: true
         default: "FR0000186413"
+concurrency:
+  group: isin-check
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-24.04

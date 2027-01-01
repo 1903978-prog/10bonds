@@ -3,6 +3,9 @@ name: Bands live check
 # 10 rows and both tiles inside 1 s, average risk inside the band. Prints the point x horizon table.
 on:
   workflow_dispatch:
+concurrency:
+  group: bands-live-check
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-24.04

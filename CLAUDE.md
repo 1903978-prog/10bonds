@@ -42,7 +42,7 @@ On the Lenovo use ONLY `qwen3:8b`. Never request, load or warm up `qwen3.5:2b`, 
 
 - No workflow runs on push to `claude/**` or any session branch. Allowed triggers: `schedule`, `workflow_dispatch`, `pull_request` into the shipping branch only (docs-only and `.md`-only PRs skip CI, except `docs/livio-asks.md` release-approval rows, which run `checks` because main requires it; see `ci.yml` `paths`), and `workflow_run` after a successful deploy.
 - Every check has a `concurrency` group with `cancel-in-progress: true` so a newer commit cancels older runs (backups/deploys: `false`).
-- Live / link / tile checks: one scheduled run per night plus one run after a successful deploy; never on every push, never while a deploy is in progress.
+- Live / link / tile checks: one run after each successful deploy (nightly-live-check only) plus the weekly run at the end of the Monday run; the only remaining daily schedule is data-watch.yml; never on every push, never while a deploy is in progress.
 - DEPLOY RULE (10B-0007 / EEN-REL-001, 14 Nov 2026; supersedes the 28 Oct direct-fly instruction for 10BONDS): 10BONDS production releases use the **manual-only** GitHub Deploy to Fly / rollback workflows with the recorded exact-SHA owner GO, fail-closed gate and single-use claim. Never run a direct `fly deploy` to circumvent the gate. No deployment occurs automatically on push or merge to `main`. Do not change release rules in other repositories.
 - A failing check is diagnosed from its logs and fixed at the cause (or removed if redundant). Never re-run a failed workflow just to see if it passes.
 - Failure emails: only a nightly live-check failure on the production site may email Livio (one summary, sent by the app). Branch and PR check failures never email him.

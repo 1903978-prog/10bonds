@@ -1,6 +1,9 @@
 name: Classification coverage
 # Manual: counts how many bonds of the shared bond table carry a country and an industry (columns, fill, top values). Counts only.
 on: workflow_dispatch
+concurrency:
+  group: classification-coverage
+  cancel-in-progress: true
 jobs:
   count:
     runs-on: ubuntu-24.04

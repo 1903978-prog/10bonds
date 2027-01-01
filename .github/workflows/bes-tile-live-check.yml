@@ -2,6 +2,9 @@ name: BES tile live check
 # Manual: opens the live finder as an anonymous visitor, runs a search and prints page status plus the efficiency score tile text. Read-only.
 on:
   workflow_dispatch:
+concurrency:
+  group: bes-tile-live-check
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-24.04

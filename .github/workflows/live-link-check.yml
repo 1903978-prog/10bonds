@@ -8,6 +8,9 @@ on:
         description: "URLs to check, one per line (full https:// links or paths such as /knowledge/german-bund-yield-curve)"
         required: true
         type: string
+concurrency:
+  group: live-link-check
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-24.04
