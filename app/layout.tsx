@@ -18,6 +18,8 @@ import MobileMenu from "@/components/MobileMenu";
 import DropsNavLink from "@/components/DropsNavLink";
 import { currentUser } from "@/lib/currentUser";
 import LangSwitch from "@/components/LangSwitch";
+import HtmlLang from "@/components/HtmlLang";
+import { htmlLang } from "@/lib/htmlLang";
 import ThemeToggle from "@/components/ThemeToggle";
 import UsageStats from "@/components/UsageStats";
 import CopyGuard from "@/components/CopyGuard";
@@ -60,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Pages without a language prefix (/pricing, /login) are drawn in the language chosen in the menu (tb_lang cookie), so lang says the same.
   const jar = await cookies();
   const chosen = jar.get("tb_lang")?.value;
-  const lang = /^\/(it|fr|de)(\/|$)/.exec(path)?.[1] ?? (chosen === "it" || chosen === "fr" || chosen === "de" ? chosen : "en");
+  const lang = htmlLang(path, chosen);
   // Whether a sign-in cookie is present, so the header draws the right links straight away instead of popping them in.
   const hasSession = Boolean(jar.get(SESSION_COOKIE)?.value);
   // Price drops is the admin's only for now (52-week values stay private): drawn on the server, so nothing pops in.
@@ -107,6 +109,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <FooterNote />
           <FooterLegal />
         </footer>
+        <HtmlLang />
         <UsageStats />
         <CopyGuard />
         {admin && <GptCalcPopup />}
