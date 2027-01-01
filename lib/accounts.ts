@@ -5,6 +5,7 @@ import postgres from "postgres";
 import { metered } from "./readMeter";
 import { accountsUrl } from "./pgUrl";
 import type { Tier } from "./types";
+import { ensureConstraints } from "./dbConstraints";
 import { ensureLinks } from "./dbLinks";
 import { makeBuffer, onWindowFlush, onWindowRefresh } from "./idleWindow";
 
@@ -298,6 +299,7 @@ async function setup(sql: ReturnType<typeof postgres>) {
   await purgeUnconfirmed(sql, ADMIN_EMAILS);
   await indexLazyForeignKeys(sql);
   await ensureLinks(sql);
+  await ensureConstraints(sql); // owner-gated, off by default (lib/dbConstraints.ts)
 }
 
 /**
