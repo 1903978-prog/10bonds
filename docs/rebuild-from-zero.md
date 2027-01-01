@@ -2,18 +2,15 @@
 
 Plain-language checklist. Names only, never secret values. Keep the actual values in a password manager.
 
-> **Out of date (30 Dec 2026):** sections 1 and 6 describe the old nightly GitHub/Dropbox backup. Backups now go only to OneDrive
-> (Monday, central lm-op-model backup); `backup.yml` keeps no file. See `docs/OPERATIONS.md` > Backups.
+> Backups go only to OneDrive, folder `CLAUDE WEEKLY B-UP` (owner rule, 29 Dec 2026). Dropbox is discontinued.
 
-## 1. What is backed up (Dropbox folder "App backups / 10bonds")
-Made every night by `.github/workflows/backup.yml` (02:15 UTC), newest 14 of each kept:
-- `10bonds-code-DATE.zip`: all the code as of that night.
-- `10bonds-history-DATE.bundle`: the code with its full history (restore: `git clone 10bonds-history-DATE.bundle 10bonds`).
-- `10bonds-accounts-db-DATE.dump.enc`: the accounts database (schema `app`): users and password hashes, plans, Stripe links, codes,
-  settings (incl. Stripe webhook key), search usage, stats, saved/shortlisted data, SEO history, Gemini results, broker data.
-  It is encrypted. **Without the key it cannot be opened**: keep `BACKUP_KEY` in your password manager. If the secret
-  `BACKUP_KEY` is not set, the key is the value of `ACCOUNTS_DATABASE_URL` (then keep that value safe instead).
-- Older manual files (`10bonds-db-...dump`) can be deleted once the nightly files appear.
+## 1. What is backed up (OneDrive folder `CLAUDE WEEKLY B-UP`)
+- Every Monday the central lm-op-model job backs up the accounts database (schema `app`): users and password hashes, plans,
+  Stripe links, codes, settings, search usage, stats, saved/shortlisted data, SEO history, Gemini results, broker data.
+  Its last validated run is `centralBackup.apps.10bonds` on the lm-op-model status page (`lib/centralBackup.ts`).
+- The file names and format of that copy, and whether it also holds the code, are defined in lm-op-model, not in this
+  repository: check there. The code is also on GitHub.
+- `.github/workflows/backup.yml` is a manual restore test only and keeps no file.
 
 NOT in any backup: secrets, accounts at outside services, the domain, and the bond data (see 4).
 
@@ -28,7 +25,7 @@ NOT in any backup: secrets, accounts at outside services, the domain, and the bo
 | Google Gemini | bond text/ratings helper | free tier |
 | Google Cloud service account | Search Console data | added as user in Search Console |
 | Bing Webmaster, PageSpeed, Perplexity | SEO and AI-citation reports | API keys |
-| Dropbox | backups | app with refresh token (section 5) |
+| OneDrive | backups (folder `CLAUDE WEEKLY B-UP`) | written by the central lm-op-model job, no secret in this repository |
 | Domain `10bonds.com` + DNS | public address | points to Fly |
 | LM op model (separate project) | fills the bond data | see 4 |
 
@@ -37,8 +34,7 @@ GitHub Actions secrets (repo > Settings > Secrets and variables > Actions):
 `ACCOUNTS_DATABASE_URL`, `DATABASE_URL`, `BACKUP_KEY`, `FLY_API_TOKEN`, `STRIPE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`,
 `GEMINI_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `BING_WEBMASTER_API_KEY`, `PAGESPEED_API_KEY`, `PERPLEXITY_API_KEY`,
 `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`,
-`X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET`,
-`DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REFRESH_TOKEN`.
+`X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET`.
 
 Fly secrets (`fly secrets set NAME=value -a 10bonds`; check the current list with `fly secrets list -a 10bonds`):
 `DATABASE_URL`, `ACCOUNTS_DATABASE_URL`, `SESSION_SECRET` (never change it: everyone is signed out and admin two-factor breaks;
@@ -54,9 +50,11 @@ bond details, price history, USD ratings, coupon frequency) and read `app.refres
 (`docs/handover/refresh-requests.md`). Without it the site starts but shows no or stale bonds. Back up LM op model separately.
 
 ## 5. Restore, in order
-1. **Code**: unzip `10bonds-code-DATE.zip`, or `git clone 10bonds-history-DATE.bundle 10bonds`; push to a new GitHub repo.
+1. **Code**: clone `1903978-prog/10bonds` from GitHub. If GitHub is lost, use a local clone, or an older `10bonds-code-DATE.zip` /
+   `10bonds-history-DATE.bundle` you already hold (`git clone 10bonds-history-DATE.bundle 10bonds`); push to a new GitHub repo.
 2. **Neon**: create a project, run `db/setup.sql` (roles `tenbonds_reader`, `tenbonds_app`, schema `app`).
-3. **Database**: decrypt and restore (use a copy of your link, never the old live database by mistake):
+3. **Database**: get the latest Monday copy from OneDrive `CLAUDE WEEKLY B-UP` and restore it as lm-op-model describes. For an older
+   `10bonds-accounts-db-DATE.dump.enc` file you already hold (use a copy of your link, never the old live database by mistake):
    `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:'<BACKUP_KEY>' -in 10bonds-accounts-db-DATE.dump.enc -out app.dump`
    then `pg_restore --dbname='<new ACCOUNTS_DATABASE_URL>' --no-owner --no-privileges app.dump`.
 4. **Bond data**: point LM op model at the new database and run its export.
@@ -67,15 +65,3 @@ bond details, price history, USD ratings, coupon frequency) and read `app.refres
 9. **Search Console / Bing**: re-add the service account, submit the sitemap.
 10. **Lists**: run GitHub Actions > "Precompute frontiers" (rebuilds the saved portfolio lists), then "Landing snapshot" by hand.
 11. Check `https://10bonds.com/api/health`, `/api/health/data`, sign in as admin.
-
-## 6. One-time step to switch on the Dropbox upload
-1. Open https://www.dropbox.com/developers/apps > Create app > Scoped access > Full Dropbox. Name it e.g. `10bonds-backup`.
-2. Permissions tab: tick `files.content.write`, `files.content.read`, Submit.
-3. Copy App key and App secret (Settings tab). Open
-   `https://www.dropbox.com/oauth2/authorize?client_id=<APP_KEY>&response_type=code&token_access_type=offline`, allow, copy the code.
-4. Get the refresh token: in a terminal
-   `curl https://api.dropbox.com/oauth2/token -d code=<CODE> -d grant_type=authorization_code -u <APP_KEY>:<APP_SECRET>`
-   and copy `refresh_token`.
-5. Add the three GitHub secrets `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REFRESH_TOKEN` at
-   https://github.com/1903978-prog/10bonds/settings/secrets/actions . Optional: add `BACKUP_KEY` (any long random text).
-6. Run it once: https://github.com/1903978-prog/10bonds/actions/workflows/backup.yml > Run workflow.
