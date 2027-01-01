@@ -9,7 +9,7 @@ import { isSovereignBond } from "./sovereign";
 
 export const RESULT_COUNT = 10;
 
-// Bonds with no rating are treated as just below investment grade.
+// Safety fallback only. Unrated bonds never reach the ranking: `hasRealRating` (lib/ratings.ts) drops them in `reload` (owner rule 24 Oct 2026: unrated is never shown), so live data cannot use this value (lib/kpiLineage.test.ts asserts it).
 export const UNRATED_NOTCH = 10;
 
 // Portfolio duration window: target ±20% (13 years -> 10.4 to 15.6), widened in half-years if fewer than 10 issuers.

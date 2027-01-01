@@ -1,3 +1,4 @@
+import type { Percent } from "./units";
 import type { PublicBond, RankedBond, Tier } from "./types";
 import { averages, RESULT_COUNT, UNRATED_NOTCH } from "./ranking";
 import { averageRisk, bondNotch, bondRisk } from "./ratings";
@@ -67,8 +68,11 @@ export type ResultsPayload = {
   summary: { count: number; avgYtm: number | null; avgDuration: number | null; avgRisk: number | null; lifeLoss: number | null; /** Chance in % that at least one issuer defaults before its bond matures (closed form). */ anyDefault?: number | null } | null;
 };
 
-/** Chance in % the bond defaults before it matures, rounded to 0.001. */
-export const pdOf = (b: PublicBond) => Math.round(bondLossChance(bondNotch(b) ?? UNRATED_NOTCH, lifeYears(b), isSovereignBond(b)) * 1000) / 1000;
+/** Chance in % (0..100, NOT a fraction) the bond defaults before it matures, rounded to 0.001. Same function as `pdPctOf`. */
+export const pdOf = (b: PublicBond): Percent => Math.round(bondLossChance(bondNotch(b) ?? UNRATED_NOTCH, lifeYears(b), isSovereignBond(b)) * 1000) / 1000;
+
+/** `pdOf` under a name that states the unit: per cent, 0..100. BES `cumulativePd` is the same idea as a FRACTION (0..1); never mix them. */
+export const pdPctOf = pdOf;
 
 /** The chance in % scaled so that chance x the flat 60% equals chance x this bond's loss given default: what the optimisers minimise. */
 export const lossPdOf = (b: PublicBond) => (pdOf(b) * lgdOf(b)) / LOSS_GIVEN_DEFAULT;

@@ -1,4 +1,4 @@
-// Fixed, versioned benchmark tables supplied by the owner. They replace the curve derived from the daily copy for that currency.
+// Fixed, versioned benchmark tables supplied by the owner. They replace the curve derived from the bond copy (weekly) for that currency.
 // EUR: supplied 28/10/2026 with reference date 27/10/2026. "Verified" rows are the owner's verified values; "Interpolated" rows are his interpolations.
 // 31-50 years: no verified benchmark, so bonds that long get no benchmark spread (no score). To refresh: replace the rows below and bump the version.
 export type BenchmarkPoint = { years: number; yield: number; status: "Verified" | "Interpolated" };
@@ -27,7 +27,7 @@ export const USD_BENCHMARK: BenchmarkTable = {
   points: USD_YIELDS.map((y, i) => ({ years: i + 1, yield: y, status: USD_PUBLISHED.has(i + 1) ? "Verified" : "Interpolated" })),
 };
 
-/** Fixed table per currency (EUR, USD; GBP still uses the daily copy). The owner's tables are the flagged fallback; official imports replace them for a run. */
+/** Fixed table per currency (EUR, USD; GBP still uses the bond copy). The owner's tables are the flagged fallback; official imports replace them for a run. */
 export const FIXED_BENCHMARKS: Record<string, BenchmarkTable> = { EUR: EUR_BENCHMARK, USD: USD_BENCHMARK };
 
 /** Replace the table of a currency with an official import (all 30 points are published values). Used by the BES job before it calculates. */
