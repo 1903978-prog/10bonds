@@ -13,5 +13,5 @@ Local model and debugging: OLLAMA_MODEL (2), ALLOW_LIVE_SOLVE (1), SPEC_DEBUG (1
 
 Findings: SITE_URL has a default in `lib/email.ts` (`https://10bonds.fly.dev`) while CANONICAL_HOST is set by the deploy; two spellings of "the site address" should become one function. EMAIL_REPLY_TO and OUTREACH_REPLY_TO both set a reply address.
 
-# Files nothing imports (report only, nothing deleted)
-`lib/irBrStore.ts`, `components/IrBrPills.tsx`, `components/brokers/WhereToTrade.tsx`: no importer in code, tests, scripts or workflows. Delete only with the owner's yes (they may be planned UI).
+# Files nothing imports
+Deleted on 01 Jan 2026 with the owner's earlier approval: `lib/irBrStore.ts`, `components/IrBrPills.tsx`, `components/brokers/WhereToTrade.tsx` (no importer in code, tests, scripts or workflows). The public `/api/ir-br` route they called is still in place.
