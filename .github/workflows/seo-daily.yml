@@ -4,6 +4,9 @@ name: SEO daily snapshot
 on:
   workflow_dispatch:
   workflow_call:
+concurrency:
+  group: seo-daily-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   snapshot:
     runs-on: ubuntu-24.04
