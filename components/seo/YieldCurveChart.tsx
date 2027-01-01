@@ -21,7 +21,7 @@ export default function YieldCurveChart({ locale, text, curves, initial }: { loc
   const [range, setRange] = useState<0 | 1 | 2>(0);
   const pct = (v: number) => `${v.toLocaleString(NUM[locale], { minimumFractionDigits: 1, maximumFractionDigits: 2 })}%`;
 
-  const first = new Date().getFullYear();
+  const first = new Date().getUTCFullYear();
   const last = range === 0 ? first + 10 : range === 1 ? first + 20 : Infinity;
   const shown = curves.filter((c) => on.includes(c.country)).map((c) => ({ ...c, points: c.points.filter((p) => p.year <= last && p.ytm <= 8) })).filter((c) => c.points.length);
   // Charts stop at 8%: yields above it are not plotted.

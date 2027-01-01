@@ -10,7 +10,7 @@ export default async function CurveSection({ locale, text }: { locale: string; t
   const data = await loadBonds().catch(() => null);
   const curves = data ? govCurves(data.bonds) : [];
   const cols = DEFAULT_COUNTRIES.filter((c) => curves.some((x) => x.country === c));
-  const first = new Date().getFullYear();
+  const first = new Date().getUTCFullYear();
   const years = [...new Set(curves.filter((c) => cols.includes(c.country)).flatMap((c) => c.points.map((p) => p.year)))].filter((y) => y <= first + 10).sort((a, b) => a - b);
   const pct = (v: number) => `${v.toLocaleString(NUM[locale], { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
   const asOf = data?.asOf ? formatDate(data.asOf) : null;

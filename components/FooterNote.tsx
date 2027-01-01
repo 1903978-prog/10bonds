@@ -36,7 +36,7 @@ export function FooterLegal() {
       <Link href="/widget" className={a}>{l.widget}</Link>
       <Link href="/how-we-calculate" className={a}>{HOW[lang]}</Link>
     </nav>
-    <p className="mx-auto mt-0.5 max-w-4xl px-4 text-[9px] leading-[1.3]" data-testid="footer-company">© {new Date().getFullYear()} {footerCompany(lang)} · <a href={`mailto:${COMPANY.privacyEmail}`} className="underline hover:text-ink">{COMPANY.privacyEmail}</a></p>
+    <p className="mx-auto mt-0.5 max-w-4xl px-4 text-[9px] leading-[1.3]" data-testid="footer-company">{/* UTC year: server and browser agree on New Year's Eve (React #418 west of UTC). */}© <span suppressHydrationWarning>{new Date().getUTCFullYear()}</span> {footerCompany(lang)} · <a href={`mailto:${COMPANY.privacyEmail}`} className="underline hover:text-ink">{COMPANY.privacyEmail}</a></p>
     </>
   );
 }
