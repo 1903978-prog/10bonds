@@ -80,9 +80,14 @@ export async function sendOne(id: number): Promise<"sent" | "blocked" | "not-dra
   // Replies (including "STOP") need a real inbox: set OUTREACH_REPLY_TO on the server first.
   const replyTo = process.env.OUTREACH_REPLY_TO;
   if (!replyTo) return "not-configured";
+  // Claim the row before sending, so a second press (or a second tab) cannot e-mail the firm again. On an unsent row sent_at holds the
+  // claim time; a claim left by a crashed send expires after 10 minutes (the send itself times out after 10 seconds).
+  const claim = await s`update app.outreach set sent_at = now() where id = ${id} and status in ('draft','failed') and (sent_at is null or sent_at < now() - interval '10 minutes')`;
+  if (claim.count !== 1) return "not-draft";
   const html = `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;white-space:pre-wrap">${esc(r.body)}</div>`;
   const res = await sendEmail(r.email, r.subject, html, r.body, replyTo, { "List-Unsubscribe": `<mailto:${replyTo}?subject=STOP>` });
-  if (res === "sent") await s`update app.outreach set status = 'sent', sent_at = now() where id = ${id}`;
-  else if (res === "failed") await s`update app.outreach set status = 'failed' where id = ${id}`;
+  // "Do not contact" pressed while the e-mail was going out stays in force.
+  if (res === "sent") await s`update app.outreach set status = case when status = 'optout' then 'optout' else 'sent' end, sent_at = now() where id = ${id}`;
+  else await s`update app.outreach set status = case when status = 'optout' or ${res} <> 'failed' then status else 'failed' end, sent_at = null where id = ${id}`;
   return res;
 }
