@@ -1,5 +1,6 @@
 // Every table of the accounts schema "app", plus the public bond copy, each as a CSV file. Read only.
 import postgres from "postgres";
+import { retryOnConnection } from "./dbRetry";
 import { accountsUrl, cleanPgUrl } from "./pgUrl";
 import { csvLine, PRIVATE_COLUMN, PRIVATE_KEY, PRIVATE_TABLE_COLUMNS, type ExportFile } from "./dbExport";
 
@@ -46,7 +47,7 @@ export async function* databaseFiles(env: NodeJS.ProcessEnv = process.env): Asyn
     const sql = open(url);
     try {
       // one snapshot per database, so linked tables agree with each other; a download stuck between reads is cut off by the database
-      await sql`begin isolation level repeatable read read only`;
+      await retryOnConnection(() => sql`begin isolation level repeatable read read only`, "export");
       await sql`set local idle_in_transaction_session_timeout = '5min'`;
       yield* schemaFiles(sql, schema);
     } finally {

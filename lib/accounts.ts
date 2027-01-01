@@ -3,6 +3,7 @@ import { makeSettingsCache } from "./settingsCache";
 import { purgeUnconfirmed } from "./unconfirmedPurge";
 import postgres from "postgres";
 import { metered } from "./readMeter";
+import { retryOnConnection, retrying } from "./dbRetry";
 import { accountsUrl } from "./pgUrl";
 import type { Tier } from "./types";
 import { ensureLinks } from "./dbLinks";
@@ -20,8 +21,10 @@ export function accountsConfigured(): boolean {
 function db() {
   const url = process.env.ACCOUNTS_DATABASE_URL;
   if (!url) throw new Error("Accounts are not connected yet.");
-  sql ??= metered(postgres(accountsUrl(url, process.env.DATABASE_URL), { ssl: url.includes("localhost") ? false : "require", max: 8, idle_timeout: 20, prepare: false, onnotice: () => {} }), "accounts");   // 13 Dec 2026: read meter (lib/readMeter.ts)
-  ready ??= setupLocked(sql).catch((e) => {
+  sql ??= metered(retrying(postgres(accountsUrl(url, process.env.DATABASE_URL), { ssl: url.includes("localhost") ? false : "require", max: 8, idle_timeout: 20, prepare: false, onnotice: () => {} }), "accounts"), "accounts");   // 13 Dec 2026: read meter (lib/readMeter.ts)
+  // Setup is additive and repeatable, so a database that is still waking up gets the whole of it again.
+  const client = sql;
+  ready ??= retryOnConnection(() => setupLocked(client), "accounts setup").catch((e) => {
     ready = null;
     throw e;
   });
