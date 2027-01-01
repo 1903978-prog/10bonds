@@ -7,6 +7,7 @@ import { enPath } from "./knowledgeEn";
 import { isEuMarket, SEO_MARKETS, type SeoMarket } from "./input";
 import { mergeManual, overallScore, round2, type CriterionResult } from "./rubric";
 import { recordRefresh } from "./summary";
+import { isProduction } from "../config";
 import {
   ANALYST_NAME, clearStale, getSeoSetting, guideLogCounts, latestManual, listBacklinks, listGuides, listKeywords, listOpportunities, listPeople, saveAssessment, setSeoSetting,
 } from "./store";
@@ -54,7 +55,7 @@ export async function runAssessment(by: string, trigger: string, opts: { psi?: b
     SEO_MARKETS.filter((m) => m !== "uk").map(async (m) => {
       let r = await storedPsi(m);
       const old = !r.psi || Date.now() - Date.parse(r.psi.at) > PSI_MAX_AGE_DAYS * 86_400_000;
-      if (opts.psi || (old && process.env.NODE_ENV === "production" && trigger === "manual")) r = await refreshPsi(m);
+      if (opts.psi || (old && isProduction() && trigger === "manual")) r = await refreshPsi(m);
       psiByMarket[m] = r;
     }),
   );

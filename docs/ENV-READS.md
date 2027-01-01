@@ -1,6 +1,15 @@
 # Environment variables read by the app (scan of 31 Dec 2026, report only)
 
-Counts are places in app/, lib/, components/, middleware and instrumentation that read the variable (tests included for TEST_*). 41 files read `process.env` directly; there is no single config module yet. A module is a small safe next step only once each variable has one owner and a documented default; not done here (no behaviour change in this pass).
+Counts are places in app/, lib/, components/, middleware and instrumentation that read the variable (tests included for TEST_*). 41 files read `process.env` directly (count before the 01 Jan 2027 pass).
+
+# Config module (01 Jan 2027, architecture round 2)
+`lib/config.ts` is the one typed place for env reads of non-protected files. It has no imports (cannot join an import cycle), reads lazily (same moment as the old inline read), keeps every old default and never throws at import, so health routes always start. `requireConfig(name)` gives a clear error for a missing required value, `configProblems()` lists bad values without printing them.
+
+Migrated (9 files, behaviour identical, proven by `lib/config.test.ts` env-matrix): `app/layout.tsx` and `lib/brokers/seo.ts`, `lib/seo/crawl.ts` (SITE_URL), `app/robots.ts` (CANONICAL_HOST), `lib/seo/crawl.ts` (SEO_CRAWL_BASE, PORT), `lib/frontierCache.ts` (NODE_ENV, ALLOW_LIVE_SOLVE), `lib/nightGuard.ts` (NIGHT_GUARD), `lib/readMeter.ts` (READ_METER_OFF), `lib/runManifest.ts` (GITHUB_SHA, FLY_IMAGE_REF), `lib/seo/assess.ts` (NODE_ENV).
+
+Not migrated, on purpose: every file RED in `docs/delegation/policy.json` (middleware.ts, instrumentation.ts, lib/stripe.ts, lib/accounts.ts, lib/email*.ts, lib/welcomeEmail.ts, lib/weeklySend.ts, lib/outreach.ts, lib/session.ts, lib/secretBox.ts, lib/twoFactor.ts, lib/authResponse.ts, lib/csp.ts, lib/bonds.ts, lib/llmProvider.ts, lib/ownerExclusion.ts, lib/liveCheckAlert.ts, lib/unconfirmedPurge.ts, lib/secvalQuality.ts, lib/seo/{dailyTable,engines,geoReport,google,share}.ts, app/api/admin/**, app/api/auth/**, app/api/newsletter/**, app/api/seo/**, app/api/secval/**, app/api/health/version/route.ts: auth, money, e-mail, secrets or the release path); `lib/dbExportTables.ts` (already takes `env` as a parameter) and `lib/testSupport/*` (test helpers that write env on purpose). Workflows and release scripts are out of scope.
+
+Open finding kept: SITE_URL (fly.dev default) and CANONICAL_HOST (10bonds.com default) are still two spellings of the site address; changing that changes output, so it is a separate decision.
 
 Database: ACCOUNTS_DATABASE_URL (19), DATABASE_URL (5), TEST_ACCOUNTS_DATABASE_URL (tests only, 9), ALLOW_SAMPLE_DATA (2), READ_METER_OFF (1), UPDATE_SCHEMA (1, schema script), DROP_TABLE (1)
 Sessions and access: SESSION_SECRET (5), ADMIN_EMAILS (3), WORKER_TOKEN (3), SECVAL_DBCHECK_TOKEN (1), NIGHT_GUARD (1)

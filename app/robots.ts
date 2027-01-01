@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
 import { AI_CRAWLERS } from "@/lib/seo/geo";
 import { BOND_SITEMAP } from "@/lib/seo/bondPages";
+import { canonicalOrigin } from "@/lib/config";
 
 // The public address, whatever the machine is called (the old fly.dev name only redirects here).
-const ORIGIN = `https://${process.env.CANONICAL_HOST || "10bonds.com"}`;
+const ORIGIN = canonicalOrigin();
 const PRIVATE = ["/admin", "/api/", "/redeem", "/account"];
 
 // Search engines may read every public page; admin, account tools and the API stay out. The search and

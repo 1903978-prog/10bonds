@@ -4,10 +4,11 @@ import { PROFILES, SEED_TARIFFS } from "./data";
 import { COUNTRIES, type Country } from "./types";
 import { landingFor } from "@/lib/seo/landingOwner";
 import { OG_IMAGES } from "@/lib/ogImage";
+import { siteUrl } from "../config";
 
 // Page titles, canonical URLs, hreflang links and sitemap entries for the broker section.
 
-export const SITE_URL = (process.env.SITE_URL ?? "https://10bonds.fly.dev").replace(/\/$/, "");
+export const SITE_URL = siteUrl();
 export const abs = (path: string) => `${SITE_URL}${path}`;
 
 const hreflang = (paths: Partial<Record<Country, string>>): Record<string, string> => {
